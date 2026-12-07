@@ -34,6 +34,13 @@ done
 command -v brew > /dev/null || { echo "brew not found"; exit 1; }
 export HOMEBREW_NO_ENV_HINTS=1 NONINTERACTIVE=1
 
+# A run missed while asleep fires at the next wake, often before Wi-Fi is
+# back: wait about 5 minutes for GitHub, then go ahead and let brew fail.
+for _ in $(seq 60); do
+    curl -sfI --max-time 5 -o /dev/null https://github.com && break
+    sleep 5
+done
+
 status=0
 brew update || status=1
 brew upgrade --formula || status=1

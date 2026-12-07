@@ -827,7 +827,9 @@ with a reminder.
 
 - **Unattended:** `brew update`, every outdated formula, and the casks in
   `AUTO_CASKS` (claude-code). The log is `~/Library/Logs/brew-autoupdate.log`;
-  only a failure posts a notification. Most casks update themselves (Sparkle),
+  only a failure posts a notification. A run missed while asleep fires at
+  the next wake, often before the network is back, so it first waits about
+  5 minutes for github.com. Most casks update themselves (Sparkle),
   and the rest can need sudo or quit the app, so they wait for
   `dotfiles-update`, which asks per cask. `brew pin <formula>` holds one back.
 - **`dotfiles-update`** runs the Homebrew step too, then compares each
