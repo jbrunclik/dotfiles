@@ -405,7 +405,7 @@ if command -v code &>/dev/null; then
         [[ -z "$ext" || "$ext" == \#* ]] && continue
         # -x so a shorter id can't be satisfied by a longer installed one
         # (e.g. ms-python.python vs ms-python.vscode-python-envs)
-        if ! echo "$INSTALLED_EXTS" | grep -qxFi "$ext"; then
+        if ! grep -qxFi "$ext" <<< "$INSTALLED_EXTS"; then
             MISSING_EXTS="$MISSING_EXTS $ext"
             DRIFTED=1
         fi
