@@ -817,10 +817,12 @@ bindPlain("f18", "Any", "Zoom", "Mute / unmute (Model 100 Any key → F18)", tog
 -- gains a button titled "Start" (you host) or "Join" — for any meeting link,
 -- not only Zoom's: Join on a Teams meeting opens it in the browser. The cards
 -- with that button are the candidates, minus meetings that have already ended
--- (a finished meeting still open in Zoom keeps its button). The one whose start
+-- (a finished meeting still open in Zoom keeps its button), never brought back
+-- even when that leaves none: this joins a call. The one whose start
 -- is nearest to now wins — at 16:29, the 16:30 meeting beats the one running
 -- since 16:00, which you're presumably in. Only starts within 5 minutes of
--- each other ask (a picker, soonest first); none → say so. A hidden Zoom is unhidden first (its windows are invisible
+-- each other ask (a picker, soonest first), and so does a card whose time
+-- can't be read, even alone; none → say so. A hidden Zoom is unhidden first (its windows are invisible
 -- to AX until then); a quit one is launched, and its sidebar takes ~9 s to load.
 local function zoomMeetingCards()
     local zoom = getApp("zoom.us")
@@ -855,7 +857,8 @@ end
 -- The card's title is its screen-reader text: "<name> <status> [Repeating
 -- event Repeating event] 15:30 - 15:55 Organizer: … press Tab for more
 -- options…". Status is "In 8 min", "Now" or a date. Pull out status and times,
--- drop meetings that ended (unless that leaves nothing), keep the nearest.
+-- drop meetings that ended, keep the nearest. Returns the cards and whether to
+-- ask even for one (no time could be read, so nearness wasn't checked).
 local function chooseMeetings(found, nowMin)
     -- Minutes since midnight from "15:30" or "3:30 PM"; nil if it doesn't parse
     local function minutes(h, m, ampm)
@@ -864,25 +867,25 @@ local function chooseMeetings(found, nowMin)
         if ampm == "PM" and h < 12 then h = h + 12 elseif ampm == "AM" and h == 12 then h = 0 end
         return h * 60 + m
     end
-    local all, open = {}, {}
+    local open = {}
     for _, c in ipairs(found) do
-        local rest = c.detail:sub(#c.name + 2)
+        -- Lua patterns match bytes, so a class can't hold a multibyte en or em
+        -- dash: turn them into hyphens first
+        local rest = c.detail:sub(#c.name + 2):gsub("\u{2013}", "-"):gsub("\u{2014}", "-")
         local sh, sm, sap, eh, em, eap =
             rest:match("(%d%d?):(%d%d)%s*([AaPp]?[Mm]?)%s*[-–]%s*(%d%d?):(%d%d)%s*([AaPp]?[Mm]?)")
         c.status = rest:match("^(.-) Repeating event") or rest:match("^(.-) %d%d?:%d%d") or ""
         c.start = sh and minutes(sh, sm, sap ~= "" and sap or eap)
         local ending = eh and minutes(eh, em, eap)
         c.time = c.start and string.format("%02d:%02d – %02d:%02d", c.start // 60, c.start % 60, ending // 60, ending % 60) or ""
-        table.insert(all, c)
         -- Over = ended earlier today. Not over: an end before the start (it
         -- runs past midnight), or a start in the next 12 hours counting across
         -- midnight (at 23:58, 00:05–00:30 is tonight's, not this morning's)
         local upcoming = c.start and (c.start - nowMin) % 1440 < 720
         if not ending or ending < c.start or ending > nowMin or upcoming then table.insert(open, c) end
     end
-    local cards = #open > 0 and open or all
     local timed = {}
-    for _, c in ipairs(cards) do
+    for _, c in ipairs(open) do
         if c.start then
             -- Around the clock: at 23:58 a 00:05 start is 7 minutes away
             local d = math.abs(c.start - nowMin)
@@ -890,8 +893,8 @@ local function chooseMeetings(found, nowMin)
             table.insert(timed, c)
         end
     end
-    -- No card's time parsed: offer them all rather than nothing
-    if #timed == 0 then return cards end
+    -- No card's time parsed: offer them all, in the picker, rather than nothing
+    if #timed == 0 then return open, #open > 0 end
     table.sort(timed, function(a, b) return a.distance < b.distance end)
     -- Keep the nearest, plus any about as near (genuinely simultaneous starts)
     local picked = {}
@@ -899,7 +902,7 @@ local function chooseMeetings(found, nowMin)
         if c.distance - timed[1].distance < 5 then table.insert(picked, c) end
     end
     table.sort(picked, function(a, b) return a.start < b.start end)
-    return picked
+    return picked, false
 end
 local function meetingCandidates()
     local now = os.date("*t")
@@ -909,16 +912,18 @@ end
 -- Tests pass made-up cards ({ name, detail } — detail as the card title reads)
 -- and minutes since midnight instead of the live Zoom window and clock.
 function zoomJoinableMeetings(cards, nowMin)
-    local picked = cards and chooseMeetings(cards, nowMin) or meetingCandidates()
+    local picked, ask
+    if cards then picked, ask = chooseMeetings(cards, nowMin) else picked, ask = meetingCandidates() end
+    if #picked == 0 then return "none" end
     local out = {}
     for _, c in ipairs(picked) do
         table.insert(out, string.format("%s (%s · %s)", c.name, c.status, c.time))
     end
-    return (#picked > 1 and "picker: " or "press: ") .. table.concat(out, " | ")
+    return ((#picked > 1 or ask) and "picker: " or "press: ") .. table.concat(out, " | ")
 end
 
-local function pressMeeting(cards)
-    if #cards == 1 then
+local function pressMeeting(cards, ask)
+    if #cards == 1 and not ask then
         cards[1].button:performAction("AXPress")
         return
     end
@@ -937,8 +942,8 @@ local function joinNextMeeting()
     local zoom = getApp("zoom.us")
     if zoom and zoom:isHidden() then zoom:unhide() end
     if zoom then
-        local cards = meetingCandidates()
-        if #cards > 0 then pressMeeting(cards) return end
+        local cards, ask = meetingCandidates()
+        if #cards > 0 then pressMeeting(cards, ask) return end
         if #zoom:allWindows() > 0 then
             hs.alert.show("\u{1F4C5} No Zoom meeting starting soon")
             return
@@ -946,12 +951,12 @@ local function joinNextMeeting()
     end
     -- Not running, or no home window: open it and wait for the sidebar
     launchApp("zoom.us")
-    local deadline, cards = hs.timer.secondsSinceEpoch() + 15, {}
+    local deadline, cards, ask = hs.timer.secondsSinceEpoch() + 15, {}, false
     hs.timer.waitUntil(function()
-        cards = meetingCandidates()
+        cards, ask = meetingCandidates()
         return #cards > 0 or hs.timer.secondsSinceEpoch() > deadline
     end, function()
-        if #cards > 0 then pressMeeting(cards) else hs.alert.show("\u{1F4C5} No Zoom meeting starting soon") end
+        if #cards > 0 then pressMeeting(cards, ask) else hs.alert.show("\u{1F4C5} No Zoom meeting starting soon") end
     end, 0.5)
 end
 bindHyper("return", "Zoom", "Start / join the meeting about to begin", joinNextMeeting)

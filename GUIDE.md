@@ -1831,14 +1831,17 @@ or **Join**; Hyper+Return presses it. That works for any meeting link Zoom
 knows, not only Zoom's: Join on a Teams meeting opens it in the browser.
 
 - Meetings that already ended are skipped — a finished meeting still open in
-  Zoom keeps its Start button.
+  Zoom keeps its Start button — even when that leaves none: it says so rather
+  than join a call that's over.
 - Of the rest, the one whose **start is nearest to now** wins: at 16:29 the
   16:30 meeting beats the one running since 16:00 (you're presumably in it).
   Only starts within 5 minutes of each other ask — a picker, soonest first
   (⌘1–9 pick a row). None → "No Zoom meeting starting soon".
 - Times read in either clock — `15:30` or `3:30 PM` — and nearness wraps
-  midnight (at 23:58, a 00:05 start is 7 minutes away). A card whose time
-  can't be read at all is still offered, in the picker, rather than dropped.
+  midnight (at 23:58, a 00:05 start is 7 minutes away); an en dash between
+  them reads like a hyphen. A card whose time can't be read at all is still
+  offered, in the picker even when it's the only one, rather than dropped or
+  joined blind.
 - To see what it would do: `hs -c 'return zoomJoinableMeetings()'`.
 
 - Zoom only has to be running: hidden is fine (it's unhidden first, since a
