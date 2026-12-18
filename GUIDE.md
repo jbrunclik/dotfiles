@@ -998,7 +998,9 @@ registered with `git config --get-all maintenance.repo`. The launchd agents
 - **`diff.colorMoved`** — moved lines get their own color, so a refactor reads
   as a move instead of a delete plus an add
 - **`push.followTags`** — `git push` also pushes annotated tags on the pushed
-  commits. Lightweight tags (`git tag name`) stay local
+  commits. With `tag.gpgSign`, a plain `git tag name` is one of those: signed
+  and annotated, so it asks for a message. A lightweight tag, which stays
+  local, needs `git tag --no-sign name`
 - **`help.autocorrect = prompt`** — a typo like `git stauts` asks
   "Run 'status' instead [y/N]?" (interactive terminals only)
 - **`rebase.updateRefs`** — stacked branches: rebasing the top branch also
@@ -1323,7 +1325,7 @@ brightness 200/255):
 - **Base** — every key softly lit in a dim left-to-right gradient (mauve,
   blue, teal, green — four columns each); Prog teal (Messages), Any red
   (mute), butterfly orange (screenshot), layer keys white.
-- **Hyper** (hold the thumb key) — bound keys by what they do, unbound keys
+- **Hyper** (hold the right palm key) — bound keys by what they do, unbound keys
   dark. The keyboard *is* the cheatsheet here:
 
   | Keys | Color |
@@ -1331,12 +1333,11 @@ brightness 200/255):
   | H J K L — arrows | sky (same as the Fn layer's arrows) |
   | B W, O P — word / line jumps | orange |
   | U I — page up / down | lavender |
-  | Backspace — forward delete | pink |
   | `,` `.` — previous / next tab | white |
   | 1–7 — apps, each in its own color | Ghostty mauve (its Catppuccin accent), Dia yellow, Chrome green, Slack pink, Notion white, Zoom blue, Claude orange |
-  | Z X C V — layouts · ` ; Tab Q A S D E F G, left thumb arrows — windows | mauve · blue |
+  | Z X C V — layouts · ` ; Tab Q A S D E F G R, left thumb arrows — windows | mauve · blue |
   | T Messages · M Return — Zoom mute, join | teal · red |
-  | 0 — keep awake | yellow |
+  | 0 Y N — keep awake, audio setup, Slack to your DM | yellow |
   | Space — launcher | green (like the app keys) |
 
 - **Studio** — only its keys lit: lights yellow, covers sky, Y (the way
@@ -1457,7 +1458,7 @@ Hyper page carries this table):
 | R palm | Hold: Hyper (the Hyper layer, every key sends Hyper + itself) |
 | L thumb | With Hyper: Ctrl ← · ⌫ → focus a half · Cmd ↑ reading frame · Shift ↓ undo |
 | R Shift | With Hyper + a nav key: select while moving |
-| Fn+⌫ | Forward delete — Fn is the left palm key (Hyper+⌫ is ↓ here) |
+| Fn+⌫ | Forward delete — Fn is the left palm key (Hyper+⌫ is → here) |
 | Fn+W S X | Volume up · down · mute (A D F: track back · forward · play) |
 | Fn+, . | Previous / next tab, two-handed |
 | Fn+N | Slack to your own DM (Hyper+N), two-handed |
@@ -1745,7 +1746,7 @@ cheatsheet:
 
 ```lua
 ["Figma"] = "com.figma.Desktop",  -- in BUNDLE_IDS
-bindHyper("g", "Layouts", "Figma | Chrome", function() tilePair("Figma", "Google Chrome") end)
+bindHyper("<free key>", "Layouts", "Figma | Chrome", function() tilePair("Figma", "Google Chrome") end)
 ```
 
 Pick a key that isn't already bound — hold Hyper for the cheatsheet, or look
