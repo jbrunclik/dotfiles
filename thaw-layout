@@ -184,6 +184,12 @@ def live_sections(ids):
         return x if x is not None and on_bar(y) else None
     hidden = divider("Thaw.ControlItem.Hidden")
     always = divider("Thaw.ControlItem.AlwaysHidden")
+    # Collapsed on macOS 27: the dividers stay on the bar, squeezed against
+    # each other (no hidden icon between them), while hidden icons keep
+    # reporting where they were before collapsing — Tailscale read as
+    # always-hidden. Their x says nothing, so only judge the visible ones.
+    if hidden is not None and always is not None and hidden - always < 5:
+        hidden = None
     if hidden is None:
         # Collapsed: only the visible section can be read off the screen
         hidden = always = None
