@@ -688,7 +688,7 @@ their section unless the line says where: `<id> after <other id>` (what
 |---|---|
 | `thaw-layout` | Compares the file with Thaw, in exact order in every section: the display's profile, and where each icon actually is on screen. Exits 1 on any difference; `drift.sh` runs it |
 | `thaw-layout --apply` | Writes the file into Thaw's profile and preferences — quits and relaunches it — then checks every icon landed. Refuses on the built-in display unless `--force` |
-| `thaw-layout --capture` | The other way: after dragging icons and Profiles → Update, writes the display's profile into the files (local icons stay local; it names anything new so you can move work-only ones) |
+| `thaw-layout --capture` | The other way: after dragging icons and Profiles → Update, writes the display's profile into the files (local icons stay local; it names anything new so you can move work-only ones). Refuses on the built-in display (it would write the MacBook's layout into the Dell's file) and on a display with no Thaw profile, unless `--force` |
 
 How it works: each display's profile
 (`~/Library/Application Support/Thaw/Profiles/<id>.json`, `itemOrder`) holds
@@ -709,8 +709,14 @@ bar, squeezed together beside the chevron, while hidden icons keep reporting
 where they were before (Tailscale read as always-hidden). Two dividers with
 nothing between them mean collapsed, so only the visible icons are judged.
 Thaw's chevron, Control Center and the clock
-are left out of the order comparison: macOS 27 profiles put them anywhere in
-Visible.
+are left out of the order comparison and the files: macOS places them. They
+go by two names each — macOS 27's `com.apple.MenuBarAgent:…controlcenter`
+and `…clock`, and macOS 26's `com.apple.controlcenter:BentoBox-0` and
+`:Clock`, which Thaw's profiles still carry — and all four count.
+
+A profile can keep listing an uninstalled app's icon, and `--capture` then
+names it as new: delete the line and `--apply`, which rewrites the profile's
+order without it.
 
 Two limits are Thaw's. It restores which section an icon is in, **not the
 order within a section**, so `--apply` can't reorder: drag in Thaw's

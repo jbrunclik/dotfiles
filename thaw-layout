@@ -7,7 +7,8 @@ lists icons under [visible], [hidden] and [always-hidden], left to right, one
 Thaw identifier per line (`<bundle id>:<item>`, `# name` comments are
 ignored). Local entries go at the left end of their section, or right after
 another icon with `<id> after <other id>`. Thaw's own control items, Control
-Center and the clock are added automatically.
+Center and the clock (under both their macOS 26 and macOS 27 identifiers)
+are added automatically.
 
 Thaw keeps the layout in the profile of each display (Profiles/<id>.json,
 menuBarLayout.itemOrder) and restores it on a display switch and at launch.
@@ -22,12 +23,15 @@ sections work.
 
 The file is the default (Dell) layout. Thaw's per-display profiles override
 it, and the MacBook's built-in display has its own, so on the built-in
-display the compare doesn't judge and --apply refuses: it would overwrite
-that profile until the next display switch.
+display the compare doesn't judge, --apply refuses (it would overwrite that
+profile until the next display switch), and so does --capture (it would write
+the MacBook's layout into the Dell's file). --capture also refuses when the
+display has no Thaw profile, rather than guess from savedSectionOrder.
 
 Usage:
     thaw-layout              # compare the file with Thaw; exit 1 if they differ
     thaw-layout --capture    # write the display's Thaw profile into the file(s)
+    thaw-layout --capture --force # … even on the built-in display / without a profile
     thaw-layout --apply      # write the file into Thaw: quits and relaunches it
     thaw-layout --apply --force   # … even on the built-in display
 """
@@ -49,7 +53,12 @@ PROFILES = os.path.expanduser("~/Library/Application Support/Thaw/Profiles")
 # File section name → Thaw's key, in menu bar order (left to right)
 SECTIONS = {"always-hidden": "alwaysHidden", "hidden": "hidden", "visible": "visible"}
 CHEVRON = "com.stonerl.Thaw:Thaw.ControlItem.Visible"
-FIXED_RIGHT = ["com.apple.controlcenter:BentoBox-0", "com.apple.controlcenter:Clock"]
+# Always rightmost, placed by macOS: Control Center and the clock, as macOS 27
+# names them (MenuBarAgent) and as macOS 26 did (controlcenter), which Thaw's
+# profiles still carry. In the order Thaw's profiles list them.
+FIXED_RIGHT = ["com.apple.MenuBarAgent:com.apple.menuextra.controlcenter",
+               "com.apple.MenuBarAgent:com.apple.menuextra.clock",
+               "com.apple.controlcenter:BentoBox-0", "com.apple.controlcenter:Clock"]
 AUTOMATIC = {CHEVRON, *FIXED_RIGHT}
 
 
@@ -287,7 +296,14 @@ def quit_thaw():
 
 
 args = sys.argv[1:]
-if args == ["--capture"]:
+if args in (["--capture"], ["--capture", "--force"]):
+    if "--force" not in args:
+        if on_builtin_display():
+            sys.exit("On the built-in display: --capture would write the MacBook's Thaw profile\n"
+                     "into the Dell's file. Run it on the Dell, or add --force.")
+        if display_profile()[1] is None:
+            sys.exit("This display has no Thaw profile (Settings → Profiles → On this display),\n"
+                     "so there's nothing reliable to capture. Associate one, or add --force.")
     current, profile_name = thaw_order()
     names = prefs().get("MenuBarItemResolvedNames", {})
     local_ids = all_ids(read_layout(LOCAL))

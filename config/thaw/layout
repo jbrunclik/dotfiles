@@ -29,5 +29,3 @@ com.apple.controlcenter:WiFi                                   # WiFi
 com.apple.controlcenter:Sound                                  # Sound
 com.apple.TextInputMenuAgent:Item-0                            # Text Input
 com.apple.MenuBarAgent:com.apple.menuextra.wifi
-com.apple.MenuBarAgent:com.apple.menuextra.controlcenter
-com.apple.MenuBarAgent:com.apple.menuextra.clock
