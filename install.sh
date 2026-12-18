@@ -109,12 +109,17 @@ for entry in "${DEFAULTS[@]}"; do
 done
 echo -e "  ${GREEN}✓${RESET} ${#DEFAULTS[@]} settings"
 # shellcheck disable=SC2119
-if n="$(set_dock)"; then
+dock_rc=0
+n="$(set_dock)" || dock_rc=$?
+if [ "$dock_rc" -eq 2 ]; then
+    echo -e "  ${GREEN}✓${RESET} Dock: $n items (DOCK), already in place"
+elif [ "$dock_rc" -eq 0 ] && set_dock --check > /dev/null; then
+    killall Dock 2>/dev/null || true  # no Dock running, e.g. over SSH
     echo -e "  ${GREEN}✓${RESET} Dock: $n items (DOCK)"
 else
-    warn "couldn't set the Dock — is dockutil installed? (brew bundle above)"
+    killall Dock 2>/dev/null || true
+    warn "couldn't set the Dock — is dockutil installed? (brew bundle above); drift.sh shows what differs"
 fi
-killall Dock 2>/dev/null || true  # no Dock running, e.g. over SSH
 
 # Touch ID for sudo. /etc/pam.d/sudo_local survives macOS updates (unlike
 # /etc/pam.d/sudo) and ships as a template with the pam_tid line commented out.

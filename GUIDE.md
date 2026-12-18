@@ -787,7 +787,7 @@ settings without saying so. (Touch ID for `sudo` is a file, checked separately.)
 | Press-and-hold | Off | Holding a letter repeats it instead of opening the accent picker |
 | File extensions in Finder | Always shown | |
 | Dock | Right edge, auto-hide, 0.2 s delay, quick slide, no magnification | A bottom Dock popped up over Zoom's toolbar on overshoot. The short delay keeps it from covering controls near the right edge, like Slack's thread close button |
-| Dock contents | The apps in `DOCK` (`lib/links.sh`), in that order, then Downloads (fan, newest first) | `install.sh` rebuilds the Dock from the list with `dockutil`, skipping apps that aren't installed, so work-only apps just don't appear on a personal Mac. `drift.sh` flags an icon an app install or macOS update added. To change the order, edit `DOCK`, not the Dock: rerunning `install.sh` would undo a drag |
+| Dock contents | The apps in `DOCK` (`lib/links.sh`), in that order, then Downloads (fan, newest first) | `install.sh` rebuilds the Dock from the list with `dockutil` (leaving it alone when it already matches, and warning if any step fails), skipping apps that aren't installed, so work-only apps just don't appear on a personal Mac. `drift.sh` flags an icon an app install or macOS update added. To change the order, edit `DOCK`, not the Dock: rerunning `install.sh` would undo a drag |
 | Minimize | Into the app's Dock icon | Dock doesn't grow a pile of minimized windows |
 | Spaces order | Fixed (no reordering by recent use) | Positions stay where muscle memory expects them |
 | Click wallpaper to reveal desktop | Off | A near-miss on a window edge no longer hides every window |
@@ -854,10 +854,16 @@ with a reminder.
   `mas upgrade` and the Neovim updates, and checks Neovim afterwards: no
   startup errors, lua_ls and basedpyright attach, treesitter highlights. If
   that passes, the `lazy-lock.json` change is left to review and commit; if
-  not, the lock is put back and `:Lazy restore` returns every plugin to it.
+  not — or if the sync, the parser update or Mason's update itself exits with
+  an error — the lock is put back and `:Lazy restore` returns every plugin to
+  it.
   `--no-casks` skips the cask questions.
-- **`drift.sh`** reports the agent missing, or no successful run in 10 days
-  (it failing every week, say), and says when `dotfiles-update` is due.
+- **`drift.sh`** reports the agent missing, a failed last run (until one
+  succeeds; "never succeeded" when none has), or no successful run in 10 days,
+  and says when `dotfiles-update` is due: 14 days after its last *clean* run,
+  or straight away, naming what failed, when the last run had problems. Each
+  script keeps two stamps in `~/.cache/dotfiles/`: the last attempt with its
+  result, and the last success.
 - A formula that builds from source can fail where bottles don't: proxmark3's
   tap detects Python 3.15 but declares 3.14, so its upgrade fails until the
   tap is fixed — and with it the weekly run's success, which `drift.sh` will

@@ -384,8 +384,13 @@ header "Updates:"
 now=$(date +%s)
 if launchctl print "gui/$(id -u)/dotfiles.brew-autoupdate" > /dev/null 2>&1; then
     ok_at=$(cat "$HOME/.cache/dotfiles/brew-autoupdate.ok" 2>/dev/null || echo 0)
+    { read -r tried_at tried_result < "$HOME/.cache/dotfiles/brew-autoupdate.attempt"; } 2>/dev/null \
+        || { tried_at=0; tried_result=""; }
     days=$(( (now - ok_at) / 86400 ))
-    if [ "$ok_at" -eq 0 ]; then
+    if [ "$tried_result" = failed ] && [ "$tried_at" -gt "$ok_at" ]; then
+        echo -e "  ${YELLOW}CHANGED${RESET}  brew-autoupdate's last run failed ($(( (now - tried_at) / 86400 )) days ago)$([ "$ok_at" -gt 0 ] && echo ", last success ${days} days ago" || echo ", never succeeded") — see ~/Library/Logs/brew-autoupdate.log"
+        DRIFTED=1
+    elif [ "$ok_at" -eq 0 ]; then
         echo -e "  ${YELLOW}NOTE${RESET}     brew-autoupdate hasn't completed yet (first run: next Monday 9:30)"
     elif [ "$days" -gt 10 ]; then
         echo -e "  ${YELLOW}CHANGED${RESET}  brew-autoupdate last succeeded ${days} days ago — see ~/Library/Logs/brew-autoupdate.log"
@@ -397,12 +402,20 @@ else
     echo -e "  ${RED}MISSING${RESET}  the brew-autoupdate agent isn't loaded (run install.sh)"
     DRIFTED=1
 fi
-last=$(cat "$HOME/.cache/dotfiles/dotfiles-update.last" 2>/dev/null || echo 0)
-days=$(( (now - last) / 86400 ))
-if [ "$last" -eq 0 ] || [ "$days" -gt 14 ]; then
-    echo -e "  ${YELLOW}DUE${RESET}      dotfiles-update$([ "$last" -gt 0 ] && echo " (last run ${days} days ago)") — Neovim plugins, casks, mise, App Store"
+# .ok is the last clean run; .last is "<time> <ok | what failed>" of the last
+# run. Stamps from before .ok existed hold only a time: count those as clean.
+{ read -r last last_result < "$HOME/.cache/dotfiles/dotfiles-update.last"; } 2>/dev/null \
+    || { last=0; last_result=""; }
+clean=$(cat "$HOME/.cache/dotfiles/dotfiles-update.ok" 2>/dev/null \
+    || { [ -z "$last_result" ] && echo "$last"; } || echo 0)
+clean=${clean:-0}
+days=$(( (now - clean) / 86400 ))
+if [ -n "$last_result" ] && [ "$last_result" != ok ] && [ "$last" -gt "$clean" ]; then
+    echo -e "  ${YELLOW}DUE${RESET}      dotfiles-update's last run ($(( (now - last) / 86400 )) days ago) had problems: $last_result — rerun after fixing"
+elif [ "$clean" -eq 0 ] || [ "$days" -gt 14 ]; then
+    echo -e "  ${YELLOW}DUE${RESET}      dotfiles-update$([ "$clean" -gt 0 ] && echo " (last clean run ${days} days ago)") — Neovim plugins, casks, mise, App Store"
 else
-    echo -e "  ${GREEN}OK${RESET}       dotfiles-update (last run ${days} days ago)"
+    echo -e "  ${GREEN}OK${RESET}       dotfiles-update (last clean run ${days} days ago)"
 fi
 
 # Thaw menu bar layout (config/thaw/layout). On the MacBook's own display

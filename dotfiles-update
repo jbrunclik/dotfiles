@@ -69,8 +69,10 @@ if command -v mas > /dev/null; then mas upgrade || failed+=("App Store"); fi
 
 header "Neovim"
 cp "$LOCK" "$TMP/lazy-lock.before.json"
-nvim --headless "+Lazy! sync" +qa 2>&1 | tail -3
-nvim --headless -c 'lua require("nvim-treesitter").update():wait(300000)' -c qa 2>&1 | tail -2
+# Any of these failing counts like a failed check: roll back
+nvim_failed=0
+nvim --headless "+Lazy! sync" +qa 2>&1 | tail -3 || nvim_failed=1
+nvim --headless -c 'lua require("nvim-treesitter").update():wait(300000)' -c qa 2>&1 | tail -2 || nvim_failed=1
 cat > "$TMP/mason.lua" <<'LUA'
 local registry = require("mason-registry")
 local done = false
@@ -92,7 +94,7 @@ registry.refresh(function()
 end)
 vim.wait(600000, function() return done end, 500)
 LUA
-nvim --headless -c "lua require('lazy').load({ plugins = { 'mason.nvim' } })" -c "luafile $TMP/mason.lua" -c qa 2>&1 | grep -v '^$'
+nvim --headless -c "lua require('lazy').load({ plugins = { 'mason.nvim' } })" -c "luafile $TMP/mason.lua" -c qa 2>&1 | { grep -v '^$' || true; } || nvim_failed=1
 
 # The checks: what a broken update shows first
 cat > "$TMP/check.lua" <<'LUA'
@@ -116,7 +118,7 @@ LUA
 sed -i '' "s|DOTFILES/|$DOTFILES/|g" "$TMP/check.lua"
 result="$(nvim --headless -c "luafile $TMP/check.lua" 2>&1)"
 echo "$result" | grep -v '^$'
-if [[ "$result" == *"CHECK OK"* ]]; then
+if [[ "$result" == *"CHECK OK"* ]] && [ "$nvim_failed" -eq 0 ]; then
     if git -C "$DOTFILES" diff --quiet -- "$LOCK"; then
         echo -e "  ${GREEN}Plugins already current.${RESET}"
     else
@@ -125,14 +127,17 @@ if [[ "$result" == *"CHECK OK"* ]]; then
         echo "  git -C $DOTFILES commit -m 'Neovim: plugin updates' -- config/nvim/lazy-lock.json"
     fi
 else
-    echo -e "  ${RED}Check failed — rolling the plugins back to the previous lock.${RESET}"
+    echo -e "  ${RED}Check or update failed — rolling the plugins back to the previous lock.${RESET}"
     cp "$TMP/lazy-lock.before.json" "$LOCK"
     nvim --headless "+Lazy! restore" +qa 2>&1 | tail -2
     failed+=("Neovim (rolled back)")
 fi
 
+# .last records every run and what failed; .ok only a clean one. drift.sh
+# counts "due" from the last clean run and shows a failed last run until then.
 mkdir -p "$STAMP_DIR"
-date +%s > "$STAMP_DIR/dotfiles-update.last"
+echo "$(date +%s) ${failed[*]:-ok}" > "$STAMP_DIR/dotfiles-update.last"
+[ "${#failed[@]}" -eq 0 ] && date +%s > "$STAMP_DIR/dotfiles-update.ok"
 if [ "${#failed[@]}" -gt 0 ]; then
     echo -e "\n${BOLD}${RED}Done, with problems:${RESET} ${failed[*]}"
     exit 1

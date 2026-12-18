@@ -210,13 +210,19 @@ for u in sys.stdin: print(urllib.parse.unquote(u.strip()).removeprefix("file://"
         echo "  actual:   ${listed[*]##*/}"
         return 1
     fi
-    dockutil --remove all --no-restart > /dev/null
+    # Rebuilding needs dockutil, and an identical Dock is left alone (no
+    # Dock restart, no flicker). Every step's status counts: called as
+    # `if n="$(set_dock)"`, errexit is off inside, so a failed dockutil
+    # would otherwise be followed by the echo's success. Exit 2 = unchanged.
+    command -v dockutil > /dev/null || return 1
+    if set_dock --check > /dev/null; then echo "${#items[@]}"; return 2; fi
+    dockutil --remove all --no-restart > /dev/null || return 1
     for path in "${items[@]}"; do
         if [[ "$path" == *.app ]]; then
-            dockutil --add "$path" --no-restart > /dev/null
+            dockutil --add "$path" --no-restart > /dev/null || return 1
         else
             dockutil --add "$path" --view fan --display stack --sort datecreated \
-                --section others --no-restart > /dev/null
+                --section others --no-restart > /dev/null || return 1
         fi
     done
     echo "${#items[@]}"

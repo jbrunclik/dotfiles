@@ -50,8 +50,12 @@ for cask in "${AUTO_CASKS[@]}"; do
     fi
 done
 
+# Every run leaves "<time> <ok|failed>" in .attempt; .ok only on success.
+# drift.sh reads both: overdue counts from the last success, and a failed
+# last attempt shows until a run succeeds.
+mkdir -p "$STAMP_DIR"
+echo "$(date +%s) $([ "$status" -eq 0 ] && echo ok || echo failed)" > "$STAMP_DIR/brew-autoupdate.attempt"
 if [ "$status" -eq 0 ]; then
-    mkdir -p "$STAMP_DIR"
     date +%s > "$STAMP_DIR/brew-autoupdate.ok"
     echo "=== done"
 else
