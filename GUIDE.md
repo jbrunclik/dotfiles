@@ -795,6 +795,7 @@ settings without saying so. (Touch ID for `sudo` is a file, checked separately.)
 | Dock | Right edge, auto-hide, 0.2 s delay, quick slide, no magnification | A bottom Dock popped up over Zoom's toolbar on overshoot. The short delay keeps it from covering controls near the right edge, like Slack's thread close button |
 | Dock contents | The apps in `DOCK` (`lib/links.sh`), in that order, then Downloads (fan, newest first) | `install.sh` rebuilds the Dock from the list with `dockutil` (leaving it alone when it already matches, and warning if any step fails), skipping apps that aren't installed, so work-only apps just don't appear on a personal Mac. `drift.sh` flags an icon an app install or macOS update added. To change the order, edit `DOCK`, not the Dock: rerunning `install.sh` would undo a drag |
 | Minimize | Into the app's Dock icon | Dock doesn't grow a pile of minimized windows |
+| Recent apps in the Dock | Off | The Dock holds exactly `DOCK`, with no extra section of recent and suggested apps |
 | Spaces order | Fixed (no reordering by recent use) | Positions stay where muscle memory expects them |
 | Click wallpaper to reveal desktop | Off | A near-miss on a window edge no longer hides every window |
 | `sudo` authentication | Touch ID | `pam_tid` in `/etc/pam.d/sudo_local`, which survives macOS updates; the password still works as a fallback |

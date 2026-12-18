@@ -141,6 +141,8 @@ DEFAULTS=(
     "com.apple.dock|autohide-time-modifier|float|0.15"
     "com.apple.dock|magnification|bool|false"
     "com.apple.dock|minimize-to-application|bool|true"
+    # No "recent and suggested apps" section: the Dock is exactly DOCK
+    "com.apple.dock|show-recents|bool|false"
     # Keep Spaces in a fixed order instead of reordering by recent use
     "com.apple.dock|mru-spaces|bool|false"
     # Clicking the wallpaper no longer hides every window
