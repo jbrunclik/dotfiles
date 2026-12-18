@@ -18,11 +18,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y shellcheck lua5.4 luajit jq python3-yaml
 
       - name: Shellcheck
-        run: shellcheck install.sh drift.sh gh-new-repo hyper-cheatsheet wallpaper lib/links.sh bash_profile bashrc brew-autoupdate dotfiles-update config/git/hooks/dispatch config/git/hooks.d/* config/claude/bootstrap.sh .claude/hooks/check-config.sh
+        run: shellcheck install.sh drift.sh gh-new-repo hyper-cheatsheet wallpaper lib/links.sh bash_profile bashrc brew-autoupdate dotfiles-update config/git/hooks/dispatch config/git/hooks.d/* config/claude/bootstrap.sh config/borders/bordersrc .claude/hooks/check-config.sh
 
       - name: Python syntax
         run: |
-          for f in keyboardio-backup keyboardio-layers lib/kaleidoscope_focus.py; do
+          for f in keyboardio-backup keyboardio-layers thaw-layout hyper-stats lib/kaleidoscope_focus.py; do
               python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read())" "$f"
           done
 
@@ -45,12 +45,19 @@ jobs:
       - name: JSON syntax
         run: git ls-files -z '*.json' ':!config/vscode/*' | xargs -0 -r -n1 jq empty --
 
-      - name: YAML syntax
+      # Every tracked YAML and TOML file (workflows, gh, lazygit, mise,
+      # starship, gitleaks)
+      - name: YAML and TOML syntax
         run: |
-          python3 -c '
-          import glob, sys, yaml
-          for f in glob.glob(".github/**/*.yml", recursive=True):
-              yaml.safe_load(open(f))
+          git ls-files -z '*.yml' '*.yaml' '*.toml' | python3 -c '
+          import sys, tomllib, yaml
+          for f in sys.stdin.read().split("\0"):
+              if not f:
+                  continue
+              if f.endswith(".toml"):
+                  tomllib.load(open(f, "rb"))
+              else:
+                  yaml.safe_load(open(f))
               print(f"ok {f}")
           '
 
@@ -143,7 +150,23 @@ jobs:
                   || { echo "::error::LINKS: $dst doesn't resolve to $src"; status=1; }
           done
           echo "linked ${#LINKS[@]} entries into $HOME"
+          # A rerun (install.sh is meant to be rerun) changes nothing: no
+          # backups, every link as before
+          for entry in "${LINKS[@]}"; do
+              link "$DOTFILES/${entry%%|*}" "${entry#*|}" > /dev/null
+          done
+          baks="$(find "$HOME" -name '*.bak*')"
+          [ -z "$baks" ] || { echo "::error::a second link pass made backups:"; echo "$baks"; status=1; }
           exit $status
+
+      # The Swift helpers are compiled on the user's Mac when run (wallpaper,
+      # Finder default apps, the printed cheatsheet); typecheck them here so a
+      # macOS SDK change shows up in CI first
+      - name: Swift helpers typecheck
+        run: |
+          for f in config/wallpaper/generate.swift config/finder/set-default-apps.swift config/hammerspoon/cheatsheet-pdf.swift; do
+              swiftc -typecheck "$f"
+          done
 
       - name: launchd plists are valid
         run: plutil -lint config/launchd/*.plist

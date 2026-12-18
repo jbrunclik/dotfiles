@@ -202,14 +202,17 @@ scripts keep it in the repo (quit Chrysalis first — it holds the port):
   check and automatic rollback, mise, App Store, casks, a note when a patched
   formula falls behind upstream — and `drift.sh` says
   when it's due.
-- CI lints every push: shellcheck, Python/Lua/JSON/YAML syntax, and that every
+- CI lints every push: shellcheck (scripts, shell config, `bordersrc`), and
+  the syntax of every Python script, Lua file, JSON, YAML and TOML file
+  (VS Code's JSONC aside); and that every
   binary a config shells out to has a Brewfile entry. It also runs the
   Hammerspoon tests: the real config under a fake `hs`, window keys pressed
   against fake windows, audio devices plugged in and out, the Studio keys'
   Shelly requests, Slack's parking, and the Hyper layer checked for collisions with
   Karabiner and for a GUIDE row per key. A macOS job checks every
   Brewfile formula and cask still exists (and isn't disabled or deprecated),
-  links everything into an empty `$HOME`, and validates the Ghostty config.
+  links everything into an empty `$HOME` (twice: the rerun must change
+  nothing), typechecks the Swift helpers, and validates the Ghostty config.
 - Global git hooks run [gitleaks](https://github.com/gitleaks/gitleaks) in every
   repo: pre-commit on each commit, and pre-push on every commit about to leave
   the machine — the backstop for commits that skip pre-commit (git absorb's

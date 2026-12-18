@@ -23,7 +23,7 @@ case "$rel" in
         have shellcheck || exit 0
         out="$(shellcheck install.sh drift.sh gh-new-repo hyper-cheatsheet wallpaper lib/links.sh bash_profile bashrc brew-autoupdate dotfiles-update config/git/hooks/dispatch config/git/hooks.d/* 2>&1)" \
             || fail "shellcheck failed" "$out" ;;
-    *.sh)
+    *.sh|config/borders/bordersrc)
         have shellcheck || exit 0
         out="$(shellcheck "$rel" 2>&1)" || fail "shellcheck failed" "$out" ;;
     config/karabiner/karabiner.json)
