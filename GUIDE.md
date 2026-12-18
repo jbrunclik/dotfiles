@@ -2226,6 +2226,13 @@ element" and VS Code's "open terminal". That's deliberate: the more common
 gets used far more. Settings are all Maccy's defaults, so
 none are tracked; only "launch at login" needs setting once.
 
+**System Settings → Notifications → Maccy stays off.** Maccy posts a banner
+each time it puts an item on the clipboard (a pick from the history, or one of
+its Shortcuts actions), but only once macOS lets it notify. If you click Allow
+on its notification prompt, every pick then shows a banner. Per-app
+notification settings live in a binary blob with no `defaults` key, so
+`install.sh` lists this among the manual steps.
+
 Passwords stay out of it: 1Password marks what it copies as concealed, and
 Maccy's default ignore list skips concealed and transient clipboard types.
 macOS 26's own clipboard history in Spotlight doesn't — it would keep them
