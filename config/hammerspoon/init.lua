@@ -1614,110 +1614,6 @@ cheatsheetTap = hs.eventtap.new({ types.flagsChanged, types.keyDown }, function(
     return false
 end):start()
 
--- Hyper+Space = launcher: a panel of one-key shortcuts for apps without a
--- Hyper key of their own, plus the ones with (hinted), so it's a complete map.
--- Press the key with no modifiers and the app comes forward as with Hyper+1–7;
--- if it's already in front, it hides instead.
--- Escape, any other key, Hyper+Space again or 3 s of nothing closes it. Keys
--- go through an eventtap that runs only while the panel is up and swallows
--- them, so they never reach the app underneath or clash with its shortcuts.
--- Matched by physical key code, like bindHyper, so they survive the Czech
--- layout. Everything else stays with Spotlight.
--- Panel order: apps with a Hyper key (in Hyper order), the rest
--- alphabetically, System Settings last.
-local launcherApps = {
-    { "g", "Ghostty" },
-    { "d", "Dia" },
-    { "h", "Google Chrome", "Chrome" },
-    { "s", "Slack" },
-    { "n", "Notion" },
-    { "z", "zoom.us", "Zoom" },
-    { "c", "Claude" },
-    { "t", "Messages" },
-    { "1", "1Password" },
-    { "f", "Finder" },
-    { "m", "Music" },
-    { "v", "Visual Studio Code", "VS Code" },
-    { "w", "WhatsApp" },
-    { ",", "System Settings" },
-}
-local launcherActions = {
-    -- The same float-over-the-right-third as Hyper+T
-    Messages = toggleMessages,
-    WhatsApp = function() toggleFloat("WhatsApp") end,
-    -- With no Finder window open, its "main window" is the Desktop: open one
-    Finder = function()
-        local win = bestWindow("Finder")
-        if win and win:isStandard() then focusApp("Finder") else openers.Finder() end
-    end,
-}
-
--- Shift+key puts the app beside the front window instead (placeBeside) — a
--- tiled half even for Messages, whose plain key floats it
-local launcherByCode, launcherEntries, launcherBeside = {}, {}, {}
-for _, app in ipairs(launcherApps) do
-    local key, name = app[1], app[2]
-    -- An app already in front hides instead, so the same key summons and
-    -- dismisses it (Messages' toggle does this itself)
-    local action = launcherActions[name] or function() focusApp(name) end
-    launcherByCode[ansiKeys[key]] = function()
-        local running = getApp(name)
-        if running and running:isFrontmost() then running:hide() else action() end
-    end
-    -- With no front window to go beside, Shift+key does what the key does.
-    -- Standard windows only: after a click on the desktop, the focused
-    -- "window" is Finder's desktop (an AXScrollArea), nothing to tile against.
-    launcherBeside[ansiKeys[key]] = function()
-        local anchor = hs.window.focusedWindow()
-        -- In front is the app itself (a second Chrome window): beside the
-        -- window below it instead
-        local app = getApp(name)
-        if anchor and app and anchor:application():pid() == app:pid() then anchor = windowBelow(anchor) end
-        local win = bestWindow(name)
-        if anchor and anchor:isStandard() and besideEachOther(win, anchor) then
-            -- Already beside it: maximize, so a mistaken Shift+key is one more press from undone
-            win:focus()
-            moveWin(win, hs.geometry.rect(0, 0, 1, 1))
-        elseif anchor and anchor:isStandard() then
-            placeBeside(name, anchor)
-        else
-            launcherByCode[ansiKeys[key]]()
-        end
-    end
-    local hyperKey = appHyperKeys[name]
-    table.insert(launcherEntries, {
-        key = key:upper(),
-        desc = app[3] or name,
-        hint = hyperKey and "Hyper+" .. hyperKey:upper(),
-    })
-end
-
-local launcherPanel, launcherTimer
-local function closeLauncher()
-    if launcherTimer then launcherTimer:stop(); launcherTimer = nil end
-    launcherTap:stop()
-    if launcherPanel then launcherPanel:delete(); launcherPanel = nil end
-end
--- Global so it isn't garbage-collected. Hyper+Space itself never reaches it:
--- hotkeys are dispatched before event taps see the key.
-launcherTap = hs.eventtap.new({ types.keyDown }, function(e)
-    local m = e:getFlags()
-    local action = not (m.cmd or m.alt or m.ctrl)
-        and (m.shift and launcherBeside or launcherByCode)[e:getKeyCode()]
-    closeLauncher()
-    if action then action() end
-    return true
-end)
-
-bindHyper("space", "Launcher", "App launcher: then one key (panel lists them)", function()
-    if launcherPanel then closeLauncher(); return end
-    launcherPanel = overlayCanvas({ overlayText(
-        { { name = "Launcher", entries = launcherEntries } }, "Shift+key: beside this window · Esc or any other key to close") })
-    launcherPanel:level(hs.canvas.windowLevels.overlay):show()
-    launcherTap:start()
-    launcherTimer = hs.timer.doAfter(3, closeLauncher)
-end)
-
 -- Screen-share guard: when a Zoom share starts, hide the apps that shouldn't
 -- be on a shared screen — messengers and the personal browser. Zoom opens a
 -- window titled "zoom share toolbar window" only while you share (observed
@@ -1803,6 +1699,125 @@ end)
 
 -- Global so `hs -c` can show what the guard sees right now
 function zoomShareKind() return zoomShare() or "none" end
+
+-- Hyper+Space = launcher: a panel of one-key shortcuts for apps without a
+-- Hyper key of their own, plus the ones with (hinted), so it's a complete map.
+-- Press the key with no modifiers and the app comes forward as with Hyper+1–7;
+-- if it's already in front, it hides instead.
+-- Escape, any other key, Hyper+Space again or 3 s of nothing closes it. Keys
+-- go through an eventtap that runs only while the panel is up and swallows
+-- them, so they never reach the app underneath or clash with its shortcuts.
+-- Matched by physical key code, like bindHyper, so they survive the Czech
+-- layout. Everything else stays with Spotlight.
+-- Panel order: apps with a Hyper key (in Hyper order), the rest
+-- alphabetically, System Settings last.
+local launcherApps = {
+    { "g", "Ghostty" },
+    { "d", "Dia" },
+    { "h", "Google Chrome", "Chrome" },
+    { "s", "Slack" },
+    { "n", "Notion" },
+    { "z", "zoom.us", "Zoom" },
+    { "c", "Claude" },
+    { "t", "Messages" },
+    { "1", "1Password" },
+    { "f", "Finder" },
+    { "m", "Music" },
+    { "v", "Visual Studio Code", "VS Code" },
+    { "w", "WhatsApp" },
+    { ",", "System Settings" },
+}
+local launcherActions = {
+    -- The same float-over-the-right-third as Hyper+T
+    Messages = toggleMessages,
+    WhatsApp = function() toggleFloat("WhatsApp") end,
+    -- With no Finder window open, its "main window" is the Desktop: open one
+    Finder = function()
+        local win = bestWindow("Finder")
+        if win and win:isStandard() then focusApp("Finder") else openers.Finder() end
+    end,
+}
+
+-- Shift+key puts the app beside the front window instead (placeBeside) — a
+-- tiled half even for Messages, whose plain key floats it
+local launcherByCode, launcherEntries, launcherBeside = {}, {}, {}
+for _, app in ipairs(launcherApps) do
+    local key, name = app[1], app[2]
+    -- An app already in front hides instead, so the same key summons and
+    -- dismisses it (Messages' toggle does this itself)
+    local action = launcherActions[name] or function() focusApp(name) end
+    launcherByCode[ansiKeys[key]] = function()
+        local running = getApp(name)
+        if running and running:isFrontmost() then running:hide() else action() end
+    end
+    -- With no front window to go beside, Shift+key does what the key does.
+    -- Standard windows only: after a click on the desktop, the focused
+    -- "window" is Finder's desktop (an AXScrollArea), nothing to tile against.
+    launcherBeside[ansiKeys[key]] = function()
+        local anchor = hs.window.focusedWindow()
+        -- In front is the app itself (a second Chrome window): beside the
+        -- window below it instead
+        local app = getApp(name)
+        if anchor and app and anchor:application():pid() == app:pid() then anchor = windowBelow(anchor) end
+        local win = bestWindow(name)
+        if anchor and anchor:isStandard() and besideEachOther(win, anchor) then
+            -- Already beside it: maximize, so a mistaken Shift+key is one more press from undone
+            win:focus()
+            moveWin(win, hs.geometry.rect(0, 0, 1, 1))
+        elseif anchor and anchor:isStandard() then
+            placeBeside(name, anchor)
+        else
+            launcherByCode[ansiKeys[key]]()
+        end
+    end
+    local hyperKey = appHyperKeys[name]
+    table.insert(launcherEntries, {
+        key = key:upper(),
+        desc = app[3] or name,
+        hint = hyperKey and "Hyper+" .. hyperKey:upper(),
+    })
+end
+
+-- Commands: a key that does something rather than bring an app forward;
+-- Shift+key does the same, as there's nothing to put beside
+local launcherCommands = {
+    -- The screen-share guard's hiding, ahead of time: for a share the guard
+    -- doesn't act on (a window share, Teams, a recording), or so nothing is on
+    -- screen in the half second before it notices
+    { "p", "Prepare to share (hide messengers, Dia)", hideForShare },
+}
+for _, cmd in ipairs(launcherCommands) do
+    local key, desc, fn = cmd[1], cmd[2], cmd[3]
+    assert(not launcherByCode[ansiKeys[key]], "launcher key " .. key .. " is taken")
+    launcherByCode[ansiKeys[key]], launcherBeside[ansiKeys[key]] = fn, fn
+    table.insert(launcherEntries, { key = key:upper(), desc = desc })
+end
+
+local launcherPanel, launcherTimer
+local function closeLauncher()
+    if launcherTimer then launcherTimer:stop(); launcherTimer = nil end
+    launcherTap:stop()
+    if launcherPanel then launcherPanel:delete(); launcherPanel = nil end
+end
+-- Global so it isn't garbage-collected. Hyper+Space itself never reaches it:
+-- hotkeys are dispatched before event taps see the key.
+launcherTap = hs.eventtap.new({ types.keyDown }, function(e)
+    local m = e:getFlags()
+    local action = not (m.cmd or m.alt or m.ctrl)
+        and (m.shift and launcherBeside or launcherByCode)[e:getKeyCode()]
+    closeLauncher()
+    if action then action() end
+    return true
+end)
+
+bindHyper("space", "Launcher", "App launcher: then one key (panel lists them)", function()
+    if launcherPanel then closeLauncher(); return end
+    launcherPanel = overlayCanvas({ overlayText(
+        { { name = "Launcher", entries = launcherEntries } }, "Shift+key: beside this window · Esc or any other key to close") })
+    launcherPanel:level(hs.canvas.windowLevels.overlay):show()
+    launcherTap:start()
+    launcherTimer = hs.timer.doAfter(3, closeLauncher)
+end)
 
 -- URL router. Hammerspoon is the default browser and sends each link opened
 -- from another app (Slack, Notion, Zoom, mail, the terminal) to a browser:

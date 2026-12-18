@@ -254,6 +254,8 @@ local httpReply
 local appWatchers = {}
 -- Accessibility observers started (see hs.axuielement.observer)
 local observers = {}
+-- Event taps created (see hs.eventtap.new), running or not
+local taps = {}
 
 -- Reset the world between tests
 function M.reset()
@@ -263,6 +265,7 @@ function M.reset()
     M.requests, M.files, httpReply = {}, {}, function() return 200, "{}" end
     appWatchers, M.urls, M.axPressed = {}, {}, {}
     observers, M.windowList, M.tasks = {}, {}, {}
+    taps = {}
 end
 
 -- An app with no windows (the Dock), with process id `pid`
@@ -569,6 +572,48 @@ hs.task = setmetatable({
         return t
     end,
 }, stubMeta)
+
+-- Overlays (the cheatsheet, the launcher panel) size their text; any fixed size will do
+hs.drawing = setmetatable({
+    getTextDrawingSize = function() return { w = 300, h = 400 } end,
+}, stubMeta)
+
+-- Event taps are recorded, so a test can type a key into the running ones
+-- (the launcher panel's keys) with M.typeKey
+local EVENT_TYPES = { keyDown = 10, keyUp = 11, flagsChanged = 12 }
+local Tap = {}
+Tap.__index = Tap
+function Tap:start() self.running = true; return self end
+function Tap:stop() self.running = false; return self end
+function Tap:isEnabled() return self.running end
+hs.eventtap = setmetatable({
+    event = setmetatable({ types = EVENT_TYPES }, stubMeta),
+    new = function(types, fn)
+        local t = setmetatable({ types = types, fn = fn, running = false }, Tap)
+        table.insert(taps, t)
+        return t
+    end,
+    checkKeyboardModifiers = function() return {} end,
+}, stubMeta)
+
+-- Type `key` (flags such as { shift = true }) into every running tap that
+-- takes keyDown, as macOS would, then run the timers it starts
+function M.typeKey(key, flags)
+    local code = assert(ANSI[key], "no key code for " .. key)
+    local event = {
+        getKeyCode = function() return code end,
+        getFlags = function() return flags or {} end,
+        getType = function() return EVENT_TYPES.keyDown end,
+    }
+    local running = {}
+    for _, t in ipairs(taps) do
+        local takesKeys = false
+        for _, ty in ipairs(t.types) do if ty == EVENT_TYPES.keyDown then takesKeys = true end end
+        if t.running and takesKeys then table.insert(running, t) end
+    end
+    for _, t in ipairs(running) do t.fn(event) end
+    M.flush()
+end
 
 _G.hs = hs
 package.preload["hs.ipc"] = function() return stub() end

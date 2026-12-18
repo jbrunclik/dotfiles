@@ -1794,10 +1794,10 @@ number — everything else stays with Spotlight.
 | N | Notion (Hyper+5) | W | WhatsApp |
 | Z | Zoom (Hyper+6) | , | System Settings |
 | C | Claude (Hyper+7) | | |
-| T | Messages (Hyper+T) | | |
+| T | Messages (Hyper+T) | P | *Prepare to share* |
 
 The panel lists them in this order: Hyper apps first, the rest
-alphabetically, System Settings last.
+alphabetically, System Settings last, then the commands (P).
 
 - If the app is already in front, its key hides it instead (like Hyper+Q), so
   `Hyper+Space W` both summons and dismisses WhatsApp.
@@ -1820,8 +1820,15 @@ alphabetically, System Settings last.
   again hides it and focus returns to where you were. `F` opens a new
   Finder window at home when none is open — otherwise Finder's only "window"
   is the Desktop and nothing would appear.
-- The list is `launcherApps` in `init.lua`; a new app also needs its bundle ID
-  in `BUNDLE_IDS`. Keys are physical, so they survive the Czech layout.
+- **`P` prepares to share**: it hides Slack, Messages, WhatsApp, Signal and
+  Dia, as the screen-share guard does when a Zoom screen share starts. Use it
+  before a share the guard doesn't cover (a window share, Teams, a
+  recording), or so nothing is on screen in the half second the guard takes
+  to notice. Shift+P is the same. Nothing comes back by itself: summon each
+  app when you need it.
+- The list is `launcherApps` in `init.lua`, and the commands are
+  `launcherCommands`; a new app also needs its bundle ID in `BUNDLE_IDS`.
+  Keys are physical, so they survive the Czech layout.
 
 ### Zoom (Hammerspoon)
 
@@ -1914,6 +1921,7 @@ since an alert would show on the shared screen. Sharing a single window hides
 nothing: viewers see only that window, and the guard used to hide the very
 app being shared (a Dia window). They stay hidden afterwards (Hyper+4, Hyper+T
 or the launcher bring each back), so sharing again can't re-expose them.
+To hide them before any share, Zoom or not: `Hyper+Space P`.
 
 - Trigger: Zoom's "zoom share toolbar window", which exists only while you
   share, checked every half second. A window filter caught only the first
