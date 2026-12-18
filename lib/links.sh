@@ -270,9 +270,19 @@ link() {
         echo -e "  ${RED:-}✗${RESET:-} $dst: source $src is missing, left alone"
         return 1
     fi
-    mkdir -p "$(dirname "$dst")"
-    if [ -e "$dst" ] && [ ! -L "$dst" ]; then back_up "$dst"; fi
-    ln -sfn "$src" "$dst"
+    # Already right: nothing to redo
+    if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then
+        echo -e "  ${GREEN:-}✓${RESET:-} $dst -> $src"
+        return 0
+    fi
+    # Each step must succeed before the next: callers run this as
+    # `link … || true`, which turns off set -e inside it, and a failed backup
+    # must never be followed by replacing the original
+    mkdir -p "$(dirname "$dst")" || return 1
+    if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+        back_up "$dst" || { echo -e "  ${RED:-}✗${RESET:-} $dst: couldn't back it up, left alone"; return 1; }
+    fi
+    ln -sfn "$src" "$dst" || { echo -e "  ${RED:-}✗${RESET:-} $dst: couldn't link it"; return 1; }
     echo -e "  ${GREEN:-}✓${RESET:-} $dst -> $src"
 }
 

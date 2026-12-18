@@ -157,6 +157,17 @@ jobs:
           done
           baks="$(find "$HOME" -name '*.bak*')"
           [ -z "$baks" ] || { echo "::error::a second link pass made backups:"; echo "$baks"; status=1; }
+          # A backup that fails must leave the original in place, never
+          # replaced by the link (a failing mv stands in for the failure)
+          mkdir -p "$RUNNER_TEMP/failing-mv"
+          printf '#!/bin/sh\nexit 1\n' > "$RUNNER_TEMP/failing-mv/mv"
+          chmod +x "$RUNNER_TEMP/failing-mv/mv"
+          echo original > "$HOME/precious"
+          if PATH="$RUNNER_TEMP/failing-mv:$PATH" link "$DOTFILES/README.md" "$HOME/precious" > /dev/null; then
+              echo "::error::link reported success after a failed backup"; status=1
+          fi
+          [ ! -L "$HOME/precious" ] && [ "$(cat "$HOME/precious")" = original ] \
+              || { echo "::error::a failed backup let link replace the original"; status=1; }
           exit $status
 
       # The Swift helpers are compiled on the user's Mac when run (wallpaper,
