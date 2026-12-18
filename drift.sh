@@ -20,9 +20,15 @@ fi
 
 header() { echo -e "${BOLD}${BLUE}$1${RESET}"; }
 
+# A link is right only when the repo file exists, the destination is a
+# symlink to it, and it resolves. A plain file, even one matching the repo,
+# no longer follows edits to it.
 check() {
     local src="$1" dst="$2"
-    if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
+    if [ ! -e "$src" ]; then
+        echo -e "  ${RED}BROKEN${RESET}   $dst: the repo file $src is missing"
+        DRIFTED=1
+    elif [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
         echo -e "  ${RED}MISSING${RESET}  $dst"
         DRIFTED=1
     elif [ -L "$dst" ]; then
@@ -30,6 +36,9 @@ check() {
         target="$(readlink "$dst")"
         if [ "$target" != "$src" ]; then
             echo -e "  ${YELLOW}LINK${RESET}     $dst -> $target (expected $src)"
+            DRIFTED=1
+        elif [ ! -e "$dst" ]; then
+            echo -e "  ${RED}BROKEN${RESET}   $dst -> $target doesn't resolve"
             DRIFTED=1
         else
             echo -e "  ${GREEN}OK${RESET}       $dst"
@@ -40,7 +49,8 @@ check() {
         echo ""
         DRIFTED=1
     else
-        echo -e "  ${GREEN}OK${RESET}       $dst"
+        echo -e "  ${YELLOW}NOT LINKED${RESET} $dst: a copy, not a link — edits to the repo won't reach it"
+        DRIFTED=1
     fi
 }
 

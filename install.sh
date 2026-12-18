@@ -64,7 +64,7 @@ brew bundle install --file="$DOTFILES/Brewfile" \
 header "Linking config files"
 
 for entry in "${LINKS[@]}"; do
-    link "$DOTFILES/${entry%%|*}" "${entry#*|}"
+    link "$DOTFILES/${entry%%|*}" "${entry#*|}" || true  # says which source is missing
 done
 # The private overlay, cloned after the public links so gh already has its
 # config (SSH remotes). Its Brewfile.local missed the bundle above on a fresh
@@ -79,7 +79,7 @@ if [ ! -d "$PRIVATE_DOTFILES" ]; then
     fi
 fi
 for entry in ${PRIVATE_LINKS[@]+"${PRIVATE_LINKS[@]}"}; do
-    link "$PRIVATE_DOTFILES/${entry%%|*}" "${entry#*|}"
+    link "$PRIVATE_DOTFILES/${entry%%|*}" "${entry#*|}" || true  # says which source is missing
 done
 if [ "$cloned_private" -eq 1 ] && [ -f "$HOME/Brewfile.local" ]; then
     brew bundle install --file="$HOME/Brewfile.local" \
@@ -96,9 +96,7 @@ chmod 700 "$HOME/.ssh"
 chmod 700 "$HOME/.gnupg"
 
 # Hammerspoon doesn't follow symlinks for init.lua — use a loader file
-mkdir -p "$HOME/.hammerspoon"
-echo "dofile(\"$DOTFILES/config/hammerspoon/init.lua\")" > "$HOME/.hammerspoon/init.lua"
-echo -e "  ${GREEN}✓${RESET} $HOME/.hammerspoon/init.lua -> dofile loader"
+write_file "dofile(\"$DOTFILES/config/hammerspoon/init.lua\")" "$HOME/.hammerspoon/init.lua"
 
 header "Setting macOS defaults (lib/links.sh)"
 for entry in "${DEFAULTS[@]}"; do

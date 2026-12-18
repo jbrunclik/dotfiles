@@ -242,18 +242,50 @@ default_matches() {
 
 # Links src to dst, moving a real file at dst aside first. install.sh links
 # LINKS with it; CI runs it into a temp $HOME.
+# Moves $1 aside to a backup name nothing has taken yet: the first .bak is
+# the original, later ones get a timestamp and, within the same second, a
+# counter. mv on the path itself, so a symlink moves without being followed.
+back_up() {
+    local dst="$1" bak="$1.bak" n=1
+    if [ -e "$bak" ] || [ -L "$bak" ]; then
+        bak="$dst.bak.$(date +%Y%m%d-%H%M%S)"
+        while [ -e "$bak" ] || [ -L "$bak" ]; do
+            bak="$dst.bak.$(date +%Y%m%d-%H%M%S).$n"
+            n=$((n + 1))
+        done
+    fi
+    echo -e "  ${YELLOW:-}Backing up${RESET:-} $dst -> $bak"
+    mv "$dst" "$bak"
+}
+
 link() {
     local src="$1" dst="$2"
-    mkdir -p "$(dirname "$dst")"
-    if [ -e "$dst" ] && [ ! -L "$dst" ]; then
-        # Never overwrite an earlier backup: the first .bak is the original
-        local bak="${dst}.bak"
-        [ -e "$bak" ] && bak="${dst}.bak.$(date +%Y%m%d-%H%M%S)"
-        echo -e "  ${YELLOW:-}Backing up${RESET:-} $dst -> $bak"
-        mv "$dst" "$bak"
+    if [ ! -e "$src" ]; then
+        echo -e "  ${RED:-}✗${RESET:-} $dst: source $src is missing, left alone"
+        return 1
     fi
+    mkdir -p "$(dirname "$dst")"
+    if [ -e "$dst" ] && [ ! -L "$dst" ]; then back_up "$dst"; fi
     ln -sfn "$src" "$dst"
     echo -e "  ${GREEN:-}✓${RESET:-} $dst -> $src"
+}
+
+# Writes $1 as the file $2, for a generated file rather than a link: leaves
+# an identical regular file alone, backs up anything else there (a differing
+# file, or a symlink, which a plain > would follow and overwrite the target
+# of), and swaps the new file in with a rename.
+write_file() {
+    local content="$1" dst="$2" tmp
+    if [ -f "$dst" ] && [ ! -L "$dst" ] && [ "$(cat "$dst")" = "$content" ]; then
+        echo -e "  ${GREEN:-}✓${RESET:-} $dst (unchanged)"
+        return 0
+    fi
+    mkdir -p "$(dirname "$dst")"
+    if [ -e "$dst" ] || [ -L "$dst" ]; then back_up "$dst"; fi
+    tmp="$(mktemp "$dst.XXXXXX")"
+    printf '%s\n' "$content" > "$tmp"
+    mv "$tmp" "$dst"
+    echo -e "  ${GREEN:-}✓${RESET:-} $dst"
 }
 
 # Clones the private overlay with gh (so its remote takes gh's git_protocol,

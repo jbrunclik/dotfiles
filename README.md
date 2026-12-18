@@ -106,8 +106,10 @@ The install script:
    `mas` — sign in to the App Store first. A package that fails is reported,
    not fatal.
 2. Symlinks every config file. An existing file is moved to `*.bak`, or
-   `*.bak.<timestamp>` if a backup is already there. Clones and links the
-   private overlay, if you have one (below).
+   `*.bak.<timestamp>` if a backup is already there (never over an earlier
+   one); a link whose repo file is missing is reported and skipped. The
+   Hammerspoon loader, a generated file rather than a link, gets the same
+   backup. Clones and links the private overlay, if you have one (below).
 3. Sets macOS defaults — accent color, key repeat, Dock and Spaces, Finder
    extensions, Touch ID for `sudo` — the Dock's apps and their order, and a
    few app preferences (see
@@ -181,7 +183,8 @@ scripts keep it in the repo (quit Chrysalis first — it holds the port):
 
 ## Keeping it honest
 
-- `./drift.sh` — symlinks, packages (missing is drift, merely outdated is a
+- `./drift.sh` — symlinks (a dangling link, a missing repo file or a plain
+  copy where a link belongs all count as drift), packages (missing is drift, merely outdated is a
   note), required binaries, local files, macOS settings, mise runtimes, Claude
   Code settings, literal secrets in Claude Code's config, Neovim parsers, VS
   Code extensions, Touch ID for `sudo`. Non-zero exit on drift.
