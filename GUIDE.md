@@ -817,8 +817,10 @@ visible-bound move … parked offscreen"); drag that one too. Moves between
 sections otherwise work.
 
 **Per-display profiles.** Thaw switches layout by display (Settings →
-Profiles → Auto-Switch): **Dell** is the full layout; **MacBook** moves
-Weather to Always-Hidden, so more icons fit beside the notch.
+Profiles → Auto-Switch): **Dell U3223QE** is the full layout; **MacBook
+Pro** is the same with Weather in Always-Hidden: wanted on the desk, not on
+the laptop (not for room: the 2026 MacBook Pro's notch is tiny). Keep the
+rest in step by hand: each profile is updated only while on its display.
 
 - Icon spacing is 6 pt tighter than macOS's default — on **both** displays, on
   purpose. It's macOS's `NSStatusItemSpacing` (16 by default, 10 here), which
@@ -829,9 +831,9 @@ Weather to Always-Hidden, so more icons fit beside the notch.
 - A profile only knows displays Thaw has seen, so set one up while on that
   screen: arrange, set the spacing (Displays), then Profiles → Update.
 - `config/thaw/layout` is the default (Dell) layout. On the MacBook's own
-  display `thaw-layout` doesn't compare (the MacBook profile differs on
-  purpose, Weather included), and `--apply` refuses: it would overwrite that
-  profile until the next display switch.
+  display `thaw-layout` doesn't compare (that profile is free to differ),
+  and `--apply` refuses: it would overwrite that profile until the next
+  display switch.
 - KeepingYouAwake is Visible: its cup shows at a glance whether the Mac is
   being kept awake (Hyper+0 toggles it).
 - **macOS 27 needs Thaw 3.0** or later: the menu bar changes there broke
