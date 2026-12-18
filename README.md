@@ -101,7 +101,8 @@ set up (and added to GitHub), switch the remote:
 The install script:
 
 1. Stops with the installer open if the Xcode Command Line Tools are missing,
-   and installs Homebrew if it's missing. Then installs packages from
+   and installs Homebrew if it's missing. On macOS's own Bash 3.2 it installs
+   Homebrew's bash and carries on under that. Then installs packages from
    `Brewfile` (plus `~/Brewfile.local`, if present) and App Store apps via
    `mas` — sign in to the App Store first. A package that fails is reported,
    not fatal.
@@ -109,7 +110,8 @@ The install script:
    `*.bak.<timestamp>` if a backup is already there (never over an earlier
    one); a link whose repo file is missing is reported and skipped. The
    Hammerspoon loader, a generated file rather than a link, gets the same
-   backup. Clones and links the private overlay, if you have one (below).
+   backup. Clones and links the private overlay, if you have one (below), then
+   installs the mise runtimes the linked config lists.
 3. Sets macOS defaults — accent color, key repeat, Dock and Spaces, Finder
    extensions, Touch ID for `sudo` — the Dock's apps and their order, and a
    few app preferences (see
@@ -117,7 +119,9 @@ The install script:
 4. Sets Finder's default apps, configures Claude Code, installs VS Code
    extensions.
 5. Warns about missing binaries and local-only files, then lists the manual
-   steps (accessibility permissions, apps without a cask).
+   steps (accessibility permissions, apps without a cask, and the `chsh`
+   commands if your login shell isn't Homebrew's bash yet: the shell config
+   here is bash's).
 
 `install.sh` and `drift.sh` share one symlink manifest (`lib/links.sh`), so the
 two can't disagree about what "installed" means. A private overlay's links

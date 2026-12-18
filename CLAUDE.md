@@ -16,7 +16,7 @@ hostnames, or employer-specific detail in tracked files.
   never go in either repo.
 - `install.sh` — Brewfile, symlinks, macOS `defaults`, Finder default apps,
   Claude Code bootstrap, VS Code extensions. `drift.sh` reports divergence.
-  It takes no arguments: `install.sh --help` runs a full install.
+  It takes no options (`--help` just prints usage) and is safe to rerun.
 - `thaw-layout` — the menu bar layout in `config/thaw/layout`, compared with
   and applied to Thaw.
 - `brew-autoupdate` (weekly, launchd: `config/launchd/`) and `dotfiles-update`

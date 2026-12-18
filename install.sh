@@ -1,6 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# install.sh takes no options: it installs everything, and is safe to rerun.
+# --help says so instead of starting a full install.
+case "${1:-}" in
+    "") ;;
+    -h|--help)
+        cat <<'USAGE'
+Usage: ./install.sh
+
+Installs and configures everything in this repo, then lists the manual steps:
+Homebrew and the Brewfile(s), config symlinks (existing files are backed up
+to *.bak), the private overlay, mise runtimes, macOS defaults, the Dock,
+Finder default apps, Claude Code, VS Code extensions, the wallpaper.
+Safe to rerun; ./drift.sh reports what still differs.
+USAGE
+        exit 0 ;;
+    *) echo "install.sh takes no options (see --help)" >&2; exit 2 ;;
+esac
+
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/links.sh
 source "$DOTFILES/lib/links.sh"
@@ -50,6 +68,15 @@ if ! find_brew; then
     find_brew || { err "Homebrew installed but brew isn't in /opt/homebrew or /usr/local"; exit 1; }
 fi
 
+# macOS ships Bash 3.2, and these scripts use Bash 4+ (mapfile in drift.sh
+# and set_dock's check). On a fresh Mac this script starts under 3.2: get
+# Homebrew's bash and continue under it, from the top (all of it is rerunnable).
+if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then
+    header "Installing Homebrew's bash (macOS ships 3.2) and continuing under it"
+    brew list --formula bash &>/dev/null || brew install bash
+    exec "$(brew --prefix)/bin/bash" "$0" "$@"
+fi
+
 header "Installing Homebrew packages"
 # Homebrew loads formulae from a non-official tap only once trusted: trust
 # this repo's own (Formula/, the patched borders), tapped by the Brewfile
@@ -81,6 +108,15 @@ fi
 for entry in ${PRIVATE_LINKS[@]+"${PRIVATE_LINKS[@]}"}; do
     link "$PRIVATE_DOTFILES/${entry%%|*}" "${entry#*|}" || true  # says which source is missing
 done
+
+# config/mise/config.toml is linked above, but nothing installs what it lists
+# (node, go, java, ccstatusline for Claude Code's status line) until this runs
+header "Installing mise runtimes (config/mise/config.toml)"
+if command -v mise &>/dev/null; then
+    mise install --yes || warn "mise install failed — rerun 'mise install' (drift.sh lists what's missing)"
+else
+    warn "mise isn't installed (brew bundle above) — runtimes and ccstatusline are missing"
+fi
 if [ "$cloned_private" -eq 1 ] && [ -f "$HOME/Brewfile.local" ]; then
     brew bundle install --file="$HOME/Brewfile.local" \
         || warn "some Brewfile.local entries failed (see above) — continuing; re-run after fixing"
@@ -237,6 +273,17 @@ do
 done
 
 header "Post-install reminders"
+# The login shell: these configs are bash ones (bash_profile), but macOS
+# starts every account on zsh. Changing it needs your password, so it's a
+# reminder rather than a step.
+brew_bash="$(brew --prefix)/bin/bash"
+login_shell="$(dscl . -read "$HOME" UserShell 2>/dev/null | awk '{print $2}')"
+if [ "$login_shell" != "$brew_bash" ]; then
+    warn "Your login shell is ${login_shell:-unknown}; the shell config here is for Homebrew's bash:"
+    grep -qxF "$brew_bash" /etc/shells \
+        || echo -e "    echo $brew_bash | sudo tee -a /etc/shells"
+    echo -e "    chsh -s $brew_bash   # then open a new terminal tab"
+fi
 warn "Grant Accessibility permissions in System Settings → Privacy & Security → Accessibility for:"
 echo -e "    - Karabiner-Elements"
 echo -e "    - Karabiner-EventViewer (if installed)"

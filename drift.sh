@@ -7,6 +7,11 @@ set -euo pipefail
 # Each line says OK, a kind of drift (MISSING, CHANGED, …), SKIP, or ERROR
 # when the check itself couldn't run (a tool failed): that's reported and the
 # rest goes on, rather than aborting. Exit 1 on any drift or error.
+if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then
+    echo "drift.sh needs Bash 4+ (this is $BASH_VERSION, macOS's own): run ./install.sh," >&2
+    echo "or /opt/homebrew/bin/bash ./drift.sh" >&2
+    exit 2
+fi
 QUICK=0
 case "${1:-}" in
     --quick) QUICK=1 ;;
