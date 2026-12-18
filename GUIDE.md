@@ -658,7 +658,10 @@ displays, where it blends with the wallpaper and Ghostty. No app needed — this
 - Pick wallpapers as usual in System Settings: the band is redrawn on the new
   one a second later. No polling — it reacts to the wallpaper store changing,
   to display changes (resolution, switching screens) and to wake. The original file is
-  never changed; copies live in `~/Library/Caches/dotfiles-menubar-band/`.
+  never changed; copies live in `~/Library/Caches/dotfiles-menubar-band/`,
+  named with the original's modification time, so regenerating a wallpaper
+  (the `wallpaper` script rewrites the same file) gets a fresh copy at the
+  next check — Hammerspoon's reload, a display change or wake.
 - Each display gets a copy at its own pixel size and menu bar height (taller on
   the notched built-in screen), drawn with "fill" scaling so it lines up exactly.
   A wallpaper named `<name>-<w>x<h>` (like the generated ones) is swapped for

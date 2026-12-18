@@ -2001,8 +2001,13 @@ local function bandWallpaper(screen)
     local base = source:match("([^/]+)%.%w+$") or "wallpaper"
     local prefix = base:gsub("%-%d+x%d+$", "") .. "-"
     local color = bandColor(screen)
-    local name = string.format("%s%dx%d-%d-%s.jpg", prefix,
+    -- The source's modification time is in the name, so a regenerated
+    -- wallpaper (the `wallpaper` script rewrites the same file) gets a new
+    -- copy, and a new URL macOS actually reloads; an unchanged name kept the
+    -- old copy forever
+    local display = string.format("%dx%d-%d-%s-",
         math.floor(full.w * scale), math.floor(full.h * scale), math.floor(band * scale), color)
+    local name = string.format("%s%s%d.jpg", prefix, display, hs.fs.attributes(source, "modification") or 0)
     local target = BAND_DIR .. "/" .. name
     -- Already set — but only if the file is still there; a deleted copy is redrawn
     if current == target and hs.fs.attributes(target) then return end
@@ -2025,9 +2030,13 @@ local function bandWallpaper(screen)
         )
         canvas:imageFromCanvas():saveToFile(target, false, "JPEG")
         canvas:delete()
-        -- Keep the folder small: drop copies made from an older wallpaper
+        -- Keep the folder small: drop copies made from an older wallpaper,
+        -- and this display's copies of an older version of this one (other
+        -- displays' copies stay: each display shows its own)
+        local mine = prefix .. display
         for file in hs.fs.dir(BAND_DIR) do
-            if file:match("%.jpg$") and file:sub(1, #prefix) ~= prefix then
+            if file:match("%.jpg$") and (file:sub(1, #prefix) ~= prefix
+                or (file:sub(1, #mine) == mine and file ~= name)) then
                 os.remove(BAND_DIR .. "/" .. file)
             end
         end
