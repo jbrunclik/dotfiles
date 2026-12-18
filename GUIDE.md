@@ -313,7 +313,10 @@ than pip. Both VS Code and Neovim auto-detect the `.venv` it creates.
 ### Ruff (linting + formatting)
 
 Ruff replaces Black, isort, flake8, pydocstyle, and pyupgrade with one tool.
-It runs on save in both VS Code and Neovim.
+It runs on save in both VS Code and Neovim. In VS Code, every save formats
+and sorts imports, auto-save (switching away) included; the fix-all pass
+runs only on ⌘S, because it deletes unused imports — one just added and not
+used yet would vanish when you switch to the terminal.
 
 ```bash
 ruff check .           # lint

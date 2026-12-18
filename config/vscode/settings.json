@@ -57,9 +57,13 @@
     "[python]": {
         "editor.defaultFormatter": "charliermarsh.ruff",
         "editor.formatOnSave": true,
+        // Auto-save (on focus change) formats and sorts imports too; "explicit"
+        // would skip both on every save but ⌘S. Fix-all stays on ⌘S only: it
+        // deletes unused imports, so an import just added, not used yet, would
+        // vanish on a switch to the terminal.
         "editor.codeActionsOnSave": {
             "source.fixAll.ruff": "explicit",
-            "source.organizeImports.ruff": "explicit"
+            "source.organizeImports.ruff": "always"
         }
     },
 
