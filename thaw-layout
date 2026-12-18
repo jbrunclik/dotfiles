@@ -345,27 +345,31 @@ elif args in (["--apply"], ["--apply", "--force"]):
                  "until the next display switch. Run it on the Dell, or add --force.")
     order = wanted_order()
     profile_path, profile = display_profile()
-    quit_thaw()
     if profile:  # what Thaw restores on this display; savedSectionOrder alone gets overridden
         layout = profile["menuBarLayout"]
         layout["itemOrder"] = layout["savedSectionOrder"] = order
         layout.setdefault("itemSectionMap", {}).update({i: key for key, ids in order.items() for i in ids})
-        tmp = profile_path + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(profile, f, indent=2, separators=(",", " : "))
-        os.replace(tmp, profile_path)
-    p = prefs()
-    p["MenuBarItemManager.savedSectionOrder"] = order
-    if order["alwaysHidden"]:
-        p["EnableAlwaysHiddenSection"] = True
-    fd, path = tempfile.mkstemp(suffix=".plist")  # unpredictable name, 0600
+    quit_thaw()
+    # From here on Thaw is quit, which shows every icon: whatever fails
+    # (the profile write, reading its prefs, the import), relaunch it
     try:
-        with os.fdopen(fd, "wb") as f:
-            plistlib.dump(p, f)
-        subprocess.run(["defaults", "import", DOMAIN, path], check=True)
+        if profile:
+            tmp = profile_path + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(profile, f, indent=2, separators=(",", " : "))
+            os.replace(tmp, profile_path)
+        p = prefs()  # read after the quit: Thaw writes its prefs as it quits
+        p["MenuBarItemManager.savedSectionOrder"] = order
+        if order["alwaysHidden"]:
+            p["EnableAlwaysHiddenSection"] = True
+        fd, path = tempfile.mkstemp(suffix=".plist")  # unpredictable name, 0600
+        try:
+            with os.fdopen(fd, "wb") as f:
+                plistlib.dump(p, f)
+            subprocess.run(["defaults", "import", DOMAIN, path], check=True)
+        finally:
+            os.unlink(path)
     finally:
-        os.unlink(path)
-        # Relaunch even if the import failed: a quit Thaw shows every icon
         subprocess.run(["open", "-a", "Thaw"], check=False)
     print("Written; waiting for Thaw to move the icons…")
     for _ in range(10):  # Thaw settles within a few seconds; give it up to ~20
