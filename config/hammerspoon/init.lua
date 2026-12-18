@@ -2603,7 +2603,13 @@ local function monMenu()
         table.insert(items, { title = "-" })
         table.insert(items, { title = menuText({ { title, C.label } }), disabled = true })
         for _, p in ipairs(topBy(procs, field, 5)) do
-            local name = { p.name, C.text }
+            -- A long name (com.apple.WebKit.WebContent.Development) ran past
+            -- the value's tab stop and wrapped the value onto a second line
+            local label = p.name
+            if utf8.len(label) and utf8.len(label) > 28 then
+                label = label:sub(1, utf8.offset(label, 28) - 1) .. "…"
+            end
+            local name = { label, C.text }
             local count = p.count > 1 and { "  " .. p.count, C.label } or { "" }
             table.insert(items, { title = menuText({ name, count, { "\t" .. fmt(p[field]), C.subtext } }),
                                   fn = openActivityMonitor })
@@ -2682,20 +2688,18 @@ function resourceMonitor.tick()
 end
 
 -- A click at `x` points into the icon: in a meeting, on the mic pill it
--- toggles mute and on the camera pill Zoom's video; anywhere else it opens
--- the menu. hs.menubar can't do both with setMenu
--- (a menu swallows the click), so the menu pops up from a hidden twin.
+-- toggles mute and on the camera pill Zoom's video, and returns true (no
+-- menu); anywhere else it returns false and the menu opens.
 function resourceMonitor.clickAt(x)
     if mon.mic ~= nil and x < SEG_W + SEG_GAP / 2 then
         toggleZoomMute()
-        return
+        return true
     end
     if mon.mic ~= nil and x < 2 * SEG_W + SEG_GAP + MON_GAP / 2 then
         setZoomVideo(mon.cam == true)  -- red pill: stop; dim pill: start
-        return
+        return true
     end
-    local f = resourceMonitor.item:frame()
-    resourceMonitor.popup:popupMenu({ x = f.x, y = f.y + f.h })
+    return false
 end
 
 function resourceMonitor.state()
@@ -2717,13 +2721,16 @@ function resourceMonitor.reset() mon = monNew() end
 -- Console, is at the bottom of this menu.
 hs.menuIcon(false)
 resourceMonitor.item = hs.menubar.new(true, "resource-monitor")
-resourceMonitor.popup = hs.menubar.new(false)
-resourceMonitor.popup:setMenu(monMenu)
--- The icon is centred in the item's frame: the click's x within the icon
-resourceMonitor.item:setClickCallback(function()
+-- The item's own menu, so macOS places it under the item (popping one up
+-- from a hidden twin item came out shifted on the MacBook, its top cut off
+-- behind scroll arrows). The menu is built per click: a click on a pill
+-- runs the pill's action and gets an empty menu, which macOS doesn't open.
+-- The icon is centred in the item's frame: the click's x within the icon.
+resourceMonitor.item:setMenu(function()
     local f, icon = resourceMonitor.item:frame(), resourceMonitor.item:icon()
     local w = icon and icon:size().w or f.w
-    resourceMonitor.clickAt(hs.mouse.absolutePosition().x - f.x - (f.w - w) / 2)
+    if resourceMonitor.clickAt(hs.mouse.absolutePosition().x - f.x - (f.w - w) / 2) then return {} end
+    return monMenu()
 end)
 -- Camera watchers: one per device (kept here so they aren't collected), and
 -- the device list, for a camera plugged in later

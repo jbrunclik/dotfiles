@@ -740,11 +740,14 @@ it's a block of `init.lua`.
 - **macOS's own indicator stays.** The orange/green mic and camera pill at
   the left of the menu bar can't be hidden: it's a privacy guarantee, and
   the only exception (external displays, full-screen apps only) needs a
-  `system-override` command from macOS Recovery. The state is read from Zoom's toolbar every 2 s
-  and again as soon as a Hyper+M toggle shows. Zoom itself shows a toggle
-  ~1.2 s late, so a click on the segment can take up to ~3 s to recolour it.
-  (A menu would swallow the click, so the menu pops up from a hidden twin
-  item.)
+  `system-override` command from macOS Recovery.
+- **The mic state is read from Zoom's toolbar** every 2 s, and again as soon
+  as a Hyper+M toggle shows. Zoom itself shows a toggle ~1.2 s late, so a
+  click on the mic pill can take up to ~3 s to recolour it. A pill click and
+  the menu share the item's one menu: the menu is built per click, and a
+  click on a pill runs its action and returns an empty menu, which macOS
+  doesn't open. (Popping the menu up from a separate hidden item instead
+  came out shifted on the MacBook, its top behind scroll arrows.)
 - **It replaces Hammerspoon's hammer icon** (`hs.menuIcon(false)`): Thaw
   keeps an app's menu bar items together, so the monitor couldn't be Visible
   with the hammer hidden. The hammer's one use, the Console, is at the bottom

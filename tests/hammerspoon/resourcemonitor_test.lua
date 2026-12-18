@@ -172,12 +172,10 @@ test("Resource monitor: a click on the mic segment toggles mute, elsewhere it do
     setup()
     local zoom = zoomMeeting(true)
     resourceMonitor.tick()
-    resourceMonitor.clickAt(40)  -- the CPU meter
+    assert(resourceMonitor.clickAt(40) == false, "a click on the meters didn't open the menu")  -- the CPU meter
     assert(zoom.muted == true, "a click on the meters toggled mute")
-    assert(#hs.popups == 1, "a click on the meters didn't open the menu")
-    resourceMonitor.clickAt(5)   -- the mic pill
+    assert(resourceMonitor.clickAt(5) == true, "a click on the mic segment opened the menu")  -- the mic pill
     assert(zoom.muted == false, "a click on the mic segment didn't unmute")
-    assert(#hs.popups == 1, "a click on the mic segment opened the menu")
     hs.flush(10)
     assert(resourceMonitor.state().mic == false, "segment didn't follow the toggle once Zoom showed it")
 end)
@@ -237,10 +235,10 @@ test("Resource monitor: a click on the camera pill in a meeting starts or stops 
     resourceMonitor.reset()
     local zoom = zoomMeeting(true)
     resourceMonitor.tick()
-    resourceMonitor.clickAt(25)  -- the camera pill (mic 0–15, camera 18–33), dim: start
+    -- the camera pill (mic 0–15, camera 18–33), dim: start
+    assert(resourceMonitor.clickAt(25) == true, "the camera pill opened the menu")
     assert(zoom.video == true, "the dim camera pill didn't start the video")
     assert(zoom.muted == true, "the camera pill toggled mute")
-    assert(#hs.popups == 0, "the camera pill opened the menu")
     cam.inUse = true
     hs.cameraChanged(cam)
     resourceMonitor.clickAt(25)  -- red: stop

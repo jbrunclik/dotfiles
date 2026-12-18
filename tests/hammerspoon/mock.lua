@@ -269,7 +269,7 @@ function M.reset()
     M.requests, M.files, httpReply = {}, {}, function() return 200, "{}" end
     appWatchers, M.urls, M.axPressed = {}, {}, {}
     observers, M.windowList, M.tasks = {}, {}, {}
-    taps, M.popups, cameras = {}, {}, {}
+    taps, cameras = {}, {}
     M.cpuTicks = { user = 0, system = 0, nice = 0, idle = 0 }
     M.vm = { anonymousPages = 0, pagesPurgeable = 0, pagesWiredDown = 0, pagesUsedByVMCompressor = 0,
              pageSize = 16384, memSize = 64 * 1024 ^ 3 }
@@ -596,18 +596,14 @@ hs.task = setmetatable({
     end,
 }, stubMeta)
 
--- Menu bar items (the resource monitor): each records its menu and click
--- callback, and popupMenu() calls land in M.popups
-M.popups = {}
+-- Menu bar items (the resource monitor): each records its menu and icon
 hs.menubar = setmetatable({
     new = function()
         local item = {}
         function item:setMenu(menu) self.menu = menu return self end
-        function item:setClickCallback(fn) self.click = fn return self end
         function item:setIcon(img) self.image = img return self end
         function item:icon() return self.image end
         function item:frame() return rect(1000, 0, 84, 30) end
-        function item:popupMenu(point) table.insert(M.popups, { item = self, point = point }) end
         return setmetatable(item, stubMeta)
     end,
 }, stubMeta)
