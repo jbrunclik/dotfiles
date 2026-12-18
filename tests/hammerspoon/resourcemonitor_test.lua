@@ -129,3 +129,115 @@ test("Resource monitor: processes add up to their app, helpers and all", functio
     assert(#cpu == 1 and cpu[1].name == "coreaudiod", "wrong CPU order")
     assert(math.abs(mem[1].cpu - 33) < 0.01, "Chrome's CPU isn't summed")
 end)
+
+-- Zoom in a meeting (or not: `muted` nil), as zoommute_test fakes it: the
+-- Meeting menu offers the opposite of the state, and a toggle shows at once
+local function zoomMeeting(muted)
+    local app = hs.window("Zoom Meeting", "us.zoom.xos", { x = 0, y = 25, w = 1512, h = 957 }):application()
+    local zoom = { muted = muted }
+    function app:findMenuItem(path)
+        if zoom.muted == nil then return nil end
+        if path[2] == "Unmute audio" then return zoom.muted or nil end
+        if path[2] == "Mute audio" then return (not zoom.muted) or nil end
+    end
+    function app:selectMenuItem(path)
+        if zoom.muted ~= nil and (path[2] == "Start video" or path[2] == "Stop video") then
+            if (path[2] == "Stop video") ~= (zoom.video == true) then return nil end
+            zoom.video = not zoom.video
+            return true
+        end
+        if not self:findMenuItem(path) then return nil end
+        zoom.muted = not zoom.muted
+        return true
+    end
+    return zoom
+end
+
+test("Resource monitor: the mic segment shows only in a meeting, with its state", function()
+    setup()
+    resourceMonitor.tick()
+    assert(resourceMonitor.state().mic == nil, "mic segment without Zoom")
+    local zoom = zoomMeeting(nil)
+    resourceMonitor.tick()
+    assert(resourceMonitor.state().mic == nil, "mic segment with Zoom but no meeting")
+    zoom.muted = false
+    resourceMonitor.tick()
+    assert(resourceMonitor.state().mic == false, "unmuted meeting not shown as live")
+    zoom.muted = true
+    resourceMonitor.tick()
+    assert(resourceMonitor.state().mic == true, "muted meeting not shown as muted")
+end)
+
+test("Resource monitor: a click on the mic segment toggles mute, elsewhere it doesn't", function()
+    setup()
+    local zoom = zoomMeeting(true)
+    resourceMonitor.tick()
+    resourceMonitor.clickAt(40)  -- the CPU meter
+    assert(zoom.muted == true, "a click on the meters toggled mute")
+    assert(#hs.popups == 1, "a click on the meters didn't open the menu")
+    resourceMonitor.clickAt(5)   -- the mic pill
+    assert(zoom.muted == false, "a click on the mic segment didn't unmute")
+    assert(#hs.popups == 1, "a click on the mic segment opened the menu")
+    hs.flush(10)
+    assert(resourceMonitor.state().mic == false, "segment didn't follow the toggle once Zoom showed it")
+end)
+
+test("Resource monitor: the camera pill shows at once and hides 2 s after the camera stops", function()
+    hs.reset()
+    hs.screen("Built-in Retina Display", 1512, 982)
+    local builtin = hs.camera("MacBook Pro Camera")
+    local virtual = hs.camera("Insta360 Virtual Camera")
+    hs.load(CONFIG)
+    resourceMonitor.reset()
+    resourceMonitor.tick()
+    assert(not resourceMonitor.state().cam, "camera pill with no camera in use")
+    virtual.inUse = true
+    hs.cameraChanged(virtual)
+    assert(resourceMonitor.state().cam, "camera pill didn't show at once")
+    builtin.inUse = true
+    virtual.inUse = false
+    hs.cameraChanged(virtual)
+    hs.flush(5)
+    assert(resourceMonitor.state().cam, "hidden while another camera is still in use")
+    builtin.inUse = false
+    hs.cameraChanged(builtin)
+    hs.flush(1)
+    assert(resourceMonitor.state().cam, "hidden before 2 s")
+    builtin.inUse = true  -- a brief probe gap: back within the 2 s
+    hs.cameraChanged(builtin)
+    hs.flush(3)
+    assert(resourceMonitor.state().cam, "a gap under 2 s hid it")
+    builtin.inUse = false
+    hs.cameraChanged(builtin)
+    hs.flush(3)
+    assert(not resourceMonitor.state().cam, "still shown 2 s after the last camera stopped")
+end)
+
+test("Resource monitor: in a meeting the camera shows even when off, and calm meters step aside", function()
+    local layout = resourceMonitor.layout
+    local function kinds(parts)
+        local out = {}
+        for _, p in ipairs(parts) do table.insert(out, p.kind) end
+        return table.concat(out, ",")
+    end
+    setup()
+    assert(kinds(layout(0, 0, false, nil, false)) == "cpu,mem", "outside a call: just the meters")
+    assert(kinds(layout(0, 0, false, nil, true)) == "cam,cpu,mem", "camera on outside a call")
+    assert(kinds(layout(0, 0, false, true, false)) == "mic,cam", "in a call: the call group, calm meters hidden")
+    assert(kinds(layout(2, 0, false, false, true)) == "mic,cam,cpu", "a loaded meter shows in a call")
+    assert(kinds(layout(0, 0, true, false, false)) == "mic,cam,mem", "the swap badge keeps MEM in a call")
+    local _, width = layout(0, 0, false, true, false)
+    assert(width == 33, "call group should be 33 pt, got " .. width)
+end)
+
+test("Resource monitor: a click on the camera pill in a meeting toggles Zoom's video", function()
+    setup()
+    local zoom = zoomMeeting(true)
+    resourceMonitor.tick()
+    resourceMonitor.clickAt(25)  -- the camera pill (mic 0–15, camera 18–33)
+    assert(zoom.video == true, "the camera pill didn't start the video")
+    assert(zoom.muted == true, "the camera pill toggled mute")
+    assert(#hs.popups == 0, "the camera pill opened the menu")
+    resourceMonitor.clickAt(25)
+    assert(zoom.video == false, "the camera pill didn't stop the video")
+end)

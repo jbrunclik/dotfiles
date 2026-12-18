@@ -258,6 +258,8 @@ local appWatchers = {}
 local observers = {}
 -- Event taps created (see hs.eventtap.new), running or not
 local taps = {}
+-- Cameras (see M.camera)
+local cameras = {}
 
 -- Reset the world between tests
 function M.reset()
@@ -267,7 +269,7 @@ function M.reset()
     M.requests, M.files, httpReply = {}, {}, function() return 200, "{}" end
     appWatchers, M.urls, M.axPressed = {}, {}, {}
     observers, M.windowList, M.tasks = {}, {}, {}
-    taps = {}
+    taps, M.popups, cameras = {}, {}, {}
     M.cpuTicks = { user = 0, system = 0, nice = 0, idle = 0 }
     M.vm = { anonymousPages = 0, pagesPurgeable = 0, pagesWiredDown = 0, pagesUsedByVMCompressor = 0,
              pageSize = 16384, memSize = 64 * 1024 ^ 3 }
@@ -592,6 +594,41 @@ hs.task = setmetatable({
         function t:start() self.started = true return self end
         return t
     end,
+}, stubMeta)
+
+-- Menu bar items (the resource monitor): each records its menu and click
+-- callback, and popupMenu() calls land in M.popups
+M.popups = {}
+hs.menubar = setmetatable({
+    new = function()
+        local item = {}
+        function item:setMenu(menu) self.menu = menu return self end
+        function item:setClickCallback(fn) self.click = fn return self end
+        function item:setIcon(img) self.image = img return self end
+        function item:icon() return self.image end
+        function item:frame() return rect(1000, 0, 84, 30) end
+        function item:popupMenu(point) table.insert(M.popups, { item = self, point = point }) end
+        return setmetatable(item, stubMeta)
+    end,
+}, stubMeta)
+
+-- Cameras (the resource monitor): M.camera(name) adds one, its `inUse`
+-- is set by tests, and M.cameraChanged(cam) fires its property watcher, as
+-- macOS does when an app opens or closes it
+function M.camera(name)
+    local cam = { n = name, inUse = false }
+    function cam:name() return self.n end
+    function cam:isInUse() return self.inUse end
+    function cam:setPropertyWatcherCallback(fn) self.watch = fn return self end
+    function cam:startPropertyWatcher() return self end
+    table.insert(cameras, cam)
+    return cam
+end
+function M.cameraChanged(cam) if cam.watch then cam.watch(cam, "gone", "glob", 0) end end
+hs.camera = setmetatable({
+    allCameras = function() return cameras end,
+    setWatcherCallback = function() end,
+    startWatcher = function() end,
 }, stubMeta)
 
 -- The host's counters (the resource monitor): cumulative CPU ticks and

@@ -720,6 +720,31 @@ it's a block of `init.lua`.
   yourself. ⌘B opens `btop` in a Ghostty window of its own: Ghostty has no
   "new window" command on macOS, so this starts a separate Ghostty that quits
   when btop does.
+- **Mic and camera pills, left of the meters.** Red means live: a red mic
+  while you're unmuted in a Zoom meeting, a red camera while any app has a
+  camera on (Zoom, Teams in a browser, FaceTime; the Insta360's virtual
+  camera and Desk View count as the same one). Off shows as a dim
+  struck-through pill, the mic always in a meeting and the camera only in
+  one. Outside a meeting, with the camera off, neither shows. The camera
+  pill appears the moment a camera turns on and goes 2 s after the last
+  one stops, so an app checking a camera for a moment doesn't flash it.
+- **In a meeting, calm meters step aside.** CPU and MEM show only when
+  coloured, so the item is just the two pills (33 pt) on a normal call. Mic,
+  camera and two meters together were 113 pt, too wide beside the MacBook's
+  notch, and during a call CPU matters only if it's choking it.
+- **Click a pill to act on it**: the mic pill toggles mute, like Hyper+M;
+  in a meeting the camera pill starts or stops Zoom's video (through its
+  Meeting menu, like mute). A click anywhere else opens the menu, which
+  then also has a Zoom line, a Camera line, Mute/Unmute (M) and Start/Stop
+  video (V).
+- **macOS's own indicator stays.** The orange/green mic and camera pill at
+  the left of the menu bar can't be hidden: it's a privacy guarantee, and
+  the only exception (external displays, full-screen apps only) needs a
+  `system-override` command from macOS Recovery. The state is read from Zoom's toolbar every 2 s
+  and again as soon as a Hyper+M toggle shows. Zoom itself shows a toggle
+  ~1.2 s late, so a click on the segment can take up to ~3 s to recolour it.
+  (A menu would swallow the click, so the menu pops up from a hidden twin
+  item.)
 - **It replaces Hammerspoon's hammer icon** (`hs.menuIcon(false)`): Thaw
   keeps an app's menu bar items together, so the monitor couldn't be Visible
   with the hammer hidden. The hammer's one use, the Console, is at the bottom
@@ -1909,6 +1934,9 @@ alphabetically, System Settings last, then the commands (P).
 | Hyper + M | Toggle mute (works from any app, no focus switch) |
 | Any (Model 100) | Same, as one key: Chrysalis maps Any to `F18`, Hammerspoon binds `F18` |
 | Hyper + Return | Start / join the meeting about to begin |
+
+While you're in a meeting, the menu bar monitor shows the mic and camera:
+red means live. Click a pill to toggle it (see Resource monitor).
 
 **The mute alert comes about a second after the key.** It reads the state
 back from Zoom's toolbar mic button, which (like the Meeting menu) only

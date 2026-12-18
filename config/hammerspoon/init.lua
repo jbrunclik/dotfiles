@@ -761,6 +761,7 @@ local function isZoomMuted()
     local zoom = getApp("zoom.us")
     if not zoom then return nil end
     local axApp = hs.axuielement.applicationElement(zoom)
+    axApp:setTimeout(0.25)  -- also read every 2 s by the menu bar monitor: a hung Zoom mustn't stall it
     for _, win in ipairs(axApp:childrenWithRole("AXWindow")) do
         for _, button in ipairs(win:childrenWithRole("AXButton")) do
             if button:attributeValue("AXIdentifier") == "audio" then
@@ -816,6 +817,7 @@ local function toggleZoomMute()
             return
         end
         muteBurst = nil
+        if resourceMonitor then resourceMonitor.refreshMic() end
         if muted == true then
             hs.alert.show("\u{1F507} Muted")
         elseif muted == false then
@@ -827,6 +829,19 @@ local function toggleZoomMute()
     hs.timer.doAfter(MUTE_SETTLE, announce)
 end
 bindHyper("m", "Zoom", "zoom-mute", "Mute / unmute (from any app)", toggleZoomMute)
+
+-- Start / stop Zoom's video from any app, as the menu bar monitor's camera
+-- pill does: the Meeting menu, like mute. No alert on success: the camera
+-- pill (macOS's own indicator too) shows the result.
+local ZOOM_VIDEO_ITEMS = { "Stop video", "Start video" }  -- the menu titles in Zoom's en.lproj, like "Mute audio"
+local function toggleZoomVideo()
+    local zoom = getApp("zoom.us")
+    for _, item in ipairs(ZOOM_VIDEO_ITEMS) do
+        if zoom and zoom:selectMenuItem({ "Meeting", item }) then return true end
+    end
+    hs.alert.show("\u{26A0}\u{FE0F} Not in a meeting")
+    return false
+end
 bindPlain("f18", "Any", "Zoom", "zoom-mute-any", "Mute / unmute (Model 100 Any key → F18)", toggleZoomMute)
 
 -- Hyper+Return = start / join the meeting that's about to begin, from any app.
@@ -2288,7 +2303,6 @@ local function levelColor(level) return MON.colors[level] or MON.colors.calm end
 -- it works on either menu bar colour.
 local MON_H, PILL_W, PILL_H, GLYPH_W, MON_GAP = 22, 21, 13, 11, 6
 local MON_BLOCK = GLYPH_W + 2 + PILL_W
-local MON_W = 2 * MON_BLOCK + MON_GAP
 local WHITE = { white = 1, alpha = 0.85 }
 local MON_FILL = { white = 1, alpha = 0.35 }
 
@@ -2322,8 +2336,95 @@ local function glyph(c, kind, x, y)
         for _, cx in ipairs({ 1.75, 3, 4.25, 7, 8.25, 9.5 }) do line(cx, 8, cx, 9.5, 0.75) end
     end
 end
-local function monIcon(cpu, mem, cpuLevel, memLevel, dot)
-    local c = hs.canvas.new({ x = 0, y = 0, w = MON_W, h = MON_H })
+-- The call group, left of the meters: Zoom's mic and the camera, in
+-- Zoom's toolbar order, as 15 × 13 pt pills with a glyph. Live (unmuted,
+-- camera on) is the loud state, solid Red with the glyph in Crust like a
+-- loaded meter; off is a dim outline with the glyph struck through (the
+-- strike cut out first, as macOS's mic.slash does). The mic shows only in a
+-- Zoom meeting; the camera whenever one is in use, and in a meeting when off.
+local SEG_W, SEG_GAP = 15, 3
+local function segment(c, ox, live, drawGlyph, slash)
+    local top = (MON_H - PILL_H) / 2
+    local dim = { white = 1, alpha = 0.55 }
+    local ink = live and { hex = "#11111b" } or dim
+    c:appendElements({
+        type = "rectangle", action = live and "fill" or "stroke", strokeWidth = 1,
+        strokeColor = dim, fillColor = { hex = MON.colors[2] },
+        roundedRectRadii = { xRadius = 3.5, yRadius = 3.5 },
+        frame = live and { x = ox, y = top, w = SEG_W, h = PILL_H }
+                      or { x = ox + 0.5, y = top + 0.5, w = SEG_W - 1, h = PILL_H - 1 },
+    })
+    local gx, gy = drawGlyph(ink, top)
+    local function p(px, py) return { x = ox + gx + px, y = gy + py } end
+    if not live then
+        c:appendElements({ type = "segments", action = "stroke", strokeWidth = 2.5, compositeRule = "clear",
+                           strokeColor = { white = 0 }, coordinates = { p(slash[1], slash[2]), p(slash[3], slash[4]) } },
+                         { type = "segments", action = "stroke", strokeWidth = 1, strokeColor = dim,
+                           strokeCapStyle = "butt", coordinates = { p(slash[1], slash[2]), p(slash[3], slash[4]) } })
+    end
+end
+
+local function micSegment(c, ox, muted)
+    segment(c, ox, not muted, function(ink, top)
+        local x, y = 3, top + 1  -- the 9 × 11 glyph box, centred in the pill
+        local function p(px, py) return { x = ox + x + px, y = y + py } end
+        local style = { strokeWidth = 1, strokeColor = ink, strokeCapStyle = "butt" }
+        c:appendElements({
+            type = "rectangle", action = muted and "stroke" or "fill", strokeWidth = 1,
+            strokeColor = ink, fillColor = ink, roundedRectRadii = { xRadius = 1.5, yRadius = 1.5 },
+            frame = { x = ox + x + 3, y = y + 0.5, w = 3, h = 6 },
+        }, {
+            type = "arc", action = "stroke", strokeWidth = 1, strokeColor = ink, arcRadii = false,
+            center = p(4.5, 4.5), radius = 3, startAngle = 90, endAngle = 270,
+        }, {
+            type = "segments", action = "stroke", strokeWidth = style.strokeWidth, strokeColor = ink,
+            strokeCapStyle = "butt", coordinates = { p(4.5, 7.5), p(4.5, 9.5) },
+        }, {
+            type = "segments", action = "stroke", strokeWidth = style.strokeWidth, strokeColor = ink,
+            strokeCapStyle = "butt", coordinates = { p(2.5, 10), p(6.5, 10) },
+        })
+        return x, y
+    end, { 1, 1, 8, 10.5 })
+end
+
+local function camSegment(c, ox, on)
+    segment(c, ox, on, function(ink, top)
+        local x, y = 2, top + 2.5  -- the 11 × 8 glyph box, centred in the pill
+        local function p(px, py) return { x = ox + x + px, y = y + py } end
+        c:appendElements({
+            type = "rectangle", action = on and "fill" or "stroke", strokeWidth = 1,
+            strokeColor = ink, fillColor = ink, roundedRectRadii = { xRadius = 1.5, yRadius = 1.5 },
+            frame = { x = ox + x + 0.5, y = y + 1, w = 7, h = 6 },
+        }, {
+            type = "segments", action = "fill", closed = true, fillColor = ink,
+            coordinates = { p(8.5, 3.25), p(10.5, 1.75), p(10.5, 6.25), p(8.5, 4.75) },
+        })
+        return x, y
+    end, { 0.5, 0, 10.5, 8 })
+end
+
+-- `mic`: nil outside a Zoom meeting, else whether it's muted; `cam`: a
+-- camera is in use. In a meeting the meters show only when coloured: the
+-- call group plus two calm meters came to 113 pt, more than fits beside the
+-- MacBook's notch, and during a call CPU matters only if it's choking it.
+local function monLayout(cpuLevel, memLevel, dot, mic, cam)
+    local meeting = mic ~= nil
+    local parts, x = {}, 0
+    local function add(kind, w, gap)
+        if #parts > 0 then x = x + gap end
+        table.insert(parts, { kind = kind, x = x })
+        x = x + w
+    end
+    if meeting then add("mic", SEG_W, SEG_GAP) end
+    if cam or meeting then add("cam", SEG_W, SEG_GAP) end
+    if not meeting or cpuLevel > 0 then add("cpu", MON_BLOCK, MON_GAP) end
+    if not meeting or memLevel > 0 or dot then add("mem", MON_BLOCK, MON_GAP) end
+    return parts, x
+end
+
+local function monIcon(cpu, mem, cpuLevel, memLevel, dot, mic, cam)
+    local parts, width = monLayout(cpuLevel, memLevel, dot, mic, cam)
+    local c = hs.canvas.new({ x = 0, y = 0, w = width, h = MON_H })
     local top = (MON_H - PILL_H) / 2
     local function block(x, kind, value, level)
         local px = x + GLYPH_W + 2
@@ -2347,9 +2448,14 @@ local function monIcon(cpu, mem, cpuLevel, memLevel, dot)
         })
         return px + PILL_W
     end
-    block(0, "cpu", cpu, cpuLevel)
-    local right = block(MON_BLOCK + MON_GAP, "mem", mem, memLevel)
-    if dot then
+    local right
+    for _, part in ipairs(parts) do
+        if part.kind == "mic" then micSegment(c, part.x, mic)
+        elseif part.kind == "cam" then camSegment(c, part.x, cam)
+        elseif part.kind == "cpu" then block(part.x, "cpu", cpu, cpuLevel)
+        else right = block(part.x, "mem", mem, memLevel) end
+    end
+    if dot and right then
         c:appendElements({ type = "circle", action = "fill", compositeRule = "clear",
                            center = { x = right - 1, y = top + 1 }, radius = 3, fillColor = { white = 0 } },
                          { type = "circle", action = "fill", center = { x = right - 1, y = top + 1 },
@@ -2476,6 +2582,18 @@ local function monMenu()
         table.insert(items, { title = menuText({ { "Swap " .. gb(mon.swapUsed) .. " GB",
             swapGrowing() and C[1] or C.subtext } }), fn = openActivityMonitor })
     end
+    if mon.cam then
+        table.insert(items, { title = "-" })
+        table.insert(items, { title = menuText({ { "Camera: ", C.text }, { "on", C[2] } }), disabled = true })
+    end
+    if mon.mic ~= nil then
+        table.insert(items, { title = "-" })
+        table.insert(items, { title = menuText({ { "Zoom: ", C.text },
+            mon.mic and { "muted", C.subtext } or { "mic on", C[2] } }),
+            fn = toggleZoomMute })
+        table.insert(items, { title = mon.mic and "Unmute" or "Mute", shortcut = "m", fn = toggleZoomMute })
+        table.insert(items, { title = mon.cam and "Stop video" or "Start video", shortcut = "v", fn = toggleZoomVideo })
+    end
     local procs = parsePS(hs.execute("/bin/ps -Aceo pid=,ppid=,pcpu=,rss=,comm="))
     local function section(title, field, fmt)
         table.insert(items, { title = "-" })
@@ -2506,10 +2624,43 @@ function resourceMonitor.redraw()
     if not cpu or not mem or not resourceMonitor.item then return end
     local dot = swapGrowing()
     local key = table.concat({ math.floor(cpu + 0.5), math.floor(mem + 0.5), mon.cpuLevel, mon.memLevel,
-                               tostring(dot) }, " ")
+                               tostring(dot), tostring(mon.mic), tostring(mon.cam) }, " ")
     if key == mon.drawn then return end
     mon.drawn = key
-    resourceMonitor.item:setIcon(monIcon(cpu, mem, mon.cpuLevel, mon.memLevel, dot), false)
+    resourceMonitor.item:setIcon(monIcon(cpu, mem, mon.cpuLevel, mon.memLevel, dot, mon.mic, mon.cam), false)
+end
+
+-- The mic state, read live from Zoom's toolbar (isZoomMuted): nil when Zoom
+-- isn't running or not in a meeting. Each tick, and right after a Hyper+M
+-- toggle shows, so the segment follows a press as soon as Zoom does.
+function resourceMonitor.refreshMic()
+    mon.mic = isZoomMuted()
+    resourceMonitor.redraw()
+end
+
+-- Camera: any camera in use, by any app (the Insta360's virtual camera,
+-- Desk View and the built-in count as one). Shown at once, hidden 2 s after
+-- the last one goes idle, so an app briefly probing a camera doesn't flash
+-- it. Event-driven (hs.camera's watchers), re-read each tick as a fallback.
+local function camerasInUse()
+    for _, cam in ipairs(hs.camera.allCameras()) do
+        if cam:isInUse() then return true end
+    end
+    return false
+end
+
+function resourceMonitor.refreshCamera()
+    if camerasInUse() then
+        if mon.camHide then mon.camHide:stop() mon.camHide = nil end
+        mon.cam = true
+    elseif mon.cam and not mon.camHide then
+        mon.camHide = hs.timer.doAfter(2, function()
+            mon.camHide = nil
+            if not camerasInUse() then mon.cam = false end
+            resourceMonitor.redraw()
+        end)
+    end
+    resourceMonitor.redraw()
 end
 
 function resourceMonitor.tick()
@@ -2522,12 +2673,30 @@ function resourceMonitor.tick()
     pushHistory(mon.mem, sampleMemory(), MON.history)
     if mon.ticks % MON.sysctlEvery == 0 then readSysctl() end
     mon.ticks = mon.ticks + 1
-    resourceMonitor.redraw()
+    mon.mic = isZoomMuted()
+    resourceMonitor.refreshCamera()
+end
+
+-- A click at `x` points into the icon: in a meeting, on the mic pill it
+-- toggles mute and on the camera pill Zoom's video; anywhere else it opens
+-- the menu. hs.menubar can't do both with setMenu
+-- (a menu swallows the click), so the menu pops up from a hidden twin.
+function resourceMonitor.clickAt(x)
+    if mon.mic ~= nil and x < SEG_W + SEG_GAP / 2 then
+        toggleZoomMute()
+        return
+    end
+    if mon.mic ~= nil and x < 2 * SEG_W + SEG_GAP + MON_GAP / 2 then
+        toggleZoomVideo()
+        return
+    end
+    local f = resourceMonitor.item:frame()
+    resourceMonitor.popup:popupMenu({ x = f.x, y = f.y + f.h })
 end
 
 function resourceMonitor.state()
     return { cpu = mon.cpu[#mon.cpu], mem = mon.mem[#mon.mem], cpuLevel = mon.cpuLevel,
-             memLevel = mon.memLevel, swapDot = swapGrowing() }
+             memLevel = mon.memLevel, swapDot = swapGrowing(), mic = mon.mic, cam = mon.cam }
 end
 
 resourceMonitor.applySysctl = applySysctl
@@ -2535,6 +2704,7 @@ resourceMonitor.parsePS = parsePS
 resourceMonitor.topBy = topBy
 resourceMonitor.menu = monMenu
 resourceMonitor.icon = monIcon  -- for rendering a state by hand: hs -c
+resourceMonitor.layout = monLayout
 function resourceMonitor.reset() mon = monNew() end
 
 -- The autosave name gives the item a stable ID for Thaw's layout.
@@ -2543,7 +2713,28 @@ function resourceMonitor.reset() mon = monNew() end
 -- Console, is at the bottom of this menu.
 hs.menuIcon(false)
 resourceMonitor.item = hs.menubar.new(true, "resource-monitor")
-resourceMonitor.item:setMenu(monMenu)
+resourceMonitor.popup = hs.menubar.new(false)
+resourceMonitor.popup:setMenu(monMenu)
+-- The icon is centred in the item's frame: the click's x within the icon
+resourceMonitor.item:setClickCallback(function()
+    local f, icon = resourceMonitor.item:frame(), resourceMonitor.item:icon()
+    local w = icon and icon:size().w or f.w
+    resourceMonitor.clickAt(hs.mouse.absolutePosition().x - f.x - (f.w - w) / 2)
+end)
+-- Camera watchers: one per device (kept here so they aren't collected), and
+-- the device list, for a camera plugged in later
+resourceMonitor.cameras = {}
+local function watchCamera(cam)
+    cam:setPropertyWatcherCallback(function() resourceMonitor.refreshCamera() end)
+    cam:startPropertyWatcher()
+    table.insert(resourceMonitor.cameras, cam)
+end
+for _, cam in ipairs(hs.camera.allCameras()) do watchCamera(cam) end
+hs.camera.setWatcherCallback(function(cam, event)
+    if event == "Added" then watchCamera(cam) end
+    resourceMonitor.refreshCamera()
+end)
+hs.camera.startWatcher()
 resourceMonitor.tick()
 resourceMonitor.timer = hs.timer.doEvery(MON.interval, resourceMonitor.tick)
 
