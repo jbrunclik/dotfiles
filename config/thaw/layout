@@ -5,7 +5,7 @@
 [always-hidden]
 org.hammerspoon.Hammerspoon:Item-0                             # Hammerspoon
 com.pilotmoon.scroll-reverser:Scroll Reverser
-com.kensington.konductor2:Item-0                               # Kensington Konnect
+com.kensington.konductor2:Item-0
 cc.ffitch.shottr:Item-0                                        # Shottr
 org.p0deje.Maccy:Maccy — clipboard history
 com.1password.1password:Item-0
@@ -13,11 +13,11 @@ com.apple.systemuiserver:Siri                                  # Siri
 us.zoom.xos:Item-0                                             # Zoom
 com.anthropic.claudefordesktop:Item-0                          # Claude
 com.garmin.renu.service:Item-0                                 # Garmin Express Service
-notion.id:Item-0                                               # Notion
 com.apple.controlcenter:Bluetooth                              # Bluetooth
 com.apple.controlcenter:NowPlaying                             # Now Playing
 
 [hidden]
+notion.id:Item
 io.tailscale.ipn.macsys:Item-0                                 # Tailscale
 
 [visible]
