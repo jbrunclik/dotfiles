@@ -5,15 +5,15 @@
 [always-hidden]
 org.hammerspoon.Hammerspoon:Item-0                             # Hammerspoon
 com.pilotmoon.scroll-reverser:Scroll Reverser
+com.kensington.konductor2:Item-0                               # Kensington Konnect
 cc.ffitch.shottr:Item-0                                        # Shottr
-us.zoom.xos:Item-0                                             # Zoom
+org.p0deje.Maccy:Maccy — clipboard history
 com.1password.1password:Item-0
-com.apple.MenuBarAgent:com.apple.menuextra.bluetooth
 com.apple.systemuiserver:Siri                                  # Siri
+us.zoom.xos:Item-0                                             # Zoom
 com.anthropic.claudefordesktop:Item-0                          # Claude
 com.garmin.renu.service:Item-0                                 # Garmin Express Service
 notion.id:Item-0                                               # Notion
-org.p0deje.Maccy:Maccy — clipboard history
 com.apple.controlcenter:Bluetooth                              # Bluetooth
 com.apple.controlcenter:NowPlaying                             # Now Playing
 
@@ -23,12 +23,11 @@ io.tailscale.ipn.macsys:Item-0                                 # Tailscale
 [visible]
 org.pqrs.Karabiner-Console-User-Server:Item-0                  # Karabiner-Console-User-Server
 info.marcel-dierkes.KeepingYouAwake:Item-0                     # KeepingYouAwake
-com.apple.MenuBarAgent:com.apple.menuextra.wifi
-com.apple.MenuBarAgent:com.apple.menuextra.sound
+com.apple.weather.menu:Weather
+com.apphousekitchen.aldente-pro:Item-0                         # AlDente
 com.apple.controlcenter:WiFi                                   # WiFi
 com.apple.controlcenter:Sound                                  # Sound
 com.apple.TextInputMenuAgent:Item-0                            # Text Input
-com.apphousekitchen.aldente-pro:Item-0                         # AlDente
-com.apple.weather.menu:Weather
+com.apple.MenuBarAgent:com.apple.menuextra.wifi
 com.apple.MenuBarAgent:com.apple.menuextra.controlcenter
 com.apple.MenuBarAgent:com.apple.menuextra.clock
