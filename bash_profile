@@ -96,7 +96,13 @@ _cached_init() {
     if [[ -f "$receipt" ]]; then
         if [[ ! "$cache" -nt "$receipt" ]]; then
             mkdir -p "${cache%/*}"
-            "$tool" "$@" > "$cache.tmp" && mv "$cache.tmp" "$cache"
+            # A temp file of its own (mktemp, only on regeneration): tabs
+            # opened together after an upgrade each regenerate, and a shared
+            # one made all but the first print an mv error. The rename keeps
+            # the cache whole for whoever reads it.
+            local tmp
+            tmp="$(mktemp "$cache.XXXXXX")" || return
+            if "$tool" "$@" > "$tmp"; then mv -f "$tmp" "$cache"; else rm -f "$tmp"; fi
         fi
         # shellcheck source=/dev/null
         . "$cache"
