@@ -150,11 +150,47 @@ test("The cheatsheet export lists every Hyper binding and Karabiner rule", funct
     for _, c in ipairs(karabinerChords()) do rules[c.rule] = true end
     local ruleCount = 0
     for _ in pairs(rules) do ruleCount = ruleCount + 1 end
-    -- bindHyper and bindPlain entries; bindHyperKey (an extra key for the
-    -- same action, Hyper+;) is deliberately left off
-    local registered = #bindings
-    assert(entries > 0 and entries <= registered, string.format("%d entries for %d hotkeys", entries, registered))
+    assert(entries > 0, "no Hammerspoon entries exported")
     assert(karabiner == ruleCount, string.format("%d Karabiner entries for %d Hyper rules", karabiner, ruleCount))
+end)
+
+-- Exactly which bindings the cheatsheet lists, not just how many: every Hyper
+-- and plain key logs its description to the usage log before acting, so press
+-- each one in a fresh world and compare the descriptions with the export.
+-- An alias (bindHyperKey: Hyper+; for Hyper+`) logs its action's description
+-- and needs no entry of its own; the Studio layer's Ctrl+Opt+Cmd keys are off
+-- the sheet on purpose.
+test("The cheatsheet export lists exactly the bound keys' actions", function()
+    hs.reset()
+    hs.screen("DELL U2723QE", 2560, 1440)
+    hs.load(CONFIG)
+    local LOG = ".local/state/hammerspoon/usage.tsv"
+    local pressed, silent = {}, {}
+    for _, b in ipairs(hs.bindings) do
+        if b.mods == hs.HYPER or b.mods == "" then
+            local before = #(hs.files[LOG] or "")
+            local mods = {}
+            for m in b.mods:gmatch("[^+]+") do table.insert(mods, m) end
+            pcall(hs.pressWith, mods, b.key)  -- logged before acting, even if the fake world errors
+            local line = (hs.files[LOG] or ""):sub(before + 1):match("^[^\n]+")
+            local desc = line and line:match("^[^\t]+\t[^\t]+\t(.*)$")
+            if desc then pressed[desc] = true else table.insert(silent, b.mods .. " " .. b.key) end
+        end
+    end
+    assert(#silent == 0, "bound without a description (not via bindHyper/bindPlain?): " .. table.concat(silent, ", "))
+    hyperCheatsheetExport("cheatsheet.json")
+    local exported = {}
+    for _, section in ipairs(hs.written["cheatsheet.json"].sections) do
+        if section.name ~= "Karabiner" then
+            for _, e in ipairs(section.entries) do exported[e.desc] = true end
+        end
+    end
+    local missing, extra = {}, {}
+    for d in pairs(pressed) do if not exported[d] then table.insert(missing, d) end end
+    for d in pairs(exported) do if not pressed[d] then table.insert(extra, d) end end
+    table.sort(missing) table.sort(extra)
+    assert(#missing == 0, "bound but not on the cheatsheet: " .. table.concat(missing, " | "))
+    assert(#extra == 0, "on the cheatsheet but no key does it: " .. table.concat(extra, " | "))
 end)
 
 -- GUIDE.md ----------------------------------------------------------------------
