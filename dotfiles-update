@@ -18,6 +18,10 @@ set -uo pipefail
 # Usage: dotfiles-update [--no-casks]
 
 DOTFILES="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# Run from $HOME, not wherever it was started: in a project with its own
+# mise.toml, `mise upgrade` installed that project's pins and skipped the
+# global runtimes' upgrades
+cd "$HOME" || exit 1
 LOCK="$DOTFILES/config/nvim/lazy-lock.json"
 STAMP_DIR="$HOME/.cache/dotfiles"
 TMP="$(mktemp -d)"
