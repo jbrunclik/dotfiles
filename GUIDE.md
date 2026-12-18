@@ -696,9 +696,19 @@ it's a block of `init.lua`.
 - **Cheap to run.** It samples every 2 s from Hammerspoon's host API, without
   starting a process. Pressure and swap come from one `sysctl` every 10 s,
   and the icon is redrawn only when a number or colour changes. The process
-  lists come from one `ps` when the menu opens, so they're a snapshot. Memory
-  there is resident size, which runs a bit lower than Activity Monitor's
-  footprint.
+  lists come from one `ps` when the menu opens, so they're a snapshot.
+- **The top lists are per app, not per process.** Each process counts
+  towards the app that started it, so Chrome's dozens of renderers add up to
+  Chrome (the small grey number is how many processes), and every shell and
+  CLI under Ghostty counts as Ghostty. Per process, the list showed a 1.2 GB
+  Notion renderer while Chrome's 7 GB was spread too thin to make the top 5.
+  Sizes are resident memory, so pages shared between processes count more
+  than once: good for "who", Activity Monitor for exact numbers (`top`
+  would be closer, but it takes ~0.8 s, too slow for a menu).
+- **The line under Memory adds up to the total:** app memory, wired (the
+  kernel's, owned by no process) and compressed. That's why the top apps
+  never add up to the header: wired and compressed memory belong to no app,
+  and the rest is spread over hundreds of small daemons.
 - **Fixed width, 74 pt.** It's laid out for "100" so it never shifts; on the
   MacBook a wide icon is the first to disappear behind the notch. The digits
   are Avenir Next Condensed Demi Bold: every digit is the same width, and its

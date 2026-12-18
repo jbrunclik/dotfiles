@@ -110,18 +110,22 @@ test("Resource monitor: the swap dot shows growth of ≥1 GB within 5 minutes", 
     assert(not resourceMonitor.state().swapDot, "dot still there with swap flat for 5 minutes")
 end)
 
-test("Resource monitor: top processes parse names with spaces and sort", function()
+test("Resource monitor: processes add up to their app, helpers and all", function()
     setup()
-    local procs = resourceMonitor.parsePS(table.concat({
-        "  0.0  1048576 Notion Helper (Renderer)",
-        " 59.3    20480 coreaudiod",
-        "  4.1  2097152 Dia",
+    local apps = resourceMonitor.parsePS(table.concat({
+        "  100     1  2.0  1048576 Google Chrome",
+        "  101   100 30.0  2097152 Google Chrome Helper (Renderer)",
+        "  102   101  1.0  1048576 Google Chrome Helper (GPU)",  -- a helper's helper
+        "  200     1 59.3    20480 coreaudiod",
+        "  300     1  4.1  2097152 Notion Helper (Renderer)",   -- parent gone: its own entry
         "",
     }, "\n"))
-    assert(#procs == 3, "expected 3 processes, got " .. #procs)
-    local cpu = resourceMonitor.topBy(procs, "cpu", 2)
-    assert(#cpu == 2 and cpu[1].name == "coreaudiod" and cpu[2].name == "Dia", "wrong CPU order")
-    local mem = resourceMonitor.topBy(procs, "mem", 5)
-    assert(mem[1].name == "Dia" and mem[2].name == "Notion Helper (Renderer)", "wrong memory order")
-    assert(mem[1].mem == 2 * GB, "RSS isn't read as KB")
+    assert(#apps == 3, "expected 3 apps, got " .. #apps)
+    local mem = resourceMonitor.topBy(apps, "mem", 5)
+    assert(mem[1].name == "Google Chrome", "Chrome's helpers didn't add up to Chrome")
+    assert(mem[1].mem == 4 * GB and mem[1].count == 3, "wrong Chrome total: " .. mem[1].mem .. " in " .. mem[1].count)
+    assert(mem[2].name == "Notion Helper (Renderer)", "a process name with spaces didn't parse")
+    local cpu = resourceMonitor.topBy(apps, "cpu", 1)
+    assert(#cpu == 1 and cpu[1].name == "coreaudiod", "wrong CPU order")
+    assert(math.abs(mem[1].cpu - 33) < 0.01, "Chrome's CPU isn't summed")
 end)

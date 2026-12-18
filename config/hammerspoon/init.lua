@@ -2231,6 +2231,8 @@ local function sampleMemory()
     local usedPages = v.anonymousPages - v.pagesPurgeable + v.pagesWiredDown + v.pagesUsedByVMCompressor
     mon.memTotal = v.memSize
     mon.memUsed = usedPages * v.pageSize
+    mon.memParts = { app = (v.anonymousPages - v.pagesPurgeable) * v.pageSize,
+                     wired = v.pagesWiredDown * v.pageSize, compressed = v.pagesUsedByVMCompressor * v.pageSize }
     return math.max(0, math.min(100, 100 * mon.memUsed / v.memSize))
 end
 
@@ -2384,16 +2386,35 @@ local function sparkline(values, level)
     return img
 end
 
--- `ps -Aceo pcpu=,rss=,comm=` → { name, cpu, mem (bytes) }, one per process
+-- `ps -Aceo pid=,ppid=,pcpu=,rss=,comm=` → per app, not per process:
+-- { name, cpu, mem (bytes), count }. Each process counts towards its topmost
+-- ancestor below launchd, so Chrome's 36 renderers and helpers add up to
+-- Chrome, and a terminal's shells (and what runs in them) to the terminal.
+-- Per process, the list showed a 1.2 GB Notion renderer while Chrome's 7 GB
+-- was spread too thin to make it. Resident size, so pages shared between
+-- processes count more than once; it's for "who", Activity Monitor for "exactly".
 local function parsePS(text)
     local procs = {}
     for line in (text or ""):gmatch("[^\n]+") do
-        local cpu, rss, name = line:match("^%s*([%d.]+)%s+(%d+)%s+(.-)%s*$")
-        if cpu and name ~= "" then
-            table.insert(procs, { name = name, cpu = tonumber(cpu), mem = tonumber(rss) * 1024 })
+        local pid, ppid, cpu, rss, name = line:match("^%s*(%d+)%s+(%d+)%s+([%d.]+)%s+(%d+)%s+(.-)%s*$")
+        if pid and name ~= "" then
+            procs[tonumber(pid)] = { ppid = tonumber(ppid), name = name, cpu = tonumber(cpu),
+                                     mem = tonumber(rss) * 1024 }
         end
     end
-    return procs
+    local apps = {}
+    for pid, p in pairs(procs) do
+        local root, hops = pid, 0
+        while procs[root].ppid > 1 and procs[procs[root].ppid] and hops < 50 do
+            root, hops = procs[root].ppid, hops + 1
+        end
+        local app = apps[root] or { name = procs[root].name, cpu = 0, mem = 0, count = 0 }
+        app.cpu, app.mem, app.count = app.cpu + p.cpu, app.mem + p.mem, app.count + 1
+        apps[root] = app
+    end
+    local out = {}
+    for _, app in pairs(apps) do table.insert(out, app) end
+    return out
 end
 
 local function topBy(procs, field, n)
@@ -2446,16 +2467,23 @@ local function monMenu()
             { "   " .. PRESSURE_NAMES[mon.memLevel], mon.memLevel > 0 and levelColor(mon.memLevel) or C.subtext } }),
           image = sparkline(mon.mem, mon.memLevel), fn = openActivityMonitor },
     }
+    if mon.memParts then
+        table.insert(items, { title = menuText({ { string.format("apps %s · wired %s · compressed %s GB",
+            gb(mon.memParts.app), gb(mon.memParts.wired), gb(mon.memParts.compressed)), C.subtext } }),
+            disabled = true })
+    end
     if mon.swapUsed > 0 then
         table.insert(items, { title = menuText({ { "Swap " .. gb(mon.swapUsed) .. " GB",
             swapGrowing() and C[1] or C.subtext } }), fn = openActivityMonitor })
     end
-    local procs = parsePS(hs.execute("/bin/ps -Aceo pcpu=,rss=,comm="))
+    local procs = parsePS(hs.execute("/bin/ps -Aceo pid=,ppid=,pcpu=,rss=,comm="))
     local function section(title, field, fmt)
         table.insert(items, { title = "-" })
         table.insert(items, { title = menuText({ { title, C.label } }), disabled = true })
         for _, p in ipairs(topBy(procs, field, 5)) do
-            table.insert(items, { title = menuText({ { p.name, C.text }, { "\t" .. fmt(p[field]), C.subtext } }),
+            local name = { p.name, C.text }
+            local count = p.count > 1 and { "  " .. p.count, C.label } or { "" }
+            table.insert(items, { title = menuText({ name, count, { "\t" .. fmt(p[field]), C.subtext } }),
                                   fn = openActivityMonitor })
         end
     end
