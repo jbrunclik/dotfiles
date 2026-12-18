@@ -173,7 +173,7 @@ test("The cheatsheet export lists exactly the bound keys' actions", function()
             for m in b.mods:gmatch("[^+]+") do table.insert(mods, m) end
             pcall(hs.pressWith, mods, b.key)  -- logged before acting, even if the fake world errors
             local line = (hs.files[LOG] or ""):sub(before + 1):match("^[^\n]+")
-            local desc = line and line:match("^[^\t]+\t[^\t]+\t(.*)$")
+            local desc = line and line:match("^[^\t]+\t[^\t]+\t([^\t]*)")
             if desc then pressed[desc] = true else table.insert(silent, b.mods .. " " .. b.key) end
         end
     end

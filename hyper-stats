@@ -2,15 +2,19 @@
 """How often each Hammerspoon shortcut was pressed, and which never were.
 
 Reads the usage log Hammerspoon appends a line to on every bound key press
-(~/.local/state/hammerspoon/usage.tsv: time, key, description, tab-separated;
-see logUsage in config/hammerspoon/init.lua). The log stays on this machine
-and out of the repo.
+and launcher pick (~/.local/state/hammerspoon/usage.tsv: time, key,
+description, action ID, tab-separated; see logUsage in
+config/hammerspoon/init.lua). The log stays on this machine and out of the
+repo.
 
-Bindings are counted by description, not key, so a binding keeps its history
-when it moves to another key; Hyper+` and Hyper+; share one. "Never pressed"
+Actions are counted by ID, so one keeps its history when it moves to another
+key or its description is reworded; Hyper+` and Hyper+; share one. Lines
+from before IDs (three columns) get the ID of the live binding with that
+description, else stay counted by description. Per day is per active day —
+a day with at least one press — so days off don't dilute it. "Never pressed"
 compares against the live cheatsheet from Hammerspoon (hyperCheatsheetExport),
 so it lists only what's bound today. Karabiner rules aren't logged (Karabiner
-records nothing when a rule fires), nor the launcher's second key.
+records nothing when a rule fires).
 
 Usage:
     hyper-stats              # the last 30 days
@@ -30,27 +34,32 @@ from datetime import datetime, timedelta
 LOG = os.path.expanduser("~/.local/state/hammerspoon/usage.tsv")
 
 
-def read_log(since):
-    """(Counter of description → presses, {description: latest key}, first day)."""
-    counts, keys, first = Counter(), {}, None
+def read_log(since, ids_by_desc):
+    """[(time, key, desc, action)] from `since` on, plus the log's first day.
+    `action` is the line's ID, else the ID of the live binding with that
+    description (`ids_by_desc`), else the description itself."""
+    entries, first = [], None
     with open(LOG, encoding="utf-8") as f:
         for line in f:
             parts = line.rstrip("\n").split("\t")
-            if len(parts) != 3:
+            if len(parts) == 4:
+                time, key, desc, action = parts
+            elif len(parts) == 3:
+                time, key, desc = parts
+                action = ids_by_desc.get(desc, desc)
+            else:
                 continue
-            time, key, desc = parts
             if first is None:
                 first = time[:10]
             if since and time < since:
                 continue
-            counts[desc] += 1
-            keys[desc] = key
-    return counts, keys, first
+            entries.append((time, key, desc, action))
+    return entries, first
 
 
 def live_bindings():
-    """[(key label, description)] from the running Hammerspoon, Karabiner's
-    section left out; None when Hammerspoon doesn't answer."""
+    """[(key label, description, ID)] from the running Hammerspoon,
+    Karabiner's section left out; None when Hammerspoon doesn't answer."""
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "bindings.json")
         # </dev/null: hs reads commands from stdin when it isn't a terminal and
@@ -64,7 +73,16 @@ def live_bindings():
                 sections = json.load(f)["sections"]
         except (OSError, ValueError, KeyError):
             return None
-    return [(e["key"], e["desc"]) for s in sections if s["name"] != "Karabiner" for e in s["entries"]]
+    return [(e["key"], e["desc"], e.get("id", e["desc"]))
+            for s in sections if s["name"] != "Karabiner" for e in s["entries"]]
+
+
+def table(rows, days):
+    """Print (count, key, description) rows, most pressed first, with presses
+    per active day."""
+    width = max((len(key) for _, key, _ in rows), default=0)
+    for n, key, desc in sorted(rows, key=lambda r: -r[0]):
+        print(f"{n:6} {n / days:6.1f}  {key:<{width}}  {desc}")
 
 
 def main():
@@ -75,27 +93,39 @@ def main():
 
     if not os.path.exists(LOG):
         sys.exit(f"no usage log yet at {LOG} — press a Hyper key first")
-    since = None if args.all else (datetime.now() - timedelta(days=args.days)).strftime("%Y-%m-%dT00:00:00")
-    counts, keys, first = read_log(since)
+    since = None if args.all else (datetime.now() - timedelta(days=args.days - 1)).strftime("%Y-%m-%dT00:00:00")
     bindings = live_bindings()
-    labels = {desc: key for key, desc in bindings or []}
+    entries, first = read_log(since, {desc: i for _, desc, i in bindings or []})
+    counts = Counter(action for _, _, _, action in entries)
+    # Shown with the live binding's key and description, else the latest seen
+    latest = {action: (key, desc) for _, key, desc, action in entries}
+    live = {i: (key, desc) for key, desc, i in bindings or []}
+    days = len({time[:10] for time, _, _, _ in entries}) or 1
 
     span = f"since {first}" if args.all or (first and since and first > since[:10]) else f"last {args.days} days"
     total = sum(counts.values())
-    print(f"{total} press{'' if total == 1 else 'es'}, {span}\n")
-    width = max((len(labels.get(d, keys[d])) for d in counts), default=0)
-    for desc, n in counts.most_common():
-        print(f"{n:6}  {labels.get(desc, keys[desc]):<{width}}  {desc}")
+    print(f"{total} press{'' if total == 1 else 'es'} on {days} active day{'' if days == 1 else 's'}, {span}")
+    print(f"{'count':>6} {'/day':>6}")
+
+    def row(action):
+        key, desc = live.get(action, latest[action])
+        return counts[action], key, desc
+
+    picks = [a for a in counts if a.startswith("launcher-")]
+    table([row(a) for a in counts if a not in picks], days)
+    if picks:
+        print("\nLauncher picks (after Hyper+Space):")
+        table([row(a) for a in picks], days)
 
     if bindings is None:
         print("\n(Hammerspoon didn't answer — can't list the bindings never pressed)")
         return
-    unused = [(key, desc) for key, desc in bindings if desc not in counts]
+    unused = [(key, desc) for key, desc, i in bindings if i not in counts]
     if unused:
         print("\nNever pressed:")
         width = max(len(key) for key, _ in unused)
         for key, desc in unused:
-            print(f"        {key:<{width}}  {desc}")
+            print(f"              {key:<{width}}  {desc}")
 
 
 if __name__ == "__main__":

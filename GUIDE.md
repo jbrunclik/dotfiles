@@ -1478,7 +1478,7 @@ Holding Hyper alone for 1.2 s opens an overlay listing every binding below.
 Quick chords never trigger it: any key pressed within 1.2 s cancels it. The list
 is generated, not written by hand:
 
-- Hammerspoon bindings come from `bindHyper(key, section, description, fn)` in
+- Hammerspoon bindings come from `bindHyper(key, section, id, description, fn)` in
   `init.lua` — a binding made with plain `hs.hotkey.bind` won't appear.
 - Karabiner remaps come from `karabiner.json` rule descriptions written as
   `[App: ]Hyper+<keys> → <action>`; a trailing `(…)` note is left out.
@@ -1516,18 +1516,26 @@ Hammerspoon running and the Xcode Command Line Tools (`swiftc`).
 ### Usage stats
 
 `hyper-stats` shows how often each shortcut was pressed in the last 30 days
-(`--days N`, or `--all`), then the bindings never pressed: candidates to
-drop, or to move to a better key. Worth a look every few months.
+(`--days N`, today included, or `--all`), as a count and per active day (a
+day with any press, so time off doesn't dilute it), then the launcher picks,
+then the bindings never pressed: candidates to drop, or to move to a better
+key. Worth a look every few months. A rough budget: a Hyper key for what you
+press many times a day, the launcher for several times a week, Spotlight or
+the terminal for the rest.
 
 Every Hammerspoon key press (`bindHyper`, the `;` alias, the Model 100's
-F18/F19) appends a line to `~/.local/state/hammerspoon/usage.tsv`: time,
-key, description. The log stays on this machine and out of the repo. Counts
-go by description, so a binding keeps its history when it moves to another
-key. "Never pressed" is checked against the live cheatsheet, so it needs
-Hammerspoon running and lists only what's bound today.
+F18/F19) and every launcher pick appends a line to
+`~/.local/state/hammerspoon/usage.tsv`: time, key, description, action ID.
+The log stays on this machine and out of the repo. Counts go by the ID
+(`bindHyper`'s third argument; launcher picks by app, with Shift+key counted
+apart), so an action keeps its history when it moves to another key or its
+description is reworded — never rename or reuse an ID. Lines from before IDs
+are matched to today's binding by description. "Never pressed" is checked
+against the live cheatsheet, so it needs Hammerspoon running and lists only
+what's bound today.
 
-Not counted: Karabiner's rules (Karabiner records nothing when a rule fires),
-the launcher's second key, and the Studio layer. The log only grows (a
+Not counted: Karabiner's rules (Karabiner records nothing when a rule fires)
+and the Studio layer. The log only grows (a
 line is ~50 bytes, so a year of heavy use is a few MB); delete it to start
 over.
 
@@ -1743,13 +1751,13 @@ Add each new app to `BUNDLE_IDS` with its bundle ID
 (`osascript -e 'id of app "Figma"'`): apps are looked up by bundle ID, because a
 name matches any process whose name contains it — Zoom runs a helper called
 "zoom.us Sidebar Web Content" that a name lookup picked instead of Zoom, which
-broke the Zoom layouts and mute. Bind through `bindHyper(key, section,
+broke the Zoom layouts and mute. Bind through `bindHyper(key, section, id,
 description, fn)` rather than `hs.hotkey.bind`, so the binding shows up in the
-cheatsheet:
+cheatsheet and in `hyper-stats` (the ID is new and never changes):
 
 ```lua
 ["Figma"] = "com.figma.Desktop",  -- in BUNDLE_IDS
-bindHyper("<free key>", "Layouts", "Figma | Chrome", function() tilePair("Figma", "Google Chrome") end)
+bindHyper("<free key>", "Layouts", "layout-figma-chrome", "Figma | Chrome", function() tilePair("Figma", "Google Chrome") end)
 ```
 
 Pick a key that isn't already bound — hold Hyper for the cheatsheet, or look

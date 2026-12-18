@@ -95,8 +95,9 @@ commit. Go through what applies:
   positions (the one exception: Hyper+Down's `lastMove`, used only to
   restore). Use `hs.alert` only for state feedback (mute, errors), not routine
   actions.
-  Bind Hyper keys with `bindHyper(key, section, description, fn)` (it binds by
-  physical key code, so shortcuts survive the Czech layout). Look apps up
+  Bind Hyper keys with `bindHyper(key, section, id, description, fn)` (it binds by
+  physical key code, so shortcuts survive the Czech layout; `id` is the
+  action's fixed name in the usage log — a new one per action, never renamed). Look apps up
   with `getApp`/`launchApp` and add them to `BUNDLE_IDS` — never
   `hs.application.get("name")`, which can return a helper process (Zoom's
   "zoom.us Sidebar Web Content"). Write

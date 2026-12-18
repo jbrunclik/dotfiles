@@ -40,41 +40,44 @@ local sectionNotes = {
 -- came in meanwhile and stand down, and so Hyper+Down's memory starts a new
 -- group per press. A count of keypresses, not window state.
 local keyPresses = 0
--- Every bound key press is appended to USAGE_LOG (time, key, description;
--- tab-separated) for the hyper-stats script. It stays on this machine, out of
--- the repo. The description goes on every line so old lines still read right
--- after a binding moves or changes.
+-- Every bound key press, and every launcher pick, is appended to USAGE_LOG
+-- (time, key, description, action ID; tab-separated) for the hyper-stats
+-- script. It stays on this machine, out of the repo. The ID is what
+-- hyper-stats counts by: fixed per action, so history survives a binding
+-- moving to another key or a reworded description. Never reuse or rename an
+-- ID; a new action gets a new one. Lines from before IDs have three columns.
 local USAGE_DIR = os.getenv("HOME") .. "/.local/state/hammerspoon"
 local USAGE_LOG = USAGE_DIR .. "/usage.tsv"
 hs.fs.mkdir(os.getenv("HOME") .. "/.local/state")
 hs.fs.mkdir(USAGE_DIR)
-local function logUsage(key, desc)
+local function logUsage(key, desc, id)
     local f = io.open(USAGE_LOG, "a")
     if not f then return end
-    f:write(os.date("%Y-%m-%dT%H:%M:%S"), "\t", key, "\t", desc, "\n")
+    f:write(os.date("%Y-%m-%dT%H:%M:%S"), "\t", key, "\t", desc, "\t", id, "\n")
     f:close()
 end
-local function bindHyperKey(key, desc, fn)
+-- `id`: the action's fixed ID in the usage log (see logUsage)
+local function bindHyperKey(key, id, desc, fn)
     hs.hotkey.bind(hyper, ansiKeys[key] or key, function()
         keyPresses = keyPresses + 1
-        logUsage("Hyper+" .. key, desc)
+        logUsage("Hyper+" .. key, desc, id)
         fn()
     end)
 end
 -- `label`, when given, is what the cheatsheet shows instead of the key
-local function bindHyper(key, section, desc, fn, label)
-    table.insert(cheatsheet, { key = key, label = label, section = section, desc = desc })
-    bindHyperKey(key, desc, fn)
+local function bindHyper(key, section, id, desc, fn, label)
+    table.insert(cheatsheet, { key = key, label = label, section = section, id = id, desc = desc })
+    bindHyperKey(key, id, desc, fn)
 end
 
 -- A plain key (no Hyper) that should still be on the cheatsheet — e.g. F18,
 -- which the Model 100's Any key sends. `label` is what the sheet shows.
 -- F13–F20 are physical keys nothing in macOS or the apps uses.
-local function bindPlain(key, label, section, desc, fn)
-    table.insert(cheatsheet, { key = key, label = label, section = section, desc = desc })
+local function bindPlain(key, label, section, id, desc, fn)
+    table.insert(cheatsheet, { key = key, label = label, section = section, id = id, desc = desc })
     hs.hotkey.bind({}, key, function()
         keyPresses = keyPresses + 1
-        logUsage(key, desc)
+        logUsage(key, desc, id)
         fn()
     end)
 end
@@ -441,17 +444,17 @@ local function placeBeside(name, anchor)
 end
 
 -- Layouts (bottom row: Z, X, C, V)
-bindHyper("z", "Layouts", "Ghostty | Dia", function() tilePair("Ghostty", "Dia") end)
-bindHyper("x", "Layouts", "Zoom | Notion", function() tilePair("zoom.us", "Notion") end)
-bindHyper("c", "Layouts", "Zoom | Slack", function() tilePair("zoom.us", "Slack") end)
-bindHyper("v", "Layouts", "Zoom | Dia", function() tilePair("zoom.us", "Dia") end)
+bindHyper("z", "Layouts", "layout-ghostty-dia", "Ghostty | Dia", function() tilePair("Ghostty", "Dia") end)
+bindHyper("x", "Layouts", "layout-zoom-notion", "Zoom | Notion", function() tilePair("zoom.us", "Notion") end)
+bindHyper("c", "Layouts", "layout-zoom-slack", "Zoom | Slack", function() tilePair("zoom.us", "Slack") end)
+bindHyper("v", "Layouts", "layout-zoom-dia", "Zoom | Dia", function() tilePair("zoom.us", "Dia") end)
 
 -- Hyper+Tab = toggle focus between left and right windows.
 -- These three only consider standard windows: the input-mode indicator macOS
 -- shows beside the cursor after a US/CZ switch is an AXDialog owned by the
 -- front app, sits on top of the z-order, and would otherwise be "focused" —
 -- a press that does nothing. Zoom's control strips are non-standard too.
-bindHyper("tab", "Windows", "Focus the other half", function()
+bindHyper("tab", "Windows", "focus-other-half", "Focus the other half", function()
     local current = hs.window.focusedWindow()
     if not current then return end
     -- Nothing tiled (maximized, floating): no "other half", so the next
@@ -475,14 +478,14 @@ bindHyper("tab", "Windows", "Focus the other half", function()
 end)
 
 -- Hyper+Left/Right = focus window in that direction
-bindHyper("left", "Windows", "Focus left half", function()
+bindHyper("left", "Windows", "focus-left", "Focus left half", function()
     local wins = hs.fnutils.filter(hs.window.orderedWindows(), function(w)
         return w:isStandard() and sideOf(w) == "left"
     end)
     if wins[1] then wins[1]:focus() end
 end)
 
-bindHyper("right", "Windows", "Focus right half", function()
+bindHyper("right", "Windows", "focus-right", "Focus right half", function()
     local wins = hs.fnutils.filter(hs.window.orderedWindows(), function(w)
         return w:isStandard() and sideOf(w) == "right"
     end)
@@ -508,13 +511,13 @@ local function cycleStack()
     local stack = hs.fnutils.filter(hs.window.orderedWindows(), samePlace)
     if #stack > 1 then stack[#stack]:focus() end
 end
-bindHyper("`", "Windows", "Cycle windows stacked on this half", cycleStack, "`/;")
-bindHyperKey(";", "Cycle windows stacked on this half", cycleStack)
+bindHyper("`", "Windows", "cycle-stack", "Cycle windows stacked on this half", cycleStack, "`/;")
+bindHyperKey(";", "cycle-stack", "Cycle windows stacked on this half", cycleStack)
 
 -- Hyper+E = swap sides: the topmost left and right windows trade sides, each
 -- keeping its width (a 60/40 split becomes 40/60), and the focused one keeps
 -- focus. One side empty: the focused window moves over.
-bindHyper("e", "Windows", "Swap the two sides", function()
+bindHyper("e", "Windows", "swap-sides", "Swap the two sides", function()
     local current = hs.window.focusedWindow()
     if not current then return end
     local function topDocked(side)
@@ -551,7 +554,7 @@ end)
 -- a maximized window is too wide to read on the 5K. On the MacBook's own
 -- screen it just maximizes. Again (already in the frame): maximize.
 local reading = hs.geometry.rect(1 / 6, 0, 2 / 3, 1)
-bindHyper("up", "Windows", "Reading frame: centered ⅔ (MacBook: maximize)", function()
+bindHyper("up", "Windows", "reading-frame", "Reading frame: centered ⅔ (MacBook: maximize)", function()
     local win = hs.window.focusedWindow()
     if not win then return end
     local builtin = win:screen():name():find("^Built%-in")
@@ -565,7 +568,7 @@ end)
 -- Hyper+Down = undo the last move: every window it moved goes back (both
 -- halves of a layout, swap or "beside"; tiles, maximize, the reading frame,
 -- floats). Recorded as a move itself, so again: redo.
-bindHyper("down", "Windows", "Undo the last move (again: redo)", function()
+bindHyper("down", "Windows", "undo-move", "Undo the last move (again: redo)", function()
     local undo = lastMove
     for id, frame in pairs(undo.frames) do
         local win = hs.window.get(id)
@@ -584,7 +587,7 @@ windowPicker = hs.chooser.new(function(choice)
     win:focus()
 end)
 windowPicker:searchSubText(true)
-bindHyper("g", "Windows", "Pick a window by app or title", function()
+bindHyper("g", "Windows", "pick-window", "Pick a window by app or title", function()
     local choices, seen = {}, {}
     local function add(w)
         if seen[w:id()] or not w:isStandard() then return end
@@ -604,7 +607,7 @@ bindHyper("g", "Windows", "Pick a window by app or title", function()
 end)
 
 -- Hyper+F = toggle native fullscreen
-bindHyper("f", "Windows", "Toggle native fullscreen", function()
+bindHyper("f", "Windows", "fullscreen", "Toggle native fullscreen", function()
     local win = hs.window.focusedWindow()
     if win then win:toggleFullScreen() end
 end)
@@ -660,13 +663,13 @@ local function tileSide(side)
     local nextShare = nextStep(splitSteps(win:screen()), share)
     moveSplit(win:screen(), side == "left" and nextShare or 1 - nextShare)
 end
-bindHyper("a", "Windows", "Tile left, at the split (again: ⅔, ⅓)", function() tileSide("left") end)
-bindHyper("d", "Windows", "Tile right, at the split (again: ⅔, ⅓)", function() tileSide("right") end)
+bindHyper("a", "Windows", "tile-left", "Tile left, at the split (again: ⅔, ⅓)", function() tileSide("left") end)
+bindHyper("d", "Windows", "tile-right", "Tile right, at the split (again: ⅔, ⅓)", function() tileSide("right") end)
 
 -- Hyper+R = move the split: 50 → 67 → 33 → 50 % (the left side's share),
 -- from wherever it is now, whichever side is focused. Read from live frames
 -- each press.
-bindHyper("r", "Windows", "Move the split: 50 → 67 → 33 %", function()
+bindHyper("r", "Windows", "move-split", "Move the split: 50 → 67 → 33 %", function()
     local win = hs.window.focusedWindow()
     if not dockedSide(win) then return end
     local split = splitRatio(win)
@@ -679,7 +682,7 @@ end)
 -- (maximized some other way, or something moved since) beside the next
 -- standard window below it, at its split: terminal maximized over
 -- Slack-on-the-right goes left. With nothing below, the left half.
-bindHyper("s", "Windows", "Maximize (again: back beside)", function()
+bindHyper("s", "Windows", "maximize", "Maximize (again: back beside)", function()
     local win = hs.window.focusedWindow()
     if not win then return end
     if not inPosition(win, hs.geometry.rect(0, 0, 1, 1)) then
@@ -704,7 +707,7 @@ end)
 -- Hyper+Q = send the front app to the background, as Cmd+H does: macOS hands
 -- focus back to the app used before. Cmd+Q next to it is the real quit; a
 -- stray Hyper+Q only hides, and Hyper+1–7 or the launcher bring it back.
-bindHyper("q", "Windows", "Hide the front app (like Cmd+H)", function()
+bindHyper("q", "Windows", "hide-app", "Hide the front app (like Cmd+H)", function()
     local app = hs.application.frontmostApplication()
     if app then app:hide() end
 end)
@@ -741,7 +744,9 @@ end
 local appHyperKeys = {}
 for _, binding in ipairs(appKeys) do
     appHyperKeys[binding[2]] = binding[1]
-    bindHyper(binding[1], "Apps", binding[3] or binding[2], function() focusApp(binding[2]) end)
+    -- ID by app, not key: "app-ghostty", "app-zoom.us"
+    bindHyper(binding[1], "Apps", "app-" .. binding[2]:lower():gsub(" ", "-"), binding[3] or binding[2],
+        function() focusApp(binding[2]) end)
 end
 
 -- Zoom mute state from the call toolbar's mic button (AXIdentifier "audio"),
@@ -812,8 +817,8 @@ local function toggleZoomMute()
     end
     hs.timer.doAfter(0.1, announce)
 end
-bindHyper("m", "Zoom", "Mute / unmute (from any app)", toggleZoomMute)
-bindPlain("f18", "Any", "Zoom", "Mute / unmute (Model 100 Any key → F18)", toggleZoomMute)
+bindHyper("m", "Zoom", "zoom-mute", "Mute / unmute (from any app)", toggleZoomMute)
+bindPlain("f18", "Any", "Zoom", "zoom-mute-any", "Mute / unmute (Model 100 Any key → F18)", toggleZoomMute)
 
 -- Hyper+Return = start / join the meeting that's about to begin, from any app.
 -- The work calendar isn't in macOS Calendar, but Zoom's home window has it: its
@@ -964,7 +969,7 @@ local function joinNextMeeting()
         if #cards > 0 then pressMeeting(cards, ask) else hs.alert.show("\u{1F4C5} No Zoom meeting starting soon") end
     end, 0.5)
 end
-bindHyper("return", "Zoom", "Start / join the meeting about to begin", joinNextMeeting)
+bindHyper("return", "Zoom", "zoom-join", "Start / join the meeting about to begin", joinNextMeeting)
 
 -- Hyper+0 = toggle KeepingYouAwake through its URL scheme, no menu bar click.
 -- Its state isn't visible otherwise, so the alert says which way it went.
@@ -990,7 +995,7 @@ local function toggleAwake()
             .. (on ~= want and " (didn't change)" or ""))
     end, 0.1)
 end
-bindHyper("0", "Utilities", "Keep the Mac awake (KeepingYouAwake on / off)", toggleAwake)
+bindHyper("0", "Utilities", "keep-awake", "Keep the Mac awake (KeepingYouAwake on / off)", toggleAwake)
 
 -- Audio setups: Headset (Shokz), External (the Dell's audio out to the desk
 -- speakers, a desk mic) and Built-in (the MacBook's own). The headset
@@ -1058,7 +1063,7 @@ local function currentAudio()
     end
 end
 
-bindHyper("y", "Utilities", "Audio: next setup (headset, speakers, built-in)", function()
+bindHyper("y", "Utilities", "audio-next", "Audio: next setup (headset, speakers, built-in)", function()
     local state, current = audioState(), currentAudio()
     -- Starting after the current setup, the next one available now
     for step = 1, #AUDIO_SETUPS do
@@ -1242,7 +1247,7 @@ local function parkSlack(orLink)
     if entry and entry:performAction("AXPress") then return end
     if orLink then hs.urlevent.openURL("slack://channel?team=" .. ids.team .. "&id=" .. ids.dm) end
 end
-bindHyper("n", "Utilities", "Slack: park on your own DM (focus stays)", function() parkSlack(true) end)
+bindHyper("n", "Utilities", "slack-park", "Slack: park on your own DM (focus stays)", function() parkSlack(true) end)
 
 -- A Slack window is visible when it isn't minimized, its app isn't hidden,
 -- and some of it isn't covered by the windows above it (sampled on a grid)
@@ -1367,9 +1372,9 @@ local function toggleFloat(name)
     end, 0.05)
 end
 local function toggleMessages() toggleFloat("Messages") end
-bindHyper("t", "Messages", "Show / hide Messages", toggleMessages)
+bindHyper("t", "Messages", "messages", "Show / hide Messages", toggleMessages)
 appHyperKeys["Messages"] = "t"
-bindPlain("f19", "Prog", "Messages", "Show / hide Messages (Model 100 Prog key → F19)", toggleMessages)
+bindPlain("f19", "Prog", "Messages", "messages-prog", "Show / hide Messages (Model 100 Prog key → F19)", toggleMessages)
 
 -- No reload key: saving a .lua file reloads (below), so Hyper+R is free for
 -- something used daily. Without an edit: `(hs -c 'hs.reload()' &)`.
@@ -1436,7 +1441,7 @@ local function cheatsheetSections()
             byName[e.section] = { name = e.section, note = sectionNotes[e.section], entries = {} }
             table.insert(sections, byName[e.section])
         end
-        table.insert(byName[e.section].entries, { key = e.label or label(e.key), desc = e.desc })
+        table.insert(byName[e.section].entries, { key = e.label or label(e.key), desc = e.desc, id = e.id })
     end
     local remaps = karabinerEntries()
     if #remaps > 0 then
@@ -1740,9 +1745,14 @@ local launcherActions = {
 
 -- Shift+key puts the app beside the front window instead (placeBeside) — a
 -- tiled half even for Messages, whose plain key floats it
-local launcherByCode, launcherEntries, launcherBeside = {}, {}, {}
+-- launcherPicks: key code → what the usage log records for it (see logUsage);
+-- the ID goes by app, not key, and Shift+key is an action of its own
+local launcherByCode, launcherEntries, launcherBeside, launcherPicks = {}, {}, {}, {}
 for _, app in ipairs(launcherApps) do
     local key, name = app[1], app[2]
+    local id = "launcher-" .. name:lower():gsub(" ", "-")
+    launcherPicks[ansiKeys[key]] = { key = key:upper(), desc = "Launcher: " .. (app[3] or name), id = id,
+        besideDesc = "Launcher: " .. (app[3] or name) .. " beside", besideId = id .. "-beside" }
     -- An app already in front hides instead, so the same key summons and
     -- dismisses it (Messages' toggle does this itself)
     local action = launcherActions[name] or function() focusApp(name) end
@@ -1784,12 +1794,13 @@ local launcherCommands = {
     -- The screen-share guard's hiding, ahead of time: for a share the guard
     -- doesn't act on (a window share, Teams, a recording), or so nothing is on
     -- screen in the half second before it notices
-    { "p", "Prepare to share (hide messengers, Dia)", hideForShare },
+    { "p", "launcher-prepare-share", "Prepare to share (hide messengers, Dia)", hideForShare },
 }
 for _, cmd in ipairs(launcherCommands) do
-    local key, desc, fn = cmd[1], cmd[2], cmd[3]
+    local key, id, desc, fn = cmd[1], cmd[2], cmd[3], cmd[4]
     assert(not launcherByCode[ansiKeys[key]], "launcher key " .. key .. " is taken")
     launcherByCode[ansiKeys[key]], launcherBeside[ansiKeys[key]] = fn, fn
+    launcherPicks[ansiKeys[key]] = { key = key:upper(), desc = "Launcher: " .. desc, id = id }
     table.insert(launcherEntries, { key = key:upper(), desc = desc })
 end
 
@@ -1806,11 +1817,19 @@ launcherTap = hs.eventtap.new({ types.keyDown }, function(e)
     local action = not (m.cmd or m.alt or m.ctrl)
         and (m.shift and launcherBeside or launcherByCode)[e:getKeyCode()]
     closeLauncher()
-    if action then action() end
+    if action then
+        local pick = launcherPicks[e:getKeyCode()]
+        if m.shift and pick.besideId then
+            logUsage("Hyper+Space Shift+" .. pick.key, pick.besideDesc, pick.besideId)
+        else
+            logUsage("Hyper+Space " .. (m.shift and "Shift+" or "") .. pick.key, pick.desc, pick.id)
+        end
+        action()
+    end
     return true
 end)
 
-bindHyper("space", "Launcher", "App launcher: then one key (panel lists them)", function()
+bindHyper("space", "Launcher", "launcher", "App launcher: then one key (panel lists them)", function()
     if launcherPanel then closeLauncher(); return end
     launcherPanel = overlayCanvas({ overlayText(
         { { name = "Launcher", entries = launcherEntries } }, "Shift+key: beside this window · Esc or any other key to close") })
