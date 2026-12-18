@@ -709,8 +709,7 @@ it's a block of `init.lua`.
   kernel's, owned by no process) and compressed. That's why the top apps
   never add up to the header: wired and compressed memory belong to no app,
   and the rest is spread over hundreds of small daemons.
-- **Fixed width, 74 pt.** It's laid out for "100" so it never shifts; on the
-  MacBook a wide icon is the first to disappear behind the notch. The digits
+- **Fixed width, 74 pt.** It's laid out for "100" so it never shifts. The digits
   are Avenir Next Condensed Demi Bold: every digit is the same width, and its
   "100" fits in the meter, which the system font's doesn't. The digits'
   vertical offset was measured on a rendered icon to sit centred in the meter. The glyphs are drawn in `init.lua` (`glyph`):
@@ -728,9 +727,8 @@ it's a block of `init.lua`.
   one. Outside a meeting, with the camera off, neither shows. The camera
   pill appears the moment a camera turns on and goes 2 s after the last
   one stops, so an app checking a camera for a moment doesn't flash it.
-  The meters stay beside them, so in a call the item is 113 pt: on the
-  MacBook, check it isn't pushed behind the notch (hiding calm meters during
-  calls was tried; the usage was missed).
+  The meters stay beside them, so in a call the item is 113 pt (hiding calm
+  meters during calls was tried; the usage was missed).
 - **Click a pill to act on it**: the mic pill toggles mute, like Hyper+M;
   in a meeting the camera pill starts or stops Zoom's video (through its
   Meeting menu, like mute). A red pill only ever stops and a dim one only

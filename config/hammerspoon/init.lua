@@ -2180,8 +2180,7 @@ end):start()
 -- The bar shows each as a number in a small meter, styled like AlDente's
 -- battery beside it (monIcon) — a 16 pt sparkline can't be read at a
 -- glance; the graphs live in the menu. Fixed width (74 pt), laid out for
--- "100", so it never jitters; a wide item is the first to vanish behind the
--- MacBook's notch.
+-- "100", so it never jitters.
 --   * Calm is white; colour means load. CPU turns Peach at ≥70 % and Red
 --     at ≥90 %, held for 3 samples (6 s), and drops back only after 3 calmer
 --     samples, so a spike doesn't flicker it.
@@ -2409,8 +2408,8 @@ end
 
 -- `mic`: nil outside a Zoom meeting, else whether it's muted; `cam`: a
 -- camera is in use. The meters always show, in a meeting too (113 pt with
--- both pills): hiding calm ones to save room beside the notch was tried,
--- and the usage was missed.
+-- both pills): hiding calm ones to save width was tried, and the usage was
+-- missed.
 local function monLayout(mic, cam)
     local meeting = mic ~= nil
     local parts, x = {}, 0
