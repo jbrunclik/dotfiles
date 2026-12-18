@@ -187,7 +187,10 @@ scripts keep it in the repo (quit Chrysalis first — it holds the port):
   copy where a link belongs all count as drift), packages (missing is drift, merely outdated is a
   note), required binaries, local files, macOS settings, mise runtimes, Claude
   Code settings, literal secrets in Claude Code's config, Neovim parsers, VS
-  Code extensions, Touch ID for `sudo`. Non-zero exit on drift.
+  Code extensions, Touch ID for `sudo`. Non-zero exit on drift. A check whose
+  tool fails (brew, mas, mise, code) says ERROR and the rest still run.
+  `./drift.sh --quick` skips the slow ones (packages, secrets scan, Finder
+  default apps, Thaw, VS Code: ~0.5 s instead of ~2.5 s) while iterating.
 - `hyper-stats` — how often each Hammerspoon shortcut is pressed, and which
   never are, from a local usage log that stays out of the repo.
 - Updates: a launchd agent upgrades Homebrew formulae (and Claude Code)

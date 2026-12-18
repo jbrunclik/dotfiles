@@ -1,6 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Usage: drift.sh [--quick]
+#   --quick skips the slow checks (Homebrew packages, secrets scan, Finder
+#   default apps, Thaw, VS Code extensions) for a fast loop while iterating.
+# Each line says OK, a kind of drift (MISSING, CHANGED, …), SKIP, or ERROR
+# when the check itself couldn't run (a tool failed): that's reported and the
+# rest goes on, rather than aborting. Exit 1 on any drift or error.
+QUICK=0
+case "${1:-}" in
+    --quick) QUICK=1 ;;
+    "") ;;
+    -h|--help) sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "usage: drift.sh [--quick]" >&2; exit 2 ;;
+esac
+
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/links.sh
 source "$DOTFILES/lib/links.sh"
@@ -19,6 +33,14 @@ else
 fi
 
 header() { echo -e "${BOLD}${BLUE}$1${RESET}"; }
+ERRORS=0
+error() { echo -e "  ${RED}ERROR${RESET}    $1"; ERRORS=$((ERRORS + 1)); }
+# Gate for a slow section: false (and says so) under --quick
+slow() {
+    [ "$QUICK" -eq 0 ] && return 0
+    echo -e "  ${YELLOW}SKIP${RESET}     --quick"
+    return 1
+}
 
 # A link is right only when the repo file exists, the destination is a
 # symlink to it, and it resolves. A plain file, even one matching the repo,
@@ -141,54 +163,63 @@ fi
 # `brew bundle install`. So check installation directly against `brew list`
 # (version-agnostic) and surface outdated separately without failing.
 echo ""
+check_packages() {
+    # The Brewfile also loads the untracked ~/Brewfile.local (work tools etc.).
+    BREWFILES=("$DOTFILES/Brewfile")
+    [ -f "$HOME/Brewfile.local" ] && BREWFILES+=("$HOME/Brewfile.local")
+    # Tap-qualified names (org/tap/name) are compared by their last component,
+    # which is what `brew list` prints.
+    mapfile -t WANT_FORMULAE < <(grep -hE '^brew "' "${BREWFILES[@]}" | sed -E 's/^brew "([^"]+)".*/\1/; s|.*/||')
+    mapfile -t WANT_CASKS    < <(grep -hE '^cask "' "${BREWFILES[@]}" | sed -E 's/^cask "([^"]+)".*/\1/')
+    mapfile -t WANT_MAS      < <(grep -hE '^mas "' "${BREWFILES[@]}" | sed -E 's/^mas "([^"]+)", *id: *([0-9]+).*/\2 \1/')
+    if ! INSTALLED_FORMULAE="$(brew list --formula -1 2>/dev/null)" \
+        || ! INSTALLED_CASKS="$(brew list --cask -1 2>/dev/null)"; then
+        error "couldn't list Homebrew packages ('brew list' failed)"
+        return 0
+    fi
+    OUTDATED_ALL="$(brew outdated --quiet 2>/dev/null)" || OUTDATED_ALL=""
+
+    MISSING_PKGS=()
+    OUTDATED_PKGS=()
+    for f in "${WANT_FORMULAE[@]}"; do
+        if ! grep -qxF "$f" <<< "$INSTALLED_FORMULAE"; then
+            MISSING_PKGS+=("$f (formula)")
+        elif grep -qxF "$f" <<< "$OUTDATED_ALL"; then
+            OUTDATED_PKGS+=("$f")
+        fi
+    done
+    for c in "${WANT_CASKS[@]}"; do
+        if ! grep -qxF "$c" <<< "$INSTALLED_CASKS"; then
+            MISSING_PKGS+=("$c (cask)")
+        elif grep -qxF "$c" <<< "$OUTDATED_ALL"; then
+            OUTDATED_PKGS+=("$c")
+        fi
+    done
+    if [ "${#WANT_MAS[@]}" -gt 0 ]; then
+        if INSTALLED_MAS="$(mas list 2>/dev/null | awk '{print $1}')" && [ -n "$INSTALLED_MAS" ]; then
+            for entry in "${WANT_MAS[@]}"; do
+                grep -qxF "${entry%% *}" <<< "$INSTALLED_MAS" || MISSING_PKGS+=("${entry#* } (App Store)")
+            done
+        else
+            error "couldn't list App Store apps ('mas list' failed or listed nothing)"
+        fi
+    fi
+
+    if [ "${#MISSING_PKGS[@]}" -gt 0 ]; then
+        for p in "${MISSING_PKGS[@]}"; do
+            echo -e "  ${RED}MISSING${RESET}  $p"
+        done
+        DRIFTED=1
+    else
+        echo -e "  ${GREEN}All packages installed.${RESET}"
+    fi
+    if [ "${#OUTDATED_PKGS[@]}" -gt 0 ]; then
+        # Informational only — outdated is not drift. Run 'brew bundle install'.
+        echo -e "  ${YELLOW}OUTDATED${RESET} ${#OUTDATED_PKGS[@]} (update with 'brew bundle install'): ${OUTDATED_PKGS[*]}"
+    fi
+}
 header "Brewfile packages:"
-# The Brewfile also loads the untracked ~/Brewfile.local (work tools etc.).
-BREWFILES=("$DOTFILES/Brewfile")
-[ -f "$HOME/Brewfile.local" ] && BREWFILES+=("$HOME/Brewfile.local")
-# Tap-qualified names (org/tap/name) are compared by their last component,
-# which is what `brew list` prints.
-mapfile -t WANT_FORMULAE < <(grep -hE '^brew "' "${BREWFILES[@]}" | sed -E 's/^brew "([^"]+)".*/\1/; s|.*/||')
-mapfile -t WANT_CASKS    < <(grep -hE '^cask "' "${BREWFILES[@]}" | sed -E 's/^cask "([^"]+)".*/\1/')
-mapfile -t WANT_MAS      < <(grep -hE '^mas "' "${BREWFILES[@]}" | sed -E 's/^mas "([^"]+)", *id: *([0-9]+).*/\2 \1/')
-INSTALLED_FORMULAE="$(brew list --formula -1 2>/dev/null)"
-INSTALLED_CASKS="$(brew list --cask -1 2>/dev/null)"
-OUTDATED_ALL="$(brew outdated --quiet 2>/dev/null)"
-
-MISSING_PKGS=()
-OUTDATED_PKGS=()
-for f in "${WANT_FORMULAE[@]}"; do
-    if ! grep -qxF "$f" <<< "$INSTALLED_FORMULAE"; then
-        MISSING_PKGS+=("$f (formula)")
-    elif grep -qxF "$f" <<< "$OUTDATED_ALL"; then
-        OUTDATED_PKGS+=("$f")
-    fi
-done
-for c in "${WANT_CASKS[@]}"; do
-    if ! grep -qxF "$c" <<< "$INSTALLED_CASKS"; then
-        MISSING_PKGS+=("$c (cask)")
-    elif grep -qxF "$c" <<< "$OUTDATED_ALL"; then
-        OUTDATED_PKGS+=("$c")
-    fi
-done
-if [ "${#WANT_MAS[@]}" -gt 0 ]; then
-    INSTALLED_MAS="$(mas list 2>/dev/null | awk '{print $1}')"
-    for entry in "${WANT_MAS[@]}"; do
-        grep -qxF "${entry%% *}" <<< "$INSTALLED_MAS" || MISSING_PKGS+=("${entry#* } (App Store)")
-    done
-fi
-
-if [ "${#MISSING_PKGS[@]}" -gt 0 ]; then
-    for p in "${MISSING_PKGS[@]}"; do
-        echo -e "  ${RED}MISSING${RESET}  $p"
-    done
-    DRIFTED=1
-else
-    echo -e "  ${GREEN}All packages installed.${RESET}"
-fi
-if [ "${#OUTDATED_PKGS[@]}" -gt 0 ]; then
-    # Informational only — outdated is not drift. Run 'brew bundle install'.
-    echo -e "  ${YELLOW}OUTDATED${RESET} ${#OUTDATED_PKGS[@]} (update with 'brew bundle install'): ${OUTDATED_PKGS[*]}"
-fi
+if slow; then check_packages; fi
 
 # Check binaries the configs shell out to
 echo ""
@@ -209,8 +240,9 @@ done
 echo ""
 header "mise tools:"
 if command -v mise &>/dev/null; then
-    MISSING_MISE="$(mise ls --missing --global 2>/dev/null | awk '{print $1 " " $2}')"
-    if [ -n "$MISSING_MISE" ]; then
+    if ! MISSING_MISE="$(mise ls --missing --global 2>/dev/null | awk '{print $1 " " $2}')"; then
+        error "couldn't ask mise for missing tools ('mise ls' failed)"
+    elif [ -n "$MISSING_MISE" ]; then
         while IFS= read -r t; do echo -e "  ${RED}MISSING${RESET}  $t (run 'mise install')"; done <<< "$MISSING_MISE"
         DRIFTED=1
     else
@@ -253,54 +285,57 @@ fi
 # gitleaks for known token formats anywhere else in the files (a token pasted
 # into a prompt). Only locations are printed, never values.
 echo ""
-header "Secrets in Claude Code config:"
-CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-CLAUDE_JSON="${CLAUDE_CONFIG_DIR:+$CLAUDE_CONFIG_DIR/.claude.json}"
-CLAUDE_JSON="${CLAUDE_JSON:-$HOME/.claude.json}"
-SECRET_FILES=()
-for f in "$CLAUDE_JSON" "$CLAUDE_DIR/settings.json" "$CLAUDE_DIR/settings.local.json"; do
-    [ -f "$f" ] && SECRET_FILES+=("$f")
-done
-SECRETS=""
-for f in ${SECRET_FILES[@]+"${SECRET_FILES[@]}"}; do
-    found="$(jq -r '
-        def credential: test("(?i)auth|token|key|secret|passw|cookie|credential|(^|_)pat$");
-        def literal: type == "string" and (test("\\$\\{") | not)
-            and (sub("^(?i)(bearer|basic|token) +"; "") | length >= 8);
-        [ ([], paths(objects)) as $p | getpath($p) as $o
-          | ( ($o.mcpServers? // {} | to_entries[] | .key as $s | .value
-                | ((.headers // {}) | to_entries[] | select(.key | credential) | select(.value | literal)
-                    | $p + ["mcpServers", $s, "headers", .key]),
-                  ((.env // {}) | to_entries[] | select(.key | credential) | select(.value | literal)
-                    | $p + ["mcpServers", $s, "env", .key])),
-              (if ($p | length) == 0 then ($o.env? // {}) | to_entries[]
-                  | select(.key | credential) | select(.value | literal) | ["env", .key]
-               else empty end) )
-        ] | unique[] | map(tostring) | join(".")' "$f" 2>/dev/null)" \
-        || found="(could not parse)"
-    while IFS= read -r loc; do
-        [ -n "$loc" ] && SECRETS+="${f/#$HOME/~}: $loc"$'\n'
-    done <<< "$found"
-done
-if command -v gitleaks &>/dev/null && [ ${#SECRET_FILES[@]} -gt 0 ]; then
-    report="$(mktemp)"
-    for f in "${SECRET_FILES[@]}"; do
-        gitleaks dir "$f" --no-banner --redact -f json -r "$report" >/dev/null 2>&1 || true
-        while IFS= read -r rule; do
-            [ -n "$rule" ] && SECRETS+="${f/#$HOME/~}: $rule (gitleaks)"$'\n'
-        done < <(jq -r '.[] | "line \(.StartLine): \(.RuleID)"' "$report" 2>/dev/null)
+check_secrets() {
+    CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+    CLAUDE_JSON="${CLAUDE_CONFIG_DIR:+$CLAUDE_CONFIG_DIR/.claude.json}"
+    CLAUDE_JSON="${CLAUDE_JSON:-$HOME/.claude.json}"
+    SECRET_FILES=()
+    for f in "$CLAUDE_JSON" "$CLAUDE_DIR/settings.json" "$CLAUDE_DIR/settings.local.json"; do
+        [ -f "$f" ] && SECRET_FILES+=("$f")
     done
-    rm -f "$report"
-fi
-if [ -n "$SECRETS" ]; then
-    while IFS= read -r s; do
-        [ -n "$s" ] && echo -e "  ${RED}SECRET${RESET}   $s"
-    done <<< "$SECRETS"
-    echo -e "           move it to the Keychain and reference it as \${VAR} (GUIDE: Secrets in the shell)"
-    DRIFTED=1
-else
-    echo -e "  ${GREEN}OK${RESET}       no literal credentials in ${#SECRET_FILES[@]} files"
-fi
+    SECRETS=""
+    for f in ${SECRET_FILES[@]+"${SECRET_FILES[@]}"}; do
+        found="$(jq -r '
+            def credential: test("(?i)auth|token|key|secret|passw|cookie|credential|(^|_)pat$");
+            def literal: type == "string" and (test("\\$\\{") | not)
+                and (sub("^(?i)(bearer|basic|token) +"; "") | length >= 8);
+            [ ([], paths(objects)) as $p | getpath($p) as $o
+              | ( ($o.mcpServers? // {} | to_entries[] | .key as $s | .value
+                    | ((.headers // {}) | to_entries[] | select(.key | credential) | select(.value | literal)
+                        | $p + ["mcpServers", $s, "headers", .key]),
+                      ((.env // {}) | to_entries[] | select(.key | credential) | select(.value | literal)
+                        | $p + ["mcpServers", $s, "env", .key])),
+                  (if ($p | length) == 0 then ($o.env? // {}) | to_entries[]
+                      | select(.key | credential) | select(.value | literal) | ["env", .key]
+                   else empty end) )
+            ] | unique[] | map(tostring) | join(".")' "$f" 2>/dev/null)" \
+            || found="(could not parse)"
+        while IFS= read -r loc; do
+            [ -n "$loc" ] && SECRETS+="${f/#$HOME/~}: $loc"$'\n'
+        done <<< "$found"
+    done
+    if command -v gitleaks &>/dev/null && [ ${#SECRET_FILES[@]} -gt 0 ]; then
+        report="$(mktemp)"
+        for f in "${SECRET_FILES[@]}"; do
+            gitleaks dir "$f" --no-banner --redact -f json -r "$report" >/dev/null 2>&1 || true
+            while IFS= read -r rule; do
+                [ -n "$rule" ] && SECRETS+="${f/#$HOME/~}: $rule (gitleaks)"$'\n'
+            done < <(jq -r '.[] | "line \(.StartLine): \(.RuleID)"' "$report" 2>/dev/null)
+        done
+        rm -f "$report"
+    fi
+    if [ -n "$SECRETS" ]; then
+        while IFS= read -r s; do
+            [ -n "$s" ] && echo -e "  ${RED}SECRET${RESET}   $s"
+        done <<< "$SECRETS"
+        echo -e "           move it to the Keychain and reference it as \${VAR} (GUIDE: Secrets in the shell)"
+        DRIFTED=1
+    else
+        echo -e "  ${GREEN}OK${RESET}       no literal credentials in ${#SECRET_FILES[@]} files"
+    fi
+}
+header "Secrets in Claude Code config:"
+if slow; then check_secrets; fi
 
 # Check Neovim treesitter parsers actually got installed
 echo ""
@@ -323,12 +358,15 @@ fi
 
 # Check Finder default apps
 echo ""
+check_default_apps() {
+    if command -v swiftc &>/dev/null; then
+        set_default_apps --check || DRIFTED=1
+    else
+        echo -e "  ${YELLOW}SKIP${RESET}     swiftc not found"
+    fi
+}
 header "Finder default apps:"
-if command -v swiftc &>/dev/null; then
-    set_default_apps --check || DRIFTED=1
-else
-    echo -e "  ${YELLOW}SKIP${RESET}     swiftc not found"
-fi
+if slow; then check_default_apps; fi
 
 # URL router: with a work-domain list present, Hammerspoon must be the default
 # browser, or links quietly stop being routed (an MDM can reset it)
@@ -366,7 +404,7 @@ echo ""
 header "Wallpaper:"
 variant="$(sed -n 's/^VARIANT_DEFAULT="\(.*\)"/\1/p' "$DOTFILES/wallpaper")"
 current="$(perl -e 'alarm 10; exec @ARGV' hs -c 'return hs.screen.mainScreen():desktopImageURL()' \
-    </dev/null 2>/dev/null | sed 's#.*/##')"
+    </dev/null 2>/dev/null | sed 's#.*/##')" || current=""
 if [ -z "$current" ]; then
     echo -e "  ${YELLOW}SKIP${RESET}     Hammerspoon not running"
 elif [[ "$current" == "$variant"-* ]]; then
@@ -421,68 +459,79 @@ fi
 # Thaw menu bar layout (config/thaw/layout). On the MacBook's own display
 # thaw-layout doesn't judge — that display has its own Thaw profile.
 echo ""
-header "Menu bar layout (Thaw):"
-if pgrep -x Thaw > /dev/null && pgrep -x Hammerspoon > /dev/null; then
-    if THAW_OUT="$("$DOTFILES/thaw-layout" 2>&1)"; then
-        echo -e "  ${GREEN}OK${RESET}       $(head -1 <<< "$THAW_OUT")"
+check_thaw() {
+    if pgrep -x Thaw > /dev/null && pgrep -x Hammerspoon > /dev/null; then
+        if THAW_OUT="$("$DOTFILES/thaw-layout" 2>&1)"; then
+            echo -e "  ${GREEN}OK${RESET}       $(head -1 <<< "$THAW_OUT")"
+        else
+            echo -e "  ${YELLOW}CHANGED${RESET}  run ./thaw-layout for details:"
+            while IFS= read -r line; do echo "           $line"; done <<< "$THAW_OUT"
+            DRIFTED=1
+        fi
     else
-        echo -e "  ${YELLOW}CHANGED${RESET}  run ./thaw-layout for details:"
-        while IFS= read -r line; do echo "           $line"; done <<< "$THAW_OUT"
-        DRIFTED=1
+        echo -e "  ${YELLOW}SKIPPED${RESET} (Thaw or Hammerspoon not running)"
     fi
-else
-    echo -e "  ${YELLOW}SKIPPED${RESET} (Thaw or Hammerspoon not running)"
-fi
+}
+header "Menu bar layout (Thaw):"
+if slow; then check_thaw; fi
 
 # Check VS Code extensions
 echo ""
-header "VS Code extensions:"
-if command -v code &>/dev/null; then
-    INSTALLED_EXTS="$(code --list-extensions 2>/dev/null)"
-    MISSING_EXTS=""
-    while IFS= read -r ext || [ -n "$ext" ]; do
-        [[ -z "$ext" || "$ext" == \#* ]] && continue
-        # -x so a shorter id can't be satisfied by a longer installed one
-        # (e.g. ms-python.python vs ms-python.vscode-python-envs)
-        if ! grep -qxFi "$ext" <<< "$INSTALLED_EXTS"; then
-            MISSING_EXTS="$MISSING_EXTS $ext"
+check_vscode() {
+    if command -v code &>/dev/null; then
+        INSTALLED_EXTS="$(code --list-extensions 2>/dev/null)" \
+            || { error "couldn't list VS Code extensions ('code --list-extensions' failed)"; return 0; }
+        MISSING_EXTS=""
+        while IFS= read -r ext || [ -n "$ext" ]; do
+            [[ -z "$ext" || "$ext" == \#* ]] && continue
+            # -x so a shorter id can't be satisfied by a longer installed one
+            # (e.g. ms-python.python vs ms-python.vscode-python-envs)
+            if ! grep -qxFi "$ext" <<< "$INSTALLED_EXTS"; then
+                MISSING_EXTS="$MISSING_EXTS $ext"
+                DRIFTED=1
+            fi
+        done < "$DOTFILES/config/vscode/extensions.txt"
+        if [ -n "$MISSING_EXTS" ]; then
+            echo -e "  ${RED}MISSING${RESET} extensions:$MISSING_EXTS"
+        else
+            echo -e "  ${GREEN}All extensions installed.${RESET}"
+        fi
+        # Extras: installed but neither listed nor pulled in by a listed one (an
+        # extensionDependencies / extensionPack entry, followed recursively).
+        # Extensions arrive by recommendation prompts too, so list or uninstall.
+        EXPECTED_EXTS="$(cat "$HOME"/.vscode/extensions/*/package.json 2>/dev/null | jq -rn \
+            --rawfile list "$DOTFILES/config/vscode/extensions.txt" '
+            ([inputs | {key: ("\(.publisher).\(.name)" | ascii_downcase),
+                        value: [(.extensionDependencies // [])[], (.extensionPack // [])[]] | map(ascii_downcase)}]
+             | from_entries) as $deps
+            | def closure: . as $s | ($s + [$s[] | $deps[.] // [] | .[]] | unique) as $n
+                           | if $n == $s then $s else $n | closure end;
+            $list | split("\n") | map(ascii_downcase | select(length > 0 and (startswith("#") | not)))
+            | closure | .[]' 2>/dev/null)" || EXPECTED_EXTS=""
+        EXTRA_EXTS=""
+        while IFS= read -r ext; do
+            [ -z "$ext" ] && continue
+            grep -qxFi "$ext" <<< "$EXPECTED_EXTS" || EXTRA_EXTS="$EXTRA_EXTS $ext"
+        done <<< "$INSTALLED_EXTS"
+        if [ -n "$EXTRA_EXTS" ]; then
+            echo -e "  ${YELLOW}EXTRA${RESET}   not in extensions.txt:$EXTRA_EXTS (list them or 'code --uninstall-extension')"
             DRIFTED=1
         fi
-    done < "$DOTFILES/config/vscode/extensions.txt"
-    if [ -n "$MISSING_EXTS" ]; then
-        echo -e "  ${RED}MISSING${RESET} extensions:$MISSING_EXTS"
     else
-        echo -e "  ${GREEN}All extensions installed.${RESET}"
+        echo -e "  ${YELLOW}SKIPPED${RESET} ('code' CLI not in PATH)"
     fi
-    # Extras: installed but neither listed nor pulled in by a listed one (an
-    # extensionDependencies / extensionPack entry, followed recursively).
-    # Extensions arrive by recommendation prompts too, so list or uninstall.
-    EXPECTED_EXTS="$(cat "$HOME"/.vscode/extensions/*/package.json 2>/dev/null | jq -rn \
-        --rawfile list "$DOTFILES/config/vscode/extensions.txt" '
-        ([inputs | {key: ("\(.publisher).\(.name)" | ascii_downcase),
-                    value: [(.extensionDependencies // [])[], (.extensionPack // [])[]] | map(ascii_downcase)}]
-         | from_entries) as $deps
-        | def closure: . as $s | ($s + [$s[] | $deps[.] // [] | .[]] | unique) as $n
-                       | if $n == $s then $s else $n | closure end;
-        $list | split("\n") | map(ascii_downcase | select(length > 0 and (startswith("#") | not)))
-        | closure | .[]' 2>/dev/null)"
-    EXTRA_EXTS=""
-    while IFS= read -r ext; do
-        [ -z "$ext" ] && continue
-        grep -qxFi "$ext" <<< "$EXPECTED_EXTS" || EXTRA_EXTS="$EXTRA_EXTS $ext"
-    done <<< "$INSTALLED_EXTS"
-    if [ -n "$EXTRA_EXTS" ]; then
-        echo -e "  ${YELLOW}EXTRA${RESET}   not in extensions.txt:$EXTRA_EXTS (list them or 'code --uninstall-extension')"
-        DRIFTED=1
-    fi
-else
-    echo -e "  ${YELLOW}SKIPPED${RESET} ('code' CLI not in PATH)"
-fi
+}
+header "VS Code extensions:"
+if slow; then check_vscode; fi
 
 echo ""
+[ "$QUICK" -eq 1 ] && echo -e "${YELLOW}Quick run: the slow checks were skipped.${RESET}"
+if [ "$ERRORS" -gt 0 ]; then
+    echo -e "${BOLD}${RED}Couldn't check $ERRORS thing(s)${RESET} — see ERROR above; fix the tool and rerun."
+fi
 if [ "$DRIFTED" -eq 0 ]; then
-    echo -e "${BOLD}${GREEN}No drift detected. Everything matches.${RESET}"
+    [ "$ERRORS" -eq 0 ] && echo -e "${BOLD}${GREEN}No drift detected. Everything matches.${RESET}"
 else
     echo -e "${BOLD}${RED}Drift detected!${RESET} Run ${BOLD}./install.sh${RESET} to re-sync, or update the repo."
-    exit 1
 fi
+[ "$DRIFTED" -eq 0 ] && [ "$ERRORS" -eq 0 ]

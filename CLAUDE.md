@@ -121,6 +121,8 @@ A PostToolUse hook (`.claude/hooks/check-config.sh`) validates each edited file
 — shellcheck, JSON, Lua syntax, Karabiner lint, Ghostty config. Beyond that:
 
 - `./drift.sh` — symlinks, packages, required binaries, local files.
+  `--quick` skips the slow checks while iterating; run it in full before
+  committing.
 - `lua tests/hammerspoon/run.lua` — the real `init.lua` under a fake `hs`
   (`mock.lua`): window keys pressed against fake windows and screens
   (`windows_test.lua`), audio setups switched as fake devices come and go
