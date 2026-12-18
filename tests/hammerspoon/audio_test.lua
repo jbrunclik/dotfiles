@@ -62,6 +62,33 @@ test("Audio: the headset connecting unmutes it at full volume", function()
     assert(out:outputVolume() == 100, "volume " .. tostring(out:outputVolume()))
 end)
 
+-- Set a plugged-in device's output volume and mute, as if turned by hand
+local function setVolume(name, volume, muted)
+    for _, d in ipairs(_G.hs.audiodevice.allOutputDevices()) do
+        if d:name() == name then d:setOutputVolume(volume) d:setOutputMuted(muted) end
+    end
+end
+
+test("Audio: undocked, the headset connecting over Bluetooth keeps its volume", function()
+    setup()
+    hs.audio(HEADSET, "Bluetooth")
+    setVolume(HEADSET, 40, false)
+    changed()
+    local out = _G.hs.audiodevice.defaultOutputDevice()
+    assert(out:name() == HEADSET, "output " .. out:name())
+    assert(out:outputVolume() == 40, "volume " .. tostring(out:outputVolume()))
+end)
+
+test("Audio: the dongle already at a volume, unmuted, is left there", function()
+    setup(function() plugDock() setVolume(DONGLE, 30, false) end)
+    hs.audio(HEADSET, "Bluetooth")
+    changed()
+    local out = _G.hs.audiodevice.defaultOutputDevice()
+    assert(out:name() == DONGLE, "output " .. out:name())
+    assert(out:outputVolume() == 30 and out:outputMuted() == false,
+        "volume " .. tostring(out:outputVolume()) .. ", muted " .. tostring(out:outputMuted()))
+end)
+
 test("Audio: Hyper+Y and docking leave the volume alone", function()
     setup(function() plugDock() hs.audio(HEADSET, "Bluetooth") end)
     hs.press("y")

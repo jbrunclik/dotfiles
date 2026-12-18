@@ -1086,8 +1086,11 @@ hs.audiodevice.watcher.setCallback(function(event)
                 -- The dongle's output comes up muted at volume 0 each time
                 -- the headset links. Zoom unmutes it for itself, Google Meet
                 -- doesn't: unmute it at full volume (the headset's own
-                -- buttons turn it down from there)
-                if connected and output then
+                -- buttons turn it down from there). Only the dongle, and only
+                -- in that state: over Bluetooth directly, 100 is the headset's
+                -- real volume, and a level already set is someone's choice.
+                if connected and output and output:name():find(AUDIO.dongle, 1, true)
+                   and (output:outputMuted() or (output:outputVolume() or 0) == 0) then
                     output:setOutputMuted(false)
                     output:setOutputVolume(100)
                 end

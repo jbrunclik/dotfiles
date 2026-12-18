@@ -1966,10 +1966,12 @@ switches to Headset, docked or not. The headset turning off, docking or
 undocking picks External when docked and Built-in otherwise. Hyper+Y steps
 through the setups available right now, so docked with the headset on it
 flips between Headset and External. A short alert names the setup each time.
-When the headset connects, its output is also unmuted at full volume: the
-dongle brings it up muted at volume 0 every time. Zoom unmutes it for
+When the headset connects through the dongle, the dongle is also unmuted at
+full volume: it comes up muted at volume 0 every time. Zoom unmutes it for
 itself, but Google Meet and others stay silent. Turn it down with the
-headset's own buttons. Hyper+Y and docking leave the volume alone.
+headset's own buttons. Only that muted-at-0 dongle is touched: over Bluetooth
+directly (undocked) 100 would be the headset's real volume, so a level already
+set stays. Hyper+Y and docking leave the volume alone.
 System sound effects follow the output.
 
 **The Bluetooth pairing is load-bearing.** The dongle can't report whether
