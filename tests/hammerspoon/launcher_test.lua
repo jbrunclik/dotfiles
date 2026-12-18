@@ -45,3 +45,30 @@ test("Launcher Shift+P does the same: there's no window to put it beside", funct
     assert(hiddenOnes() == "dia messages slack", "hidden: " .. hiddenOnes())
 end)
 
+
+-- Shift+key on an app already beside you: maximize only when it's in view.
+-- Ghostty left, Slack right, but Notion raised over Slack: Slack is in
+-- position, not in sight, so Shift+S brings it up on the right instead.
+test("Launcher Shift+S brings up a covered Slack beside you, and only a visible one maximizes", function()
+    hs.reset()
+    hs.screen("Built-in Retina Display", 1512, 982)
+    local half = 756
+    local slack = hs.window("Slack", "com.tinyspeck.slackmacgap", { x = half, y = 25, w = half, h = 957 })
+    local notion = hs.window("Notion", "notion.id", { x = half, y = 25, w = half, h = 957 })
+    local ghostty = hs.window("Ghostty", "com.mitchellh.ghostty", { x = 0, y = 25, w = half, h = 957 })
+    hs.load(CONFIG)
+    notion:focus()
+    ghostty:focus()
+    hs.pressNow("space")
+    hs.typeKey("s", { shift = true })
+    local f = slack:frame()
+    assert(hs.focused() == slack, "Slack isn't in front")
+    assert(math.abs(f.x - half) < 20 and math.abs(f.w - half) < 20,
+        string.format("Slack at x=%d w=%d, not beside Ghostty on the right", f.x, f.w))
+    -- Now it's in view beside Ghostty: from Ghostty, Shift+S again maximizes
+    ghostty:focus()
+    hs.pressNow("space")
+    hs.typeKey("s", { shift = true })
+    f = slack:frame()
+    assert(f.w > 1400, string.format("visible pair: Slack w=%d, not maximized", f.w))
+end)

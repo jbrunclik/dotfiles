@@ -246,16 +246,18 @@ end
 -- "Covered": a standard window above it hides more than half of it — the
 -- same half (Slack over Dia), or a maximized window over the whole layout
 -- (Ghostty over Zoom | Notion), which a same-x-and-width test missed.
-local function isTiled(win, unitRect)
-    if not inPosition(win, unitRect) then return false end
+local function isCovered(win)
     local f = win:frame()
     for _, w in ipairs(hs.window.orderedWindows()) do
-        if w == win then return true end
+        if w == win then return false end
         if w:isStandard() and f:intersect(w:frame()).area > f.area / 2 then
-            return false
+            return true
         end
     end
-    return true
+    return false
+end
+local function isTiled(win, unitRect)
+    return inPosition(win, unitRect) and not isCovered(win)
 end
 
 -- Hyper+Down's memory: the last action — every window one Hyper press moved
@@ -1785,8 +1787,10 @@ for _, app in ipairs(launcherApps) do
         local app = getApp(name)
         if anchor and app and anchor:application():pid() == app:pid() then anchor = windowBelow(anchor) end
         local win = bestWindow(name)
-        if anchor and anchor:isStandard() and besideEachOther(win, anchor) then
-            -- Already beside it: maximize, so a mistaken Shift+key is one more press from undone
+        -- Already beside it and in view: maximize, so a mistaken Shift+key is
+        -- one more press from undone. Beside but covered (Notion raised over
+        -- Slack's half) is the case "beside" is for: bring it up there.
+        if anchor and anchor:isStandard() and besideEachOther(win, anchor) and not isCovered(win) then
             win:focus()
             moveWin(win, hs.geometry.rect(0, 0, 1, 1))
         elseif anchor and anchor:isStandard() then

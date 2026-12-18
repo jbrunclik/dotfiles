@@ -1820,8 +1820,9 @@ alphabetically, System Settings last, then the commands (P).
   or not-yet-running app is unhidden or launched first. Shift+T tiles Messages
   as a half instead of floating it. With no window in front (the desktop
   focused), Shift+key just brings the app forward, as the plain key does;
-  on an app that's already beside you, it maximizes it — one more press
-  undoes a mistaken one.
+  on an app that's already beside you and in view, it maximizes it — one
+  more press undoes a mistaken one. Beside you but covered (Notion raised
+  over Slack's half) counts as not beside: Shift+S brings Slack up there.
 - The panel shows straight away; typing the letter from memory just flashes it.
 - `Escape`, any key not in the list, `Hyper+Space` again or 3 s of nothing
   closes it without doing anything. Its keys only work while it's open — an
