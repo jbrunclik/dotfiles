@@ -178,3 +178,46 @@ test("Audio: Hyper+Y with one setup available says so and changes nothing", func
     hs.press("y") assertAudio(DELL, CAMERA, "second press")
     assert(hs.alerts[#hs.alerts]:find("only setup"), "alert: " .. hs.alerts[#hs.alerts])
 end)
+
+-- Desk mics coming and going while External is on: the input follows (PodMic
+-- over the camera's), without touching the output, unless you picked another
+-- mic by hand
+local function external(extra)
+    setup(function() plugDock() hs.audio(HEADSET, "Bluetooth") if extra then extra() end end)
+    hs.unplug(HEADSET)
+    changed()
+end
+
+test("Audio: the PodMic plugged in on External becomes the input", function()
+    external()
+    assertAudio(DELL, CAMERA, "before")
+    hs.audio(PODMIC, "USB", "in")
+    changed()
+    assertAudio(DELL, PODMIC)
+end)
+
+test("Audio: the PodMic unplugged on External falls back to the camera's mic", function()
+    external(function() hs.audio(PODMIC, "USB", "in") end)
+    assertAudio(DELL, PODMIC, "before")
+    hs.unplug(PODMIC)
+    changed()
+    assertAudio(DELL, CAMERA)
+end)
+
+test("Audio: a mic picked by hand on External is left alone when the PodMic arrives", function()
+    external(function() hs.audio("Yeti Stereo", "USB", "in") end)
+    for _, d in ipairs(_G.hs.audiodevice.allInputDevices()) do
+        if d:name() == "Yeti Stereo" then d:setDefaultInputDevice() end
+    end
+    hs.audio(PODMIC, "USB", "in")
+    changed()
+    assertAudio(DELL, "Yeti Stereo")
+end)
+
+test("Audio: External without a desk mic says so instead of claiming the setup", function()
+    setup(function() hs.audio(DELL, "DisplayPort", "out") hs.audio(HEADSET, "Bluetooth") end)
+    hs.unplug(HEADSET)
+    changed()
+    assert(hs.defaultAudio("output") == DELL, "output " .. tostring(hs.defaultAudio("output")))
+    assert(hs.alerts[#hs.alerts]:find("no desk mic"), "alert: " .. tostring(hs.alerts[#hs.alerts]))
+end)

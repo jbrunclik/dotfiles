@@ -450,8 +450,17 @@ function M.audio(name, transport, kinds)
                                                   volume = 0, muted = true }, AudioDevice))
     end
 end
+-- Unplugging the default device of a kind falls back to the built-in one
+-- of that kind, else the first left, as macOS does
 function M.unplug(name)
     audioDevices = filter(audioDevices, function(d) return d.n ~= name end)
+    for kind, d in pairs(audioDefaults) do
+        if d.n == name then
+            local k = kind == "input" and "in" or "out"
+            local left = filter(audioDevices, function(x) return x.kind == k end)
+            audioDefaults[kind] = (filter(left, function(x) return x.transport == "Built-in" end))[1] or left[1]
+        end
+    end
 end
 function M.audioEvent(event) if audioCallback then audioCallback(event or "dev#") end end
 function M.defaultAudio(kind) return audioDefaults[kind] and audioDefaults[kind].n end

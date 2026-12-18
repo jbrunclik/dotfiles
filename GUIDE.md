@@ -2029,7 +2029,11 @@ it; Hyper+Y then never offers Headset either.
 Docked means the Dell's audio output is present. Devices arrive one by one
 when you dock, so it acts once the device list has been still for 2 s. Only
 a change in headset or dock switches anything: the dongle reconnecting after
-sleep leaves a setup you picked with Hyper+Y alone. Devices are matched by
+sleep leaves a setup you picked with Hyper+Y alone. On External, the input
+follows the desk mics: plug the PodMic in and it takes over from the camera's
+mic, unplug it and the camera's is back (the alert names the mic). A mic you
+picked yourself in Sound settings stays. With neither desk mic present,
+External's alert says "no desk mic" and the input is left as it was. Devices are matched by
 part of their name (`AUDIO` in `init.lua`): "PodMic" is a guess at the new
 mic's name, so check it once it's plugged in. Cameras are each app's own
 setting, not the system's, so Zoom picks the Insta360 or the built-in camera

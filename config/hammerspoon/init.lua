@@ -1059,7 +1059,10 @@ local function applyAudio(setup)
     output:setDefaultEffectDevice()
     local input = audioDevice("input", setup.input)
     if input then input:setDefaultInputDevice() end
-    hs.alert.show(setup.icon .. " " .. setup.name)
+    -- External with neither desk mic leaves the input where it was: say so
+    -- rather than announce a setup that's only half there
+    local note = (not input and setup.input == AUDIO.deskMics) and " \u{00B7} \u{26A0}\u{FE0F} no desk mic" or ""
+    hs.alert.show(setup.icon .. " " .. setup.name .. note)
     return output
 end
 
@@ -1083,6 +1086,24 @@ bindHyper("y", "Utilities", "audio-next", "Audio: next setup (headset, speakers,
     hs.alert.show(setup.icon .. " " .. setup.name .. " (the only setup now)")
 end)
 
+-- On External, the input follows the desk mics as they come and go: the
+-- best one present (PodMic over the camera's), when the input now is a desk
+-- mic, the built-in mic (where macOS falls back when one is unplugged) or
+-- nothing. Another mic, picked by hand, stays. The output isn't touched.
+local function followDeskMic()
+    local setup = AUDIO_SETUPS[currentAudio() or 0]
+    if not setup or setup.input ~= AUDIO.deskMics then return end
+    local best, now = audioDevice("input", AUDIO.deskMics), hs.audiodevice.defaultInputDevice()
+    if not best or (now and now:uid() == best:uid()) then return end
+    local ours = not now or now:transportType() == "Built-in"
+    for _, fragment in ipairs(AUDIO.deskMics) do
+        if now and now:name():find(fragment, 1, true) then ours = true end
+    end
+    if not ours then return end
+    best:setDefaultInputDevice()
+    hs.alert.show(setup.icon .. " " .. setup.name .. " \u{00B7} " .. best:name())
+end
+
 -- Devices arrive one by one (docking adds the Dell, the dongle and the
 -- camera; the headset adds an input and an output), so act once the list
 -- has been still for 2 s. Only a change in headset or dock switches: the
@@ -1098,7 +1119,7 @@ hs.audiodevice.watcher.setCallback(function(event)
         local changed = state.headset ~= audioLast.headset or state.docked ~= audioLast.docked
         local connected = state.headset and not audioLast.headset
         audioLast = state
-        if not changed then return end
+        if not changed then return followDeskMic() end
         for _, setup in ipairs(AUDIO_SETUPS) do
             if setup.when(state) then
                 local output = applyAudio(setup)
