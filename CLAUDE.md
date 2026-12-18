@@ -56,8 +56,9 @@ commit. Go through what applies:
   when a headline feature appears, changes or goes away.
 - **A new app with a menu bar icon**: decide its Thaw section; if not Hidden
   (the default), drag it on each display and Update that display's profile,
-  then `thaw-layout --capture` on the Dell. Work-only icons go in
-  `~/.config/thaw/layout.local`, never `config/thaw/layout`.
+  then `thaw-layout --capture` on the Dell. Capture puts a new icon in
+  `~/.config/thaw/layout.local`; move its line to `config/thaw/layout` only
+  if it isn't work-only.
 - **A new tool**: the public `Brewfile`, or `~/Brewfile.local` for work or
   machine-only tools (never MDM-installed apps); `REQUIRED_BINS` too if a config
   shells out to it.

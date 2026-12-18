@@ -315,15 +315,20 @@ if args in (["--capture"], ["--capture", "--force"]):
         for i in current.get(key, []):
             if i in AUTOMATIC:
                 continue
-            if i in local_ids:
+            # A new icon stays private until you promote it: the public file
+            # gets only what's already in it, so a work app's icon can't land
+            # in a public repo by default. (First capture: everything is new,
+            # and it all goes to the tracked file.)
+            new = bool(known) and i not in known
+            if i in local_ids or new:
                 local[name].append((i, None if at_left else prev))
             else:
                 tracked[name].append((i, None))
                 at_left = False
             prev = i
-            if known and i not in known:  # first capture: everything is new
-                print(f"new: {i} ({names.get(i, '?')}) → config/thaw/layout"
-                      " — move it to layout.local if it's work-only")
+            if new:
+                print(f"new: {i} ({names.get(i, '?')}) → {LOCAL}"
+                      " — to make it public, move its line to config/thaw/layout (dropping `after …`)")
     os.makedirs(os.path.dirname(TRACKED), exist_ok=True)
     write_layout(TRACKED, tracked, names, "# Thaw menu bar layout: `thaw-layout --apply` writes it into Thaw.\n"
                  "# Left to right within each section; work-only icons go in\n"

@@ -691,7 +691,7 @@ their section unless the line says where: `<id> after <other id>` (what
 |---|---|
 | `thaw-layout` | Compares the file with Thaw, in exact order in every section: the display's profile, and where each icon actually is on screen. Exits 1 on any difference; `drift.sh` runs it |
 | `thaw-layout --apply` | Writes the file into Thaw's profile and preferences — quits and relaunches it — then checks every icon landed. Refuses on the built-in display unless `--force` |
-| `thaw-layout --capture` | The other way: after dragging icons and Profiles → Update, writes the display's profile into the files (local icons stay local; it names anything new so you can move work-only ones). Refuses on the built-in display (it would write the MacBook's layout into the Dell's file) and on a display with no Thaw profile, unless `--force` |
+| `thaw-layout --capture` | The other way: after dragging icons and Profiles → Update, writes the display's profile into the files (local icons stay local, and so does anything new: it names each one, and you move a line to `config/thaw/layout` to make that icon public — a work app's icon never lands in the public file by default). Refuses on the built-in display (it would write the MacBook's layout into the Dell's file) and on a display with no Thaw profile, unless `--force` |
 
 How it works: each display's profile
 (`~/Library/Application Support/Thaw/Profiles/<id>.json`, `itemOrder`) holds
