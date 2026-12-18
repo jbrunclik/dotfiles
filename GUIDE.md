@@ -749,11 +749,10 @@ Weather to Always-Hidden, so more icons fit beside the notch.
   profile until the next display switch.
 - KeepingYouAwake is Visible: its cup shows at a glance whether the Mac is
   being kept awake (Hyper+0 toggles it).
-- **macOS 27 needs Thaw 3.0**, still in beta: the menu bar changes there
-  broke this whole class of tool, so the Brewfile installs `thaw@beta`
-  (it updates itself within the beta channel). Switch back to `thaw` once
-  3.0 is stable — `brew uninstall --cask thaw@beta` first, both install
-  `Thaw.app`, and without `--zap` the profiles stay. 3.0 saves icon moves
+- **macOS 27 needs Thaw 3.0** or later: the menu bar changes there broke
+  this whole class of tool. A Mac still on `thaw@beta` switches with
+  `brew uninstall --cask thaw@beta` (no `--zap`: both install `Thaw.app`,
+  and the profiles stay), then `brew install --cask thaw`. 3.0 saves icon moves
   to the active profile by itself (Settings > Profiles > Layout, "Keep
   layout changes in this profile"); `thaw-layout` reads the profiles the
   same way as before.
