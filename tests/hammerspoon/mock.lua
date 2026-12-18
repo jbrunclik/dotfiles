@@ -268,6 +268,9 @@ function M.reset()
     appWatchers, M.urls, M.axPressed = {}, {}, {}
     observers, M.windowList, M.tasks = {}, {}, {}
     taps = {}
+    M.cpuTicks = { user = 0, system = 0, nice = 0, idle = 0 }
+    M.vm = { anonymousPages = 0, pagesPurgeable = 0, pagesWiredDown = 0, pagesUsedByVMCompressor = 0,
+             pageSize = 16384, memSize = 64 * 1024 ^ 3 }
 end
 
 -- An app with no windows (the Dock), with process id `pid`
@@ -582,13 +585,23 @@ hs.window.list = function() return M.windowList end
 -- Processes started with hs.task land in M.tasks as { path, args, env }
 M.tasks = {}
 hs.task = setmetatable({
-    new = function(path, _, args)
-        local t = { path = path, args = args or {} }
+    new = function(path, callback, args)
+        local t = { path = path, args = args or {}, callback = callback }
         table.insert(M.tasks, t)
         function t:setEnvironment(env) self.env = env return self end
         function t:start() self.started = true return self end
         return t
     end,
+}, stubMeta)
+
+-- The host's counters (the resource monitor): cumulative CPU ticks and
+-- vm_stat pages, set by tests through M.cpuTicks and M.vm
+hs.host = setmetatable({
+    cpuUsageTicks = function()
+        local t = M.cpuTicks
+        return { overall = { user = t.user, system = t.system, nice = t.nice, idle = t.idle } }
+    end,
+    vmStat = function() local v = {} for k, x in pairs(M.vm) do v[k] = x end return v end,
 }, stubMeta)
 
 -- Overlays (the cheatsheet, the launcher panel) size their text; any fixed size will do

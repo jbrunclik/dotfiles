@@ -77,7 +77,7 @@ REQUIRED_BINS=(
     "fd|find alias"
     "rg|ripgrep"
     "dust|du alias"
-    "btop|top alias"
+    "btop|top alias, the resource monitor's Open btop"
     "delta|git pager"
     "difft|git difftool (difftastic)"
     "fzf|shell fuzzy finder"

@@ -669,6 +669,53 @@ displays, where it blends with the wallpaper and Ghostty. No app needed — this
 - To turn it off, remove the "Black menu bar" block from `init.lua` and pick
   your wallpaper again.
 
+## Resource monitor (menu bar)
+
+A Hammerspoon menu bar item shows **CPU and memory as two small meters**,
+each behind a tiny glyph (a chip, a memory stick), drawn like AlDente's
+battery next to them: an outline, a dim fill
+as wide as the load, and the number in solid white over it. Not cut out of the
+fill as AlDente's is: a number on the fill's edge came out half hollow and
+unreadable. Click it for 3-minute graphs,
+exact figures and the top 5 processes by CPU and by memory. No app needed:
+it's a block of `init.lua`.
+
+- **Colour means load; calm is white.** Under load the whole meter turns solid
+  Peach or Red with a dark number, like the US input pill. That's the whole
+  meter, not just the load's share: dark digits past the fill would vanish.
+  CPU turns Peach at ≥70 % and Red at ≥90 % once that's held for 3 samples
+  (6 s), and goes back only after 3 calmer samples, so a short spike doesn't
+  make it flicker.
+- **MEM is % used as Activity Monitor counts it** (app + wired + compressed;
+  cached files don't count), **but its colour comes from memory pressure**:
+  the kernel's warn/critical level, or free memory at ≤30 % / ≤15 %, whichever
+  is worse. With 64 GB, "used" looks alarming long before anything is wrong,
+  so a high MEM number in white is fine.
+- **A Peach dot on MEM's corner** means swap grew by 1 GB or more in the last 5
+  minutes: the one sign to go and close something. It doesn't alert.
+- **Cheap to run.** It samples every 2 s from Hammerspoon's host API, without
+  starting a process. Pressure and swap come from one `sysctl` every 10 s,
+  and the icon is redrawn only when a number or colour changes. The process
+  lists come from one `ps` when the menu opens, so they're a snapshot. Memory
+  there is resident size, which runs a bit lower than Activity Monitor's
+  footprint.
+- **Fixed width, 74 pt.** It's laid out for "100" so it never shifts; on the
+  MacBook a wide icon is the first to disappear behind the notch. The digits
+  are Avenir Next Condensed Demi Bold: every digit is the same width, and its
+  "100" fits in the meter, which the system font's doesn't. The digits'
+  vertical offset was measured on a rendered icon to sit centred in the meter. The glyphs are drawn in `init.lua` (`glyph`):
+  Hammerspoon can't load SF Symbols.
+- **In the menu:** a process row or ⌘A opens Activity Monitor. Activity
+  Monitor can't be opened already filtered, so find the process there
+  yourself. ⌘B opens `btop` in a Ghostty window of its own: Ghostty has no
+  "new window" command on macOS, so this starts a separate Ghostty that quits
+  when btop does.
+- **It replaces Hammerspoon's hammer icon** (`hs.menuIcon(false)`): Thaw
+  keeps an app's menu bar items together, so the monitor couldn't be Visible
+  with the hammer hidden. The hammer's one use, the Console, is at the bottom
+  of the monitor's menu.
+- Query it live: `hs -c 'print(hs.inspect(resourceMonitor.state()))'`.
+
 ## Menu bar icons (Thaw)
 
 [Thaw](https://github.com/thaw-app/Thaw) keeps the menu bar short: icons sit in

@@ -76,6 +76,7 @@ what to watch out for.
 |---|---|---|
 | System settings | Fast key repeat, Dock on the right with its apps in a set order, fixed Spaces, Touch ID for `sudo`, … | `install.sh`, `lib/links.sh` |
 | Focused window | [JankyBorders](https://github.com/FelixKratz/JankyBorders) — a Catppuccin blue border around the focused window; tiled windows keep a gap from the screen edges so all of it shows. Patched to stay out of Zoom's share picker and out of screenshots | `config/borders/bordersrc`, `Formula/borders.rb` |
+| Resource monitor | Hammerspoon menu bar item: CPU and memory as small meters styled like AlDente's battery, coloured only under load (memory by pressure, not "used"), graphs and top processes on click | `config/hammerspoon/init.lua` |
 | Dark menu bar | Hammerspoon draws a band into the wallpaper under macOS 26's transparent menu bar — black on the MacBook (hides the notch), Catppuccin Crust elsewhere | `config/hammerspoon/init.lua` |
 | Wallpaper | Generated low-poly Catppuccin Mocha wallpaper at each screen's exact size, Mac, iPhone and iPad — `wallpaper`; `install.sh` sets it, `drift.sh` checks it | `config/wallpaper/generate.swift` |
 | Default apps | Finder "open with" per file type — text/code → VS Code, media → IINA, archives → The Unarchiver | `config/finder/default-apps` |
@@ -208,7 +209,7 @@ scripts keep it in the repo (quit Chrysalis first — it holds the port):
   binary a config shells out to has a Brewfile entry. It also runs the
   Hammerspoon tests: the real config under a fake `hs`, window keys pressed
   against fake windows, audio devices plugged in and out, the Studio keys'
-  Shelly requests, Slack's parking, and the Hyper layer checked for collisions with
+  Shelly requests, Slack's parking, the resource monitor's load colours, and the Hyper layer checked for collisions with
   Karabiner and for a GUIDE row per key. A macOS job checks every
   Brewfile formula and cask still exists (and isn't disabled or deprecated),
   links everything into an empty `$HOME` (twice: the rerun must change

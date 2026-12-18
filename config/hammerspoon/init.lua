@@ -2157,4 +2157,366 @@ dockRestartWatcher = hs.application.watcher.new(function(_, event, app)
     end
 end):start()
 
+-- Resource monitor: CPU and memory in the menu bar, details on click.
+-- The bar shows each as a number in a small meter, styled like AlDente's
+-- battery beside it (monIcon) — a 16 pt sparkline can't be read at a
+-- glance; the graphs live in the menu. Fixed width (74 pt), laid out for
+-- "100", so it never jitters; a wide item is the first to vanish behind the
+-- MacBook's notch.
+--   * Calm is white; colour means load. CPU turns Peach at ≥70 % and Red
+--     at ≥90 %, held for 3 samples (6 s), and drops back only after 3 calmer
+--     samples, so a spike doesn't flicker it.
+--   * MEM shows % used as Activity Monitor counts it (app + wired +
+--     compressed; cached files don't count), but its colour comes from memory
+--     pressure, never from % used: with 64 GB, cache makes "used" look scary.
+--     The kernel's warn/critical level, or free ≤30 % / ≤15 %, whichever is worse.
+--   * A Peach dot on MEM's corner: swap grew by ≥1 GB in the last 5 minutes —
+--     the one "act now" signal, without an alert.
+--   * CPU and memory come from Hammerspoon's host API every 2 s, no process
+--     spawned; pressure and swap need sysctl, so one sysctl call every 10 s.
+--     The icon is redrawn only when something it shows changes. Top processes
+--     come from one `ps` when the menu opens.
+--   * No background of its own: the menu bar is black on the MacBook and
+--     Crust on the Dell (the band above).
+local MON = {
+    interval = 2, sysctlEvery = 5, history = 90,  -- 90 × 2 s = 3 min of graph
+    cpuWarn = 70, cpuCrit = 90, hold = 3,
+    freeWarn = 30, freeCrit = 15,
+    swapGrowth = 1024 ^ 3, swapWindow = 300,
+    colors = {
+        text = "#cdd6f4", subtext = "#a6adc8", label = "#7f849c",
+        calm = "#9399b2", track = "#45475a", [1] = "#fab387", [2] = "#f38ba8",
+    },
+}
+
+local function monNew()
+    return { cpu = {}, mem = {}, cpuLevels = {}, cpuLevel = 0, memLevel = 0,
+             swap = {}, swapUsed = 0, free = 100, pressure = 1, ticks = 0 }
+end
+local mon = monNew()
+
+local function pushHistory(list, value, max)
+    table.insert(list, value)
+    if #list > max then table.remove(list, 1) end
+end
+
+-- Hysteresis over the last `hold` samples: rise to a level only when every
+-- one of them reached it, fall only when none did
+local function holdLevel(level, recent)
+    if #recent < MON.hold then return level end
+    local lo, hi = math.huge, -math.huge
+    for _, l in ipairs(recent) do lo, hi = math.min(lo, l), math.max(hi, l) end
+    if lo > level then return lo end
+    if hi < level then return hi end
+    return level
+end
+
+-- CPU % since the previous call, from the host's cumulative ticks
+local function sampleCPU()
+    local t = hs.host.cpuUsageTicks().overall
+    local busy, total = t.user + t.system + t.nice, t.user + t.system + t.nice + t.idle
+    local prev = mon.lastTicks
+    mon.lastTicks = { busy = busy, total = total, user = t.user, system = t.system + t.nice }
+    if not prev or total <= prev.total then return nil end
+    local d = total - prev.total
+    mon.cpuUser = 100 * (t.user - prev.user) / d
+    mon.cpuSystem = 100 * (t.system + t.nice - prev.system) / d
+    return 100 * (busy - prev.busy) / d
+end
+
+-- Memory used as Activity Monitor counts it: app (anonymous minus
+-- purgeable) + wired + compressed
+local function sampleMemory()
+    local v = hs.host.vmStat()
+    local usedPages = v.anonymousPages - v.pagesPurgeable + v.pagesWiredDown + v.pagesUsedByVMCompressor
+    mon.memTotal = v.memSize
+    mon.memUsed = usedPages * v.pageSize
+    return math.max(0, math.min(100, 100 * mon.memUsed / v.memSize))
+end
+
+-- "total = 2048.00M  used = 1024.50M  free = …" → bytes used
+local function parseSwap(text)
+    local n, unit = (text or ""):match("used = ([%d.]+)([KMG])")
+    if not n then return 0 end
+    return tonumber(n) * ({ K = 1024, M = 1024 ^ 2, G = 1024 ^ 3 })[unit]
+end
+
+-- sysctl's reply: pressure level (1 normal, 2 warn, 4 critical), % free, swap
+local function applySysctl(out)
+    local lines = {}
+    for line in (out or ""):gmatch("[^\n]+") do table.insert(lines, line) end
+    if #lines < 3 then return end
+    mon.pressure = tonumber(lines[1]) or 1
+    mon.free = tonumber(lines[2]) or 100
+    mon.swapUsed = parseSwap(lines[3])
+    local now = hs.timer.secondsSinceEpoch()
+    table.insert(mon.swap, { t = now, used = mon.swapUsed })
+    while mon.swap[1] and now - mon.swap[1].t > MON.swapWindow do table.remove(mon.swap, 1) end
+    local kernel = mon.pressure >= 4 and 2 or mon.pressure >= 2 and 1 or 0
+    local byFree = mon.free <= MON.freeCrit and 2 or mon.free <= MON.freeWarn and 1 or 0
+    mon.memLevel = math.max(kernel, byFree)
+end
+
+local function swapGrowing()
+    local lowest = math.huge
+    for _, s in ipairs(mon.swap) do lowest = math.min(lowest, s.used) end
+    return mon.swapUsed - lowest >= MON.swapGrowth
+end
+
+local function readSysctl()
+    hs.task.new("/usr/sbin/sysctl", function(_, out)
+        applySysctl(out)
+        resourceMonitor.redraw()
+    end, { "-n", "kern.memorystatus_vm_pressure_level", "kern.memorystatus_level", "vm.swapusage" }):start()
+end
+
+local function levelColor(level) return MON.colors[level] or MON.colors.calm end
+
+-- The bar item, in AlDente's battery language so it sits beside it: per
+-- metric a glyph (chip, DIMM) and a 21 × 13 pt pill — 1 pt outline, a dim fill as
+-- wide as the load, the number solid white over it. Not knocked out of the
+-- fill as AlDente's is: a number straddling the fill's edge came out half
+-- solid, half hollow, unreadable at menu bar size. Under load the whole pill
+-- turns solid Peach or Red with the number in Crust, like the US pill:
+-- bright, not a dimmed tint (that came out tan and mauve), and whole, since
+-- dark digits past the fill's edge would vanish (memory can be Red at 40 %
+-- used). Avenir Next Condensed Demi Bold: tabular digits, and its "100"
+-- keeps 2 pt clear of the outline; the system font's doesn't fit. The swap
+-- dot is a badge on MEM's top-right corner, ringed with a transparent cut so
+-- it works on either menu bar colour.
+local MON_H, PILL_W, PILL_H, GLYPH_W, MON_GAP = 22, 21, 13, 11, 6
+local MON_BLOCK = GLYPH_W + 2 + PILL_W
+local MON_W = 2 * MON_BLOCK + MON_GAP
+local WHITE = { white = 1, alpha = 0.85 }
+local MON_FILL = { white = 1, alpha = 0.35 }
+
+-- The glyphs before the pills: a chip for CPU, a DIMM for memory (its notch
+-- off-centre, as on a real stick: that's what keeps it from reading as a
+-- battery). Hammerspoon can't load SF Symbols, so they're drawn here, on
+-- whole and half points to stay crisp at 2×. `x`, `y`: the box's top left.
+local function glyph(c, kind, x, y)
+    local function line(x1, y1, x2, y2, width)
+        c:appendElements({ type = "segments", action = "stroke", strokeWidth = width or 1,
+                           strokeColor = WHITE, strokeCapStyle = "butt",
+                           coordinates = { { x = x + x1, y = y + y1 }, { x = x + x2, y = y + y2 } } })
+    end
+    local function rect(rx, ry, w, h, r, fill)
+        c:appendElements({ type = "rectangle", action = fill and "fill" or "stroke", strokeWidth = 1,
+                           strokeColor = WHITE, fillColor = WHITE,
+                           roundedRectRadii = { xRadius = r, yRadius = r },
+                           frame = { x = x + rx, y = y + ry, w = w, h = h } })
+    end
+    if kind == "cpu" then  -- 10 × 10
+        rect(2.5, 2.5, 5, 5, 1)
+        rect(4, 4, 2, 2, 0.5, true)
+        for _, p in ipairs({ 4, 6 }) do
+            line(p, 0.5, p, 2); line(p, 8, p, 9.5)
+            line(0.5, p, 2, p); line(8, p, 9.5, p)
+        end
+    else  -- 11 × 10
+        rect(0.5, 1.5, 10, 6, 1)
+        rect(2, 3, 2.5, 3, 0.5, true)
+        rect(6.5, 3, 2.5, 3, 0.5, true)
+        for _, cx in ipairs({ 1.75, 3, 4.25, 7, 8.25, 9.5 }) do line(cx, 8, cx, 9.5, 0.75) end
+    end
+end
+local function monIcon(cpu, mem, cpuLevel, memLevel, dot)
+    local c = hs.canvas.new({ x = 0, y = 0, w = MON_W, h = MON_H })
+    local top = (MON_H - PILL_H) / 2
+    local function block(x, kind, value, level)
+        local px = x + GLYPH_W + 2
+        local inner = PILL_W - 3
+        glyph(c, kind, kind == "cpu" and x + 0.5 or x, (MON_H - 10) / 2)
+        c:appendElements({
+            type = "rectangle", action = "stroke", strokeWidth = 1, strokeColor = WHITE,
+            roundedRectRadii = { xRadius = 3.5, yRadius = 3.5 },
+            frame = { x = px + 0.5, y = top + 0.5, w = PILL_W - 1, h = PILL_H - 1 },
+        }, {
+            type = "rectangle", action = "fill", roundedRectRadii = { xRadius = 2, yRadius = 2 },
+            frame = { x = px + 1.5, y = top + 1.5, h = PILL_H - 3,
+                      w = level > 0 and inner or math.max(2, inner * math.min(value, 100) / 100) },
+            fillColor = level > 0 and { hex = MON.colors[level] } or MON_FILL,
+        }, {
+            type = "text", frame = { x = px, y = top, w = PILL_W, h = PILL_H },  -- digits centred on the pill (measured)
+            text = hs.styledtext.new(string.format("%d", math.floor(value + 0.5)), {
+                font = { name = "AvenirNextCondensed-DemiBold", size = 9.5 },
+                color = level > 0 and { hex = "#11111b" } or { white = 1 },
+                paragraphStyle = { alignment = "center" } }),
+        })
+        return px + PILL_W
+    end
+    block(0, "cpu", cpu, cpuLevel)
+    local right = block(MON_BLOCK + MON_GAP, "mem", mem, memLevel)
+    if dot then
+        c:appendElements({ type = "circle", action = "fill", compositeRule = "clear",
+                           center = { x = right - 1, y = top + 1 }, radius = 3, fillColor = { white = 0 } },
+                         { type = "circle", action = "fill", center = { x = right - 1, y = top + 1 },
+                           radius = 2, fillColor = { hex = MON.colors[1] } })
+    end
+    local img = c:imageFromCanvas()
+    c:delete()
+    return img
+end
+
+-- A 200 × 36 graph of `values` (0–100), drawn in the level's colour
+local function sparkline(values, level)
+    local w, h, n = 200, 36, MON.history
+    local c = hs.canvas.new({ x = 0, y = 0, w = w, h = h })
+    c:appendElements({ type = "rectangle", action = "fill", frame = { x = 0, y = h - 1, w = w, h = 1 },
+                       fillColor = { hex = MON.colors.track } })
+    if #values > 1 then
+        local pts, step = {}, w / (n - 1)
+        local x0 = w - (#values - 1) * step
+        for i, v in ipairs(values) do
+            table.insert(pts, { x = x0 + (i - 1) * step, y = h - 1 - (h - 3) * math.min(v, 100) / 100 })
+        end
+        local area = { { x = x0, y = h - 1 } }
+        for _, p in ipairs(pts) do table.insert(area, p) end
+        table.insert(area, { x = w, y = h - 1 })
+        local color = levelColor(level)
+        c:appendElements({ type = "segments", closed = true, action = "fill", coordinates = area,
+                           fillColor = { hex = color, alpha = 0.25 } },
+                         { type = "segments", action = "stroke", coordinates = pts,
+                           strokeColor = { hex = color }, strokeWidth = 1.25 })
+    end
+    local img = c:imageFromCanvas()
+    c:delete()
+    return img
+end
+
+-- `ps -Aceo pcpu=,rss=,comm=` → { name, cpu, mem (bytes) }, one per process
+local function parsePS(text)
+    local procs = {}
+    for line in (text or ""):gmatch("[^\n]+") do
+        local cpu, rss, name = line:match("^%s*([%d.]+)%s+(%d+)%s+(.-)%s*$")
+        if cpu and name ~= "" then
+            table.insert(procs, { name = name, cpu = tonumber(cpu), mem = tonumber(rss) * 1024 })
+        end
+    end
+    return procs
+end
+
+local function topBy(procs, field, n)
+    local sorted = {}
+    for _, p in ipairs(procs) do table.insert(sorted, p) end
+    table.sort(sorted, function(a, b) return a[field] > b[field] end)
+    local out = {}
+    for i = 1, math.min(n, #sorted) do out[i] = sorted[i] end
+    return out
+end
+
+local function openActivityMonitor() hs.application.launchOrFocusByBundleID("com.apple.ActivityMonitor") end
+
+-- btop in a Ghostty window of its own: Ghostty has no "new window" command on
+-- macOS (`+new-window` is Linux-only, no AppleScript), so a separate instance
+-- that quits when btop does. btop by full path: Ghostty runs -e through
+-- login(1), whose PATH has no Homebrew
+local function openBtop()
+    hs.task.new("/usr/bin/open", nil, { "-na", "Ghostty.app", "--args",
+        "--quit-after-last-window-closed=true", "-e", "/opt/homebrew/bin/btop" }):start()
+end
+
+local function gb(bytes) return string.format("%.1f", bytes / 1024 ^ 3) end
+
+local function menuText(parts)
+    local out = hs.styledtext.new("")
+    for _, p in ipairs(parts) do
+        out = out .. hs.styledtext.new(p[1], {
+            font = { name = ".AppleSystemUIFont", size = 13 },
+            color = { hex = p[2] or MON.colors.text },
+            paragraphStyle = { tabStops = { { location = 240, tabStopType = "right" } } },
+        })
+    end
+    return out
+end
+
+local PRESSURE_NAMES = { [0] = "Normal", "Warn", "Critical" }
+
+local function monMenu()
+    local C = MON.colors
+    local cpuNow, memNow = mon.cpu[#mon.cpu] or 0, mon.mem[#mon.mem] or 0
+    local items = {
+        { title = menuText({
+            { string.format("CPU %d%%", math.floor(cpuNow + 0.5)), mon.cpuLevel > 0 and levelColor(mon.cpuLevel) or C.text },
+            { string.format("   user %d · sys %d", math.floor((mon.cpuUser or 0) + 0.5),
+                math.floor((mon.cpuSystem or 0) + 0.5)), C.subtext } }),
+          image = sparkline(mon.cpu, mon.cpuLevel), fn = openActivityMonitor },
+        { title = menuText({
+            { string.format("Memory %s of %s GB", gb(mon.memUsed or 0), gb(mon.memTotal or 0)), C.text },
+            { "   " .. PRESSURE_NAMES[mon.memLevel], mon.memLevel > 0 and levelColor(mon.memLevel) or C.subtext } }),
+          image = sparkline(mon.mem, mon.memLevel), fn = openActivityMonitor },
+    }
+    if mon.swapUsed > 0 then
+        table.insert(items, { title = menuText({ { "Swap " .. gb(mon.swapUsed) .. " GB",
+            swapGrowing() and C[1] or C.subtext } }), fn = openActivityMonitor })
+    end
+    local procs = parsePS(hs.execute("/bin/ps -Aceo pcpu=,rss=,comm="))
+    local function section(title, field, fmt)
+        table.insert(items, { title = "-" })
+        table.insert(items, { title = menuText({ { title, C.label } }), disabled = true })
+        for _, p in ipairs(topBy(procs, field, 5)) do
+            table.insert(items, { title = menuText({ { p.name, C.text }, { "\t" .. fmt(p[field]), C.subtext } }),
+                                  fn = openActivityMonitor })
+        end
+    end
+    section("Top CPU", "cpu", function(v) return string.format("%.0f %%", v) end)
+    section("Top memory", "mem", function(v) return gb(v) .. " GB" end)
+    table.insert(items, { title = "-" })
+    table.insert(items, { title = "Open Activity Monitor", shortcut = "a", fn = openActivityMonitor })
+    table.insert(items, { title = "Open btop", shortcut = "b", fn = openBtop })
+    table.insert(items, { title = "-" })
+    table.insert(items, { title = "Hammerspoon Console", fn = function() hs.openConsole() end })
+    return items
+end
+
+-- Global, so the menu bar item and the timer aren't garbage-collected and
+-- tests (and `hs -c`) can drive a sample and read the state
+resourceMonitor = {}
+
+function resourceMonitor.redraw()
+    local cpu, mem = mon.cpu[#mon.cpu], mon.mem[#mon.mem]
+    if not cpu or not mem or not resourceMonitor.item then return end
+    local dot = swapGrowing()
+    local key = table.concat({ math.floor(cpu + 0.5), math.floor(mem + 0.5), mon.cpuLevel, mon.memLevel,
+                               tostring(dot) }, " ")
+    if key == mon.drawn then return end
+    mon.drawn = key
+    resourceMonitor.item:setIcon(monIcon(cpu, mem, mon.cpuLevel, mon.memLevel, dot), false)
+end
+
+function resourceMonitor.tick()
+    local cpu = sampleCPU()
+    if cpu then
+        pushHistory(mon.cpu, cpu, MON.history)
+        pushHistory(mon.cpuLevels, cpu >= MON.cpuCrit and 2 or cpu >= MON.cpuWarn and 1 or 0, MON.hold)
+        mon.cpuLevel = holdLevel(mon.cpuLevel, mon.cpuLevels)
+    end
+    pushHistory(mon.mem, sampleMemory(), MON.history)
+    if mon.ticks % MON.sysctlEvery == 0 then readSysctl() end
+    mon.ticks = mon.ticks + 1
+    resourceMonitor.redraw()
+end
+
+function resourceMonitor.state()
+    return { cpu = mon.cpu[#mon.cpu], mem = mon.mem[#mon.mem], cpuLevel = mon.cpuLevel,
+             memLevel = mon.memLevel, swapDot = swapGrowing() }
+end
+
+resourceMonitor.applySysctl = applySysctl
+resourceMonitor.parsePS = parsePS
+resourceMonitor.topBy = topBy
+resourceMonitor.menu = monMenu
+resourceMonitor.icon = monIcon  -- for rendering a state by hand: hs -c
+function resourceMonitor.reset() mon = monNew() end
+
+-- The autosave name gives the item a stable ID for Thaw's layout.
+-- Hammerspoon's own hammer icon goes: Thaw keeps an app's items together, so
+-- the monitor couldn't be Visible with the hammer hidden. Its one use, the
+-- Console, is at the bottom of this menu.
+hs.menuIcon(false)
+resourceMonitor.item = hs.menubar.new(true, "resource-monitor")
+resourceMonitor.item:setMenu(monMenu)
+resourceMonitor.tick()
+resourceMonitor.timer = hs.timer.doEvery(MON.interval, resourceMonitor.tick)
+
 hs.alert.show("\u{1F528} Hammerspoon loaded")
