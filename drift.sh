@@ -182,7 +182,10 @@ check_packages() {
         error "couldn't list Homebrew packages ('brew list' failed)"
         return 0
     fi
-    OUTDATED_ALL="$(brew outdated --quiet 2>/dev/null)" || OUTDATED_ALL=""
+    if ! OUTDATED_ALL="$(brew outdated --quiet 2>/dev/null)"; then
+        error "couldn't list outdated Homebrew packages ('brew outdated' failed)"
+        OUTDATED_ALL=""
+    fi
 
     MISSING_PKGS=()
     OUTDATED_PKGS=()
