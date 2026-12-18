@@ -830,16 +830,20 @@ local function toggleZoomMute()
 end
 bindHyper("m", "Zoom", "zoom-mute", "Mute / unmute (from any app)", toggleZoomMute)
 
--- Start / stop Zoom's video from any app, as the menu bar monitor's camera
--- pill does: the Meeting menu, like mute. No alert on success: the camera
--- pill (macOS's own indicator too) shows the result.
-local ZOOM_VIDEO_ITEMS = { "Stop video", "Start video" }  -- the menu titles in Zoom's en.lproj, like "Mute audio"
-local function toggleZoomVideo()
+-- Stop (`stop` true) or start Zoom's video, as the menu bar monitor's
+-- camera pill does: the Meeting menu, like mute (its titles in Zoom's
+-- en.lproj: "Stop video" / "Start video"). One direction only, never a blind
+-- toggle: the pill is red when *any* app has a camera on, and a click meant
+-- to stop the camera must never start Zoom's. No alert on success: the pill
+-- and macOS's own indicator show the result.
+local function setZoomVideo(stop)
     local zoom = getApp("zoom.us")
-    for _, item in ipairs(ZOOM_VIDEO_ITEMS) do
-        if zoom and zoom:selectMenuItem({ "Meeting", item }) then return true end
+    if zoom and zoom:selectMenuItem({ "Meeting", stop and "Stop video" or "Start video" }) then return true end
+    if zoom and stop and zoom:findMenuItem({ "Meeting", "Start video" }) then
+        hs.alert.show("\u{26A0}\u{FE0F} Zoom's video is off: another app has the camera")
+    else
+        hs.alert.show("\u{26A0}\u{FE0F} Not in a meeting")
     end
-    hs.alert.show("\u{26A0}\u{FE0F} Not in a meeting")
     return false
 end
 bindPlain("f18", "Any", "Zoom", "zoom-mute-any", "Mute / unmute (Model 100 Any key → F18)", toggleZoomMute)
@@ -2592,7 +2596,8 @@ local function monMenu()
             mon.mic and { "muted", C.subtext } or { "mic on", C[2] } }),
             fn = toggleZoomMute })
         table.insert(items, { title = mon.mic and "Unmute" or "Mute", shortcut = "m", fn = toggleZoomMute })
-        table.insert(items, { title = mon.cam and "Stop video" or "Start video", shortcut = "v", fn = toggleZoomVideo })
+        table.insert(items, { title = mon.cam and "Stop video" or "Start video", shortcut = "v",
+                              fn = function() setZoomVideo(mon.cam == true) end })
     end
     local procs = parsePS(hs.execute("/bin/ps -Aceo pid=,ppid=,pcpu=,rss=,comm="))
     local function section(title, field, fmt)
@@ -2687,7 +2692,7 @@ function resourceMonitor.clickAt(x)
         return
     end
     if mon.mic ~= nil and x < 2 * SEG_W + SEG_GAP + MON_GAP / 2 then
-        toggleZoomVideo()
+        setZoomVideo(mon.cam == true)  -- red pill: stop; dim pill: start
         return
     end
     local f = resourceMonitor.item:frame()

@@ -229,14 +229,35 @@ test("Resource monitor: in a meeting the camera shows even when off, beside the 
     assert(width == 113, "call layout should be 113 pt, got " .. width)
 end)
 
-test("Resource monitor: a click on the camera pill in a meeting toggles Zoom's video", function()
-    setup()
+test("Resource monitor: a click on the camera pill in a meeting starts or stops Zoom's video", function()
+    hs.reset()
+    hs.screen("Built-in Retina Display", 1512, 982)
+    local cam = hs.camera("Insta360 Link 2C")
+    hs.load(CONFIG)
+    resourceMonitor.reset()
     local zoom = zoomMeeting(true)
     resourceMonitor.tick()
-    resourceMonitor.clickAt(25)  -- the camera pill (mic 0–15, camera 18–33)
-    assert(zoom.video == true, "the camera pill didn't start the video")
+    resourceMonitor.clickAt(25)  -- the camera pill (mic 0–15, camera 18–33), dim: start
+    assert(zoom.video == true, "the dim camera pill didn't start the video")
     assert(zoom.muted == true, "the camera pill toggled mute")
     assert(#hs.popups == 0, "the camera pill opened the menu")
+    cam.inUse = true
+    hs.cameraChanged(cam)
+    resourceMonitor.clickAt(25)  -- red: stop
+    assert(zoom.video == false, "the red camera pill didn't stop the video")
+end)
+
+test("Resource monitor: a red camera pill never starts Zoom's video", function()
+    -- Another app has the camera; Zoom's own video is off
+    hs.reset()
+    hs.screen("Built-in Retina Display", 1512, 982)
+    local cam = hs.camera("MacBook Pro Camera")
+    hs.load(CONFIG)
+    resourceMonitor.reset()
+    local zoom = zoomMeeting(true)
+    cam.inUse = true
+    resourceMonitor.tick()
+    assert(resourceMonitor.state().cam, "camera pill not red with a camera in use")
     resourceMonitor.clickAt(25)
-    assert(zoom.video == false, "the camera pill didn't stop the video")
+    assert(not zoom.video, "a click on the red pill started Zoom's video")
 end)

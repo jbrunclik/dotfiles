@@ -733,7 +733,10 @@ it's a block of `init.lua`.
   calls was tried; the usage was missed).
 - **Click a pill to act on it**: the mic pill toggles mute, like Hyper+M;
   in a meeting the camera pill starts or stops Zoom's video (through its
-  Meeting menu, like mute). A click anywhere else opens the menu, which
+  Meeting menu, like mute). A red pill only ever stops and a dim one only
+  starts: red means *any* app has a camera on, so a red pill while Zoom's
+  own video is off says so rather than starting Zoom's camera. A click
+  anywhere else opens the menu, which
   then also has a Zoom line, a Camera line, Mute/Unmute (M) and Start/Stop
   video (V).
 - **macOS's own indicator stays.** The orange/green mic and camera pill at
