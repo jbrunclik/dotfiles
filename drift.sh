@@ -350,6 +350,22 @@ else
     DRIFTED=1
 fi
 
+# The generated wallpaper on the main display: the file wallpaper sets, or
+# Hammerspoon's menu bar band drawn from it (both named <variant>-<size>…)
+echo ""
+header "Wallpaper:"
+variant="$(sed -n 's/^VARIANT_DEFAULT="\(.*\)"/\1/p' "$DOTFILES/wallpaper")"
+current="$(perl -e 'alarm 10; exec @ARGV' hs -c 'return hs.screen.mainScreen():desktopImageURL()' \
+    </dev/null 2>/dev/null | sed 's#.*/##')"
+if [ -z "$current" ]; then
+    echo -e "  ${YELLOW}SKIP${RESET}     Hammerspoon not running"
+elif [[ "$current" == "$variant"-* ]]; then
+    echo -e "  ${GREEN}OK${RESET}       $variant"
+else
+    echo -e "  ${YELLOW}CHANGED${RESET}  $current (expected $variant; run wallpaper)"
+    DRIFTED=1
+fi
+
 # Updates: the weekly Homebrew agent must be loaded and have succeeded within
 # ~10 days (a missed Monday runs at the next wake); dotfiles-update (Neovim
 # plugins, casks, mise, App Store) is only a reminder after 14 days

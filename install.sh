@@ -192,6 +192,31 @@ else
     warn "couldn't start borders — is it installed? (brew bundle above)"
 fi
 
+# The generated wallpaper: rendered and set by `wallpaper`, through Hammerspoon
+# (macOS keeps it per display and per Space, so no defaults key carries it).
+# Skipped when it's already set; drift.sh checks it the same way.
+header "Setting the wallpaper"
+variant="$(sed -n 's/^VARIANT_DEFAULT="\(.*\)"/\1/p' "$DOTFILES/wallpaper")"
+current_wallpaper() {
+    perl -e 'alarm 10; exec @ARGV' hs -c 'return hs.screen.mainScreen():desktopImageURL()' \
+        </dev/null 2>/dev/null | sed 's#.*/##'
+}
+if [[ "$(current_wallpaper)" == "$variant"-* ]]; then
+    echo -e "  ${GREEN}✓${RESET} $variant already set"
+else
+    "$DOTFILES/wallpaper" > /dev/null 2>&1 || true
+    # The desktop takes a moment to report the new picture
+    for _ in 1 2 3 4 5; do
+        [[ "$(current_wallpaper)" == "$variant"-* ]] && break
+        sleep 1
+    done
+    if [[ "$(current_wallpaper)" == "$variant"-* ]]; then
+        echo -e "  ${GREEN}✓${RESET} $variant (~/Pictures/Wallpapers)"
+    else
+        warn "wallpaper not set — it goes through Hammerspoon: once that runs, run wallpaper"
+    fi
+fi
+
 header "Checking required binaries"
 for entry in "${REQUIRED_BINS[@]}"; do
     bin="${entry%%|*}"

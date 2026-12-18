@@ -630,6 +630,10 @@ turn Perspective Zoom off: the files are the screen's exact size. The phone vers
 for the clock), not cropped from the desktop one. Fine grain keeps the dark
 gradients from banding, which is also why the files are large.
 
+- `install.sh` runs `wallpaper` when the main display shows anything else, and
+  `drift.sh` flags it. Both go through Hammerspoon (macOS keeps the wallpaper
+  per display and per Space, with no defaults key), so on a fresh Mac, before
+  Hammerspoon runs, install.sh says so: run `wallpaper` afterwards.
 - `wallpaper --preview [variant…]` — a comparison sheet on the Desktop.
   Variants: `lowpoly` (default), `crystal`, `lattice`, `blocks`, `peaks`,
   `tide`, `contours`, `ripples`, `ridges`, `bokeh`, `hex`, `shards`,
