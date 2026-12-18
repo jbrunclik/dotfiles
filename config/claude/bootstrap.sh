@@ -38,12 +38,8 @@ fi
 mv "$tmp" "$SETTINGS"
 echo "  ✓ merged generic prefs into $SETTINGS"
 
-# 2. Register generic marketplaces (idempotent).
-claude plugin marketplace add anthropics/claude-plugins-community >/dev/null 2>&1 \
-    && echo "  ✓ marketplace: claude-community" \
-    || echo "  … marketplace claude-community (already added)"
-
-# 3. Install the GENERIC personal plugin set (no work plugins).
+# 2. Install the GENERIC personal plugin set (no work plugins), all from
+# claude-plugins-official, the marketplace Claude Code ships with.
 # Lean on purpose: every model-invocable skill costs context each turn, and
 # overlapping ones make Claude pick the wrong one. superpowers carries the
 # workflow (brainstorm, plan, TDD, debugging, review), so feature-dev and
