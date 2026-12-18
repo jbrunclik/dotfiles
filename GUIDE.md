@@ -1431,8 +1431,11 @@ gaps between the slats open: `STUDIO_PRESET` in `init.lua`, a position from
 0 (closed) to 100 (open).
 
 It's locked rather than held so several keys can go in a row (a cover, then
-a light). While it's on, every other key does nothing, so typing with the
-layer left on can't move a cover. The unlit keyboard says so.
+a light). While it's on, every other key does nothing, but its own eight keys
+still fire, so typing with the layer left on can toggle a light or move a
+cover: turn it off when done. The unlit keyboard says it's on. A cover moves
+only on a reply naming its state (open, closed, opening, closing, stopped);
+anything else alerts and moves nothing.
 
 The devices are Shelly Gen4 relays (1PM for the lights, 2PM in cover mode
 for the covers), driven over their local HTTP API, which needs no

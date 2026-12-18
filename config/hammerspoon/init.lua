@@ -1155,7 +1155,9 @@ local function shelly(role, method, params, done)
         if status ~= 200 then
             hs.alert.show("\u{26A0}\u{FE0F} Studio: " .. role .. " didn't answer")
         elseif done then
-            done(hs.json.decode(body) or {})
+            -- hs.json.decode raises on a body that isn't JSON
+            local ok, reply = pcall(hs.json.decode, body or "")
+            done(ok and type(reply) == "table" and reply or {})
         end
     end)
 end
@@ -1163,10 +1165,16 @@ end
 -- Up / down: the cover heads that way, or stops if it's already moving
 -- that way, so a second press stops it where it is. The preset stops a
 -- cover moving either way (it can be heading for the preset from above or
--- below). Read live per press.
+-- below). Read live per press. A reply without one of the states below (an
+-- empty body, a half-written reply, "calibrating") moves nothing: a cover
+-- is physical, and not knowing which way it's going is no time to send it.
+local COVER_STATES = { open = true, closed = true, opening = true, closing = true, stopped = true }
 local function studioCover(role, method, params, stopWhen)
     shelly(role, "Cover.GetStatus", { id = 0 }, function(status)
-        if stopWhen[status.state] then
+        if not COVER_STATES[status.state] then
+            hs.alert.show("\u{26A0}\u{FE0F} Studio: " .. role .. " gave no usable state ("
+                .. tostring(status.state) .. "); nothing moved")
+        elseif stopWhen[status.state] then
             shelly(role, "Cover.Stop", { id = 0 })
         else
             shelly(role, method, params)

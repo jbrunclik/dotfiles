@@ -92,3 +92,16 @@ test("Studio: a device that doesn't answer alerts, and a cover isn't moved blind
     assert(#hs.requests == 1, "went on after a failed status read: " .. tostring(hs.requests[2]))
     assert(hs.alerts[#hs.alerts]:find("living%-cover didn't answer"), "alert: " .. tostring(hs.alerts[#hs.alerts]))
 end)
+
+test("Studio: a reply without a known cover state moves nothing", function()
+    for _, body in ipairs({ "{}", "not json", '{"state":"calibrating"}', '{"state":null}' }) do
+        setup()
+        hs.httpReply(function(url)
+            if url:find("Cover.GetStatus", 1, true) then return 200, body end
+            return 200, "{}"
+        end)
+        press("f14")
+        assert(#hs.requests == 1, body .. ": went on to " .. tostring(hs.requests[2]))
+        assert(hs.alerts[#hs.alerts]:find("no usable state"), body .. ": alert " .. tostring(hs.alerts[#hs.alerts]))
+    end
+end)
