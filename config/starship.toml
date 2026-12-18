@@ -1,6 +1,7 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
-# Gradient: mauve → blue → sapphire → surface2
+# Gradient: mauve → blue → sapphire → surface0 (not surface2: red, blue and
+# sapphire text on it were under 3.5:1; on surface0 every accent is above 5:1)
 # Bright accents for identity/navigation, muted tones for context
 format = """
 [](mauve)\
@@ -13,7 +14,7 @@ $directory\
 $git_branch\
 $git_status\
 $git_state\
-[](fg:sapphire bg:surface2)\
+[](fg:sapphire bg:surface0)\
 $rust\
 $golang\
 $nodejs\
@@ -21,7 +22,7 @@ $python\
 $docker_context\
 $kubernetes\
 $battery\
-[](fg:surface2)\
+[](fg:surface0)\
 $cmd_duration\
 $jobs\
 $line_break\
@@ -72,28 +73,28 @@ format = '[[ $state( $progress_current/$progress_total) ](bold fg:crust bg:sapph
 
 [nodejs]
 symbol = ""
-style = "bg:surface2"
-format = '[[ $symbol( $version) ](fg:green bg:surface2)]($style)'
+style = "bg:surface0"
+format = '[[ $symbol( $version) ](fg:green bg:surface0)]($style)'
 
 [rust]
 symbol = ""
-style = "bg:surface2"
-format = '[[ $symbol( $version) ](fg:peach bg:surface2)]($style)'
+style = "bg:surface0"
+format = '[[ $symbol( $version) ](fg:peach bg:surface0)]($style)'
 
 [golang]
 symbol = ""
-style = "bg:surface2"
-format = '[[ $symbol( $version) ](fg:sapphire bg:surface2)]($style)'
+style = "bg:surface0"
+format = '[[ $symbol( $version) ](fg:sapphire bg:surface0)]($style)'
 
 [python]
 symbol = ""
-style = "bg:surface2"
-format = '[[ $symbol( $version)(\(#$virtualenv\)) ](fg:yellow bg:surface2)]($style)'
+style = "bg:surface0"
+format = '[[ $symbol( $version)(\(#$virtualenv\)) ](fg:yellow bg:surface0)]($style)'
 
 [docker_context]
 symbol = ""
-style = "bg:surface2"
-format = '[[ $symbol( $context) ](fg:sky bg:surface2)]($style)'
+style = "bg:surface0"
+format = '[[ $symbol( $context) ](fg:sky bg:surface0)]($style)'
 
 # Only in a directory with Kubernetes files (charts, kustomize, k8s/), where
 # the current context is what the next command hits. Not on every prompt: a
@@ -103,8 +104,8 @@ format = '[[ $symbol( $context) ](fg:sky bg:surface2)]($style)'
 [kubernetes]
 disabled = false
 symbol = "󱃾"
-style = "bg:surface2"
-format = '[[ $symbol $context( \($namespace\)) ](fg:blue bg:surface2)]($style)'
+style = "bg:surface0"
+format = '[[ $symbol $context( \($namespace\)) ](fg:blue bg:surface0)]($style)'
 detect_files = ["kustomization.yaml", "Chart.yaml", "helmfile.yaml", "skaffold.yaml", "Tiltfile"]
 detect_folders = ["k8s", "kubernetes", "charts", "helm"]
 
@@ -118,10 +119,10 @@ format = "[$symbol$number ]($style)"
 style = "bold fg:blue"
 
 [battery]
-# Shares the surface2 segment with the language modules (usually empty here),
+# Shares the surface0 segment with the language modules (usually empty here),
 # so the segment always has content and never renders as an empty nub. Always
 # visible as a glanceable charge indicator (thresholds up to 100 match any
-# level). Foreground grades red → yellow → green over the surface2 background;
+# level). Foreground grades red → yellow → green over the surface0 background;
 # nerd-font glyphs from Maple Mono NF.
 format = '[ $symbol $percentage ]($style)'
 full_symbol = '󰁹'
@@ -132,15 +133,15 @@ empty_symbol = '󰂎'
 
 [[battery.display]]
 threshold = 20
-style = 'bold fg:red bg:surface2'
+style = 'bold fg:red bg:surface0'
 
 [[battery.display]]
 threshold = 50
-style = 'fg:yellow bg:surface2'
+style = 'fg:yellow bg:surface0'
 
 [[battery.display]]
 threshold = 100
-style = 'fg:green bg:surface2'
+style = 'fg:green bg:surface0'
 
 [character]
 success_symbol = '[❯](bold fg:green)'

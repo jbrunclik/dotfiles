@@ -196,7 +196,7 @@ func pageHTML(title: String, subtitle: String, body: String, source: String, key
       td { padding: .22rem .6rem .22rem 0; vertical-align: top; overflow-wrap: anywhere }
       td.k { width: \(keyWidth)%; font-weight: bold; color: #8839ef }
       code { font-family: inherit }
-      footer { margin-top: .5rem; font-size: .72rem; color: #9ca0b0 }
+      footer { margin-top: .5rem; font-size: .72rem; color: #6c6f85 }
     </style>
     <h1>\(esc(title))</h1>
     <div class=sub>\(subtitle)</div>

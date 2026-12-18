@@ -1509,7 +1509,7 @@ local function overlayText(sections, footer)
     local font = { name = "Maple Mono NF", size = 15 }
     local mocha = {
         text = { hex = "#cdd6f4" }, key = { hex = "#cba6f7" },
-        section = { hex = "#89b4fa" }, dim = { hex = "#7f849c" },
+        section = { hex = "#89b4fa" }, dim = { hex = "#9399b2" },  -- Overlay2: Overlay1 was 4.4:1 on Base
     }
     local out = hs.styledtext.new("")
     local function add(str, color)

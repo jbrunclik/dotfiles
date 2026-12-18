@@ -63,13 +63,13 @@
         "id": "12",
         "type": "fable-weekly-usage",
         "color": "hex:94e2d5",
-        "backgroundColor": "hex:585b70"
+        "backgroundColor": "hex:45475a"
       },
       {
         "id": "13",
         "type": "extra-usage-used",
-        "color": "hex:fab387",
-        "backgroundColor": "hex:6c7086"
+        "color": "hex:11111b",
+        "backgroundColor": "hex:fab387"
       }
     ],
     []
