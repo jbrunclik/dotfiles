@@ -160,7 +160,7 @@ DEFAULTS=(
     # Percentage in the menu bar icon: menuBarIconStyle 2 since AlDente 1.40,
     # which ignores the old showPercentage key
     "com.apphousekitchen.aldente-pro|menuBarIconStyle|int|2"
-    # Scroll Reverser: reverse the mouse (KensingtonWorks), not the trackpad
+    # Scroll Reverser: reverse the mouse (Kensington trackball), not the trackpad
     "com.pilotmoon.scroll-reverser|InvertScrollingOn|bool|true"
     "com.pilotmoon.scroll-reverser|ReverseTrackpad|bool|false"
     # AltTab takes over macOS's switchers: hold ⌘ + Tab for every window
