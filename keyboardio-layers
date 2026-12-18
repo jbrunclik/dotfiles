@@ -373,7 +373,7 @@ def restore(written, why):
             keyboard.request(command, before[command])
         keyboard.request("led.mode", before["led_mode.default"])
         failed = [c for c in written if read_for_write(c).split() != before[c].split()]
-    except SystemExit as e:  # the keyboard stopped answering
+    except (SystemExit, OSError) as e:  # the keyboard stopped answering, or USB went away
         failed = [f"all ({e})"]
     if failed:
         sys.exit(f"restore failed ({', '.join(failed)}): run keyboardio-backup --restore"
@@ -384,23 +384,29 @@ def restore(written, why):
 # Snapshot first, so a timeout halfway through can't leave a half-written keyboard
 before = {command: read_for_write(command) for command in plan}
 written = []
+# Writing and reading back are one step: a timeout (SystemExit from
+# Keyboard.request) or a USB error (OSError) in either restores. Reading back
+# used to be outside, so a read that timed out left the new values in place.
+failure, step = None, "writing"
 try:
     for command, value in plan.items():
         written.append(command)  # before the request: a timeout may have written part of it
         keyboard.request(command, value)
     keyboard.request("led.mode", plan["led_mode.default"])  # switch now, not just after replug
-except SystemExit as e:
-    restore(written, f"writing {written[-1]} failed ({e})")
 
-# Verify by reading back
-problems = []
-for command in ("palette", "colormap.map", "keymap.custom", "led.brightness", "led_mode.default"):
-    if keyboard.request(command).split() != plan[command].split():
-        problems.append(command)
-read_names = [line.split(" ", 1)[1] for line in keyboard.request("keymap.layerNames").split("\n")[:-1]]
-if read_names != names:
-    problems.append(f"keymap.layerNames ({read_names})")
-if problems:
-    restore(written, "these didn't read back as sent: " + ", ".join(problems))
+    step = "reading back"
+    problems = []
+    for command in ("palette", "colormap.map", "keymap.custom", "led.brightness", "led_mode.default"):
+        if keyboard.request(command).split() != plan[command].split():
+            problems.append(command)
+    read_names = [line.split(" ", 1)[1] for line in keyboard.request("keymap.layerNames").split("\n")[:-1]]
+    if read_names != names:
+        problems.append(f"keymap.layerNames ({read_names})")
+    if problems:
+        failure = "these didn't read back as sent: " + ", ".join(problems)
+except (SystemExit, OSError) as e:
+    failure = f"{step} failed at {written[-1] if step == 'writing' else 'verification'} ({e})"
+if failure:
+    restore(written, failure)
 keyboard.close()
 print("Applied and verified. Now: keyboardio-backup, then commit config/keyboardio/model100.json")

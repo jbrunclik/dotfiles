@@ -1367,8 +1367,8 @@ adding or moving a Hyper binding, run `keyboardio-layers --apply`, then
 `keyboardio-backup`** and commit. Without `--apply` it only prints what would
 change. It writes over the same protocol Chrysalis uses and reads every value
 back. Before writing it snapshots everything it is about to change, so a
-timeout halfway through or a value that doesn't read back puts the keyboard
-back as it was rather than half-written. Only if that restore fails too does
+timeout or USB error while writing or reading back, or a value that doesn't
+read back, puts the keyboard back as it was rather than half-written. Only if that restore fails too does
 it fall back to the committed backup: `keyboardio-backup --restore`. A write cut
 short is worse than it looks: the firmware keeps parsing numbers across the
 newline, zero-filling each missing one after a second, and reads the next
