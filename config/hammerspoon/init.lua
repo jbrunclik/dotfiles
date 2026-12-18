@@ -2404,10 +2404,10 @@ local function camSegment(c, ox, on)
 end
 
 -- `mic`: nil outside a Zoom meeting, else whether it's muted; `cam`: a
--- camera is in use. In a meeting the meters show only when coloured: the
--- call group plus two calm meters came to 113 pt, more than fits beside the
--- MacBook's notch, and during a call CPU matters only if it's choking it.
-local function monLayout(cpuLevel, memLevel, dot, mic, cam)
+-- camera is in use. The meters always show, in a meeting too (113 pt with
+-- both pills): hiding calm ones to save room beside the notch was tried,
+-- and the usage was missed.
+local function monLayout(mic, cam)
     local meeting = mic ~= nil
     local parts, x = {}, 0
     local function add(kind, w, gap)
@@ -2417,13 +2417,13 @@ local function monLayout(cpuLevel, memLevel, dot, mic, cam)
     end
     if meeting then add("mic", SEG_W, SEG_GAP) end
     if cam or meeting then add("cam", SEG_W, SEG_GAP) end
-    if not meeting or cpuLevel > 0 then add("cpu", MON_BLOCK, MON_GAP) end
-    if not meeting or memLevel > 0 or dot then add("mem", MON_BLOCK, MON_GAP) end
+    add("cpu", MON_BLOCK, MON_GAP)
+    add("mem", MON_BLOCK, MON_GAP)
     return parts, x
 end
 
 local function monIcon(cpu, mem, cpuLevel, memLevel, dot, mic, cam)
-    local parts, width = monLayout(cpuLevel, memLevel, dot, mic, cam)
+    local parts, width = monLayout(mic, cam)
     local c = hs.canvas.new({ x = 0, y = 0, w = width, h = MON_H })
     local top = (MON_H - PILL_H) / 2
     local function block(x, kind, value, level)

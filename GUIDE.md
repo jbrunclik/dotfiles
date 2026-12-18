@@ -728,10 +728,9 @@ it's a block of `init.lua`.
   one. Outside a meeting, with the camera off, neither shows. The camera
   pill appears the moment a camera turns on and goes 2 s after the last
   one stops, so an app checking a camera for a moment doesn't flash it.
-- **In a meeting, calm meters step aside.** CPU and MEM show only when
-  coloured, so the item is just the two pills (33 pt) on a normal call. Mic,
-  camera and two meters together were 113 pt, too wide beside the MacBook's
-  notch, and during a call CPU matters only if it's choking it.
+  The meters stay beside them, so in a call the item is 113 pt: on the
+  MacBook, check it isn't pushed behind the notch (hiding calm meters during
+  calls was tried; the usage was missed).
 - **Click a pill to act on it**: the mic pill toggles mute, like Hyper+M;
   in a meeting the camera pill starts or stops Zoom's video (through its
   Meeting menu, like mute). A click anywhere else opens the menu, which

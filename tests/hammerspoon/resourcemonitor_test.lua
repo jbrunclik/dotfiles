@@ -213,7 +213,7 @@ test("Resource monitor: the camera pill shows at once and hides 2 s after the ca
     assert(not resourceMonitor.state().cam, "still shown 2 s after the last camera stopped")
 end)
 
-test("Resource monitor: in a meeting the camera shows even when off, and calm meters step aside", function()
+test("Resource monitor: in a meeting the camera shows even when off, beside the meters", function()
     local layout = resourceMonitor.layout
     local function kinds(parts)
         local out = {}
@@ -221,13 +221,12 @@ test("Resource monitor: in a meeting the camera shows even when off, and calm me
         return table.concat(out, ",")
     end
     setup()
-    assert(kinds(layout(0, 0, false, nil, false)) == "cpu,mem", "outside a call: just the meters")
-    assert(kinds(layout(0, 0, false, nil, true)) == "cam,cpu,mem", "camera on outside a call")
-    assert(kinds(layout(0, 0, false, true, false)) == "mic,cam", "in a call: the call group, calm meters hidden")
-    assert(kinds(layout(2, 0, false, false, true)) == "mic,cam,cpu", "a loaded meter shows in a call")
-    assert(kinds(layout(0, 0, true, false, false)) == "mic,cam,mem", "the swap badge keeps MEM in a call")
-    local _, width = layout(0, 0, false, true, false)
-    assert(width == 33, "call group should be 33 pt, got " .. width)
+    assert(kinds(layout(nil, false)) == "cpu,mem", "outside a call: just the meters")
+    assert(kinds(layout(nil, true)) == "cam,cpu,mem", "camera on outside a call")
+    assert(kinds(layout(true, false)) == "mic,cam,cpu,mem", "in a call: the call group and the meters")
+    local parts, width = layout(false, true)
+    assert(parts[1].x == 0 and parts[2].x == 18 and parts[3].x == 39, "call group spacing changed")
+    assert(width == 113, "call layout should be 113 pt, got " .. width)
 end)
 
 test("Resource monitor: a click on the camera pill in a meeting toggles Zoom's video", function()
