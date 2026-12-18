@@ -1686,8 +1686,8 @@ and the running command, so a particular Claude session is a few keystrokes.
 
 **Hyper+Down is the one thing that remembers.** Everything else is derived
 from live window positions on each press, but "where was it before" can't be
-read off the screen. So the last action is kept: every window one Hyper press
-moved (a layout or swap moves two; tiles, maximize, the reading frame, the
+read off the screen. So the last action is kept: every window one key press
+moved — Hyper or the Model 100's Prog key — (a layout or swap moves two; tiles, maximize, the reading frame, the
 messenger floats, "beside", a split), each with its frame from before, by
 window id — used only to restore. Its one other reader is Hyper+S's second
 press: when the last move was that window maximizing, it goes back to the
@@ -1716,7 +1716,9 @@ layout again to swap focus between the two sides. An app that
 isn't running (or has no window) is launched first; the layout waits for its
 window — up to 10 s, since Slack and Notion take a few seconds — then tiles,
 and repeats the move half a second later because Electron apps restore their
-own saved position right after opening.
+own saved position right after opening. Press another key while it waits and
+the layout stands down: the late window just opens where it likes, rather
+than undo what you did meanwhile.
 
 #### Adding a new layout
 

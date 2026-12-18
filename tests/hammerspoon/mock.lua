@@ -329,10 +329,18 @@ function M.pressWith(mods, key)
     M.flush()
 end
 
-function M.press(key)
+-- Press a Hyper key without running the timers it starts, so a test can
+-- overlap presses the way real use does: pressNow, advance(0.2), pressNow…
+function M.pressNow(key)
     local fn = hotkeys[HYPER .. " " .. (ANSI_NAMES[ANSI[key]] or key)]
     assert(fn, "no Hyper binding for " .. key)
     fn()
+end
+-- Run the timers due in the next `sec` seconds
+function M.advance(sec) M.flush(sec) end
+
+function M.press(key)
+    M.pressNow(key)
     M.flush()
 end
 

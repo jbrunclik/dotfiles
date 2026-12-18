@@ -34,10 +34,12 @@ local sectionNotes = {
     Layouts = "again: swap focus",
     Messages = "again: hide",
 }
--- Counts Hyper presses, so a delayed follow-up (whenWindows' settling pass)
--- can tell that another key came in meanwhile and stand down. A count of
--- keypresses, not window state.
-local hyperPresses = 0
+-- Counts bound key presses (Hyper and plain: F19 moves windows too), so a
+-- delayed follow-up (a layout waiting on a launching app, its settling pass,
+-- a float's cold start, the second focus of a pair) can tell that another key
+-- came in meanwhile and stand down, and so Hyper+Down's memory starts a new
+-- group per press. A count of keypresses, not window state.
+local keyPresses = 0
 -- Every bound key press is appended to USAGE_LOG (time, key, description;
 -- tab-separated) for the hyper-stats script. It stays on this machine, out of
 -- the repo. The description goes on every line so old lines still read right
@@ -54,7 +56,7 @@ local function logUsage(key, desc)
 end
 local function bindHyperKey(key, desc, fn)
     hs.hotkey.bind(hyper, ansiKeys[key] or key, function()
-        hyperPresses = hyperPresses + 1
+        keyPresses = keyPresses + 1
         logUsage("Hyper+" .. key, desc)
         fn()
     end)
@@ -71,6 +73,7 @@ end
 local function bindPlain(key, label, section, desc, fn)
     table.insert(cheatsheet, { key = key, label = label, section = section, desc = desc })
     hs.hotkey.bind({}, key, function()
+        keyPresses = keyPresses + 1
         logUsage(key, desc)
         fn()
     end)
@@ -262,7 +265,7 @@ end
 local lastMove = { press = -1, frames = {} }
 local function remember(win)
     if not (win and win:id()) then return end
-    if lastMove.press ~= hyperPresses then lastMove = { press = hyperPresses, frames = {} } end
+    if lastMove.press ~= keyPresses then lastMove = { press = keyPresses, frames = {} } end
     -- The frame from before this action, not from between two of its moves
     if not lastMove.frames[win:id()] then lastMove.frames[win:id()] = win:frame() end
 end
@@ -347,7 +350,7 @@ local function whenWindows(names, ready)
         end
     end
     open(false)
-    local press = hyperPresses
+    local press = keyPresses
     local start, graceOver = hs.timer.secondsSinceEpoch(), false
     hs.timer.waitUntil(function()
         if found() then return true end
@@ -358,11 +361,12 @@ local function whenWindows(names, ready)
         end
         return elapsed > 10
     end, function()
+        -- Not if another key came in meanwhile, here or on the settling pass:
+        -- moving the windows now would undo it
+        if keyPresses ~= press then return end
         ready(wins)
-        -- Not if another Hyper key came in meanwhile: re-moving the windows
-        -- would undo it
         hs.timer.doAfter(0.5, function()
-            if hyperPresses == press then ready(wins, true) end
+            if keyPresses == press then ready(wins, true) end
         end)
     end, 0.1)
 end
@@ -373,8 +377,9 @@ end
 -- imperceptible to humans but enough for the window server.
 local function raisePair(back, front)
     if back then back:focus() end
+    local press = keyPresses
     hs.timer.doAfter(0.05, function()
-        if front then front:focus() end
+        if front and keyPresses == press then front:focus() end
     end)
 end
 
@@ -1353,12 +1358,12 @@ local function toggleFloat(name)
     end
     -- Cold start: wait (up to 5 s) for its window
     launchApp(name)
-    local deadline = hs.timer.secondsSinceEpoch() + 5
+    local deadline, press = hs.timer.secondsSinceEpoch() + 5, keyPresses
     hs.timer.waitUntil(function()
         return window() or hs.timer.secondsSinceEpoch() > deadline
     end, function()
         local win = window()
-        if win then placeFloat(win, minWidth) end
+        if win and keyPresses == press then placeFloat(win, minWidth) end
     end, 0.05)
 end
 local function toggleMessages() toggleFloat("Messages") end

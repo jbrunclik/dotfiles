@@ -409,3 +409,30 @@ test("Hyper+` brings the bottom of the stack forward", function()
     hs.press("`") assertFocused(s)
     hs.press("`") assertFocused(n)
 end)
+
+-- Overlapping presses -----------------------------------------------------------
+
+test("A layout waiting on a launching app stands down when another key comes first", function()
+    setup()
+    local g = win("Ghostty", 0.2, 0.5)
+    hs.pressNow("z")             -- Ghostty | Dia, with Dia not running yet
+    hs.advance(0.2)
+    hs.pressNow("s")             -- meanwhile: maximize Ghostty
+    assertAt(g, 0, 1, "maximized")
+    win("Dia", 0.3, 0.4)         -- Dia's window finally shows
+    hs.advance(11)
+    assertAt(g, 0, 1, "the late layout undid the newer maximize")
+end)
+
+test("The Prog key (F19) starts its own undo group", function()
+    setup()
+    local m = float("Messages")
+    local mFrom = m:frame()
+    local g = win("Ghostty", 0.2, 0.5)
+    hs.press("s")                -- maximize Ghostty
+    hs.pressWith({}, "f19")      -- summon Messages
+    assert(not near(m:frame().x, mFrom.x) or not near(m:frame().w, mFrom.w), "Messages didn't move")
+    hs.press("down")             -- undo: Messages only
+    assertFrame(m, mFrom, "Messages back")
+    assertAt(g, 0, 1, "Ghostty restored too: F19 joined Hyper+S's undo group")
+end)
