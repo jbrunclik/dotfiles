@@ -780,6 +780,10 @@ end
 -- burst: its first press's state plus the press count gives the state to
 -- expect, and only the last press reports, once Zoom shows it. The burst
 -- lives only until that alert; nothing outlives it.
+-- The first look comes MUTE_SETTLE after the last press: sooner, a double
+-- press "confirmed" its expected state from Zoom's stale display before
+-- either toggle showed, and the burst ended under a press still to come.
+local MUTE_SETTLE = 1.0
 local muteBurst = nil
 local function toggleZoomMute()
     local zoom = getApp("zoom.us")
@@ -787,7 +791,10 @@ local function toggleZoomMute()
         hs.alert.show("\u{1F4F5} Zoom not running")
         return
     end
-    local before = muteBurst and muteBurst.start or isZoomMuted()
+    -- Not `muteBurst and muteBurst.start or …`: a burst that started unmuted
+    -- has start == false, which that idiom would replace with a fresh read
+    local before
+    if muteBurst then before = muteBurst.start else before = isZoomMuted() end
     if not (zoom:selectMenuItem({ "Meeting", "Unmute audio" }) or
             zoom:selectMenuItem({ "Meeting", "Mute audio" })) then
         hs.alert.show("\u{26A0}\u{FE0F} Not in a meeting")
@@ -815,7 +822,7 @@ local function toggleZoomMute()
             hs.alert.show("\u{1F50A} Toggled")
         end
     end
-    hs.timer.doAfter(0.1, announce)
+    hs.timer.doAfter(MUTE_SETTLE, announce)
 end
 bindHyper("m", "Zoom", "zoom-mute", "Mute / unmute (from any app)", toggleZoomMute)
 bindPlain("f18", "Any", "Zoom", "zoom-mute-any", "Mute / unmute (Model 100 Any key → F18)", toggleZoomMute)

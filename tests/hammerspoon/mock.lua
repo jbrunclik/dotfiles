@@ -52,6 +52,8 @@ M.rect = rect
 -- Timers --------------------------------------------------------------------
 
 local now, queue, seq = 0, {}, 0
+-- The fake clock, in seconds since the world began
+function M.clock() return now end
 local function schedule(at, fn)
     seq = seq + 1
     local t = { at = at, fn = fn, seq = seq, live = true }
@@ -180,7 +182,7 @@ local hotkeys = {}
 -- Every hs.hotkey.bind, in order: { mods = "cmd+alt+ctrl+shift", key = "a" },
 -- the key by name even where init.lua bound it by key code
 M.bindings = {}
-M.alerts = {}
+M.alerts, M.alertTimes = {}, {}
 
 local Screen = {}
 Screen.__index = Screen
@@ -260,7 +262,7 @@ local taps = {}
 -- Reset the world between tests
 function M.reset()
     screens, apps, windows, zorder, queue = {}, {}, {}, {}, {}
-    hotkeys, M.bindings, M.written, M.alerts = {}, {}, {}, {}
+    hotkeys, M.bindings, M.written, M.alerts, M.alertTimes = {}, {}, {}, {}, {}
     audioDevices, audioDefaults, audioCallback = {}, {}, nil
     M.requests, M.files, httpReply = {}, {}, function() return 200, "{}" end
     appWatchers, M.urls, M.axPressed = {}, {}, {}
@@ -424,7 +426,8 @@ hs.application = setmetatable({
     launchOrFocus = function() end,
 }, stubMeta)
 hs.alert = setmetatable({
-    show = function(msg) table.insert(M.alerts, msg) end,
+    -- M.alertTimes[i]: when M.alerts[i] was shown, on the fake clock
+    show = function(msg) table.insert(M.alerts, msg) M.alertTimes[#M.alerts] = now end,
 }, stubMeta)
 -- Audio devices: M.audio(name, transport, kinds) adds one ("in", "out" or
 -- "inout"), M.unplug(name) removes it, M.audioEvent() fires the watcher
@@ -524,6 +527,12 @@ function AXElement:attributeValue(name)
     return self.attrs[name]
 end
 function AXElement:setAttributeValue(name, value) self.attrs[name] = value return self end
+function AXElement:setTimeout() return self end
+function AXElement:childrenWithRole(role)
+    local out = {}
+    for _, c in ipairs(self.children) do if c.attrs.AXRole == role then table.insert(out, c) end end
+    return out
+end
 function AXElement:performAction(action)
     if action == "AXPress" and self.press then table.insert(M.axPressed, self.press) return self end
     return nil

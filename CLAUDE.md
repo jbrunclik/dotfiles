@@ -131,7 +131,8 @@ A PostToolUse hook (`.claude/hooks/check-config.sh`) validates each edited file
   (`audio_test.lua`), the Studio layer's Shelly requests (`studio_test.lua`),
   Slack parked on your own DM (`slack_test.lua`), the border hidden during
   Mission Control (`missioncontrol_test.lua`), the launcher's keys
-  (`launcher_test.lua`), and the Hyper layer
+  (`launcher_test.lua`), Zoom mute bursts against a Zoom that shows each
+  toggle late (`zoommute_test.lua`), and the Hyper layer
   checked for collisions, the
   cheatsheet description form and a GUIDE.md row per key
   (`bindings_test.lua`). Run it after changing Hammerspoon, `karabiner.json`

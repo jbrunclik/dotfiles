@@ -1851,7 +1851,10 @@ back from Zoom's toolbar mic button, which (like the Meeting menu) only
 catches up ~1.2 s after a toggle; Hammerspoon waits for it to flip rather
 than guessing. Quick repeated presses count as one burst: the state at the
 first press plus the number of presses says where you'll end up, and only
-the last press shows an alert, once Zoom agrees. Not from the participant
+the last press shows an alert, once Zoom agrees. It first looks a second
+after the last press: an earlier look at a double press read Zoom's stale
+display, which already showed the state expected, and reported before either
+toggle had registered. Not from the participant
 tiles: there is one per person, and the first is usually someone else's —
 which is how it once said "Unmuted" while you were muted. "Toggled" means
 Zoom's state couldn't be read.
