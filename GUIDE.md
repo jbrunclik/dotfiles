@@ -676,9 +676,9 @@ each behind a tiny glyph (a chip, a memory stick), drawn like AlDente's
 battery next to them: an outline, a dim fill
 as wide as the load, and the number in solid white over it. Not cut out of the
 fill as AlDente's is: a number on the fill's edge came out half hollow and
-unreadable. Click it for 3-minute graphs,
-exact figures and the top 5 processes by CPU and by memory. No app needed:
-it's a block of `init.lua`.
+unreadable. Click it for a panel in AlDente's style (designed by Astra):
+3-minute graphs, the memory breakdown and the top 5 apps by CPU or memory.
+No app needed: it's a block of `init.lua` and one HTML file.
 
 - **Colour means load; calm is white.** Under load the whole meter turns solid
   Peach or Red with a dark number, like the US input pill. That's the whole
@@ -695,18 +695,21 @@ it's a block of `init.lua`.
   minutes: the one sign to go and close something. It doesn't alert.
 - **Cheap to run.** It samples every 2 s from Hammerspoon's host API, without
   starting a process. Pressure and swap come from one `sysctl` every 10 s,
-  and the icon is redrawn only when a number or colour changes. The process
-  lists come from one `ps` when the menu opens, so they're a snapshot.
-- **The top lists are per app, not per process.** Each process counts
+  and the icon is redrawn only when a number or colour changes. The app
+  list comes from `ps`, run only while the panel is open.
+- **The top apps are per app, not per process.** Each process counts
   towards the app that started it, so Chrome's dozens of renderers add up to
   Chrome (the small grey number is how many processes), and every shell and
   CLI under Ghostty counts as Ghostty. Per process, the list showed a 1.2 GB
   Notion renderer while Chrome's 7 GB was spread too thin to make the top 5.
   Sizes are resident memory, so pages shared between processes count more
   than once: good for "who", Activity Monitor for exact numbers (`top`
-  would be closer, but it takes ~0.8 s, too slow for a menu).
-- **The line under Memory adds up to the total:** app memory, wired (the
-  kernel's, owned by no process) and compressed. That's why the top apps
+  would be closer, but it takes ~0.8 s, too slow to run every 2 s). Names
+  and icons are the app's own (Ghostty, not `ghostty`); a process that
+  isn't an app keeps its process name and gets the generic program icon.
+- **The memory bar adds up to the total:** app memory (Lavender), wired
+  (Mauve: the kernel's, owned by no process) and compressed (grey); swap
+  shows at the legend's right when used, Peach while it's growing. That's why the top apps
   never add up to the header: wired and compressed memory belong to no app,
   and the rest is spread over hundreds of small daemons.
 - **Fixed width, 74 pt.** It's laid out for "100" so it never shifts. The digits
@@ -714,9 +717,18 @@ it's a block of `init.lua`.
   "100" fits in the meter, which the system font's doesn't. The digits'
   vertical offset was measured on a rendered icon to sit centred in the meter. The glyphs are drawn in `init.lua` (`glyph`):
   Hammerspoon can't load SF Symbols.
-- **In the menu:** a process row or ⌘A opens Activity Monitor. Activity
-  Monitor can't be opened already filtered, so find the process there
-  yourself. ⌘B opens `btop` in a Ghostty window of its own: Ghostty has no
+- **The panel is a web page** (`config/hammerspoon/monitor-panel.html`) in
+  a borderless window under the item: a native menu takes only rows of text
+  and small images. Lua sends it the numbers every 2 s while it's open. Its
+  glass is imitated (a dense fill, a gradient and a top highlight): the
+  window can't blur the desktop behind it. Edit the HTML and reopen the
+  panel to see a change; Hammerspoon reloads only on a `.lua` save.
+- **It never takes focus, like a menu.** Esc closes it, A opens Activity
+  Monitor and B btop; an event tap reads those (and swallows them while
+  it's open), and any other key closes it and goes on to the app you're
+  in. A click anywhere outside it closes it too. A row also opens Activity
+  Monitor, which can't be opened already filtered, so find the app there
+  yourself. btop opens in a Ghostty window of its own: Ghostty has no
   "new window" command on macOS, so this starts a separate Ghostty that quits
   when btop does.
 - **Mic and camera pills, left of the meters.** Red means live: a red mic
@@ -734,24 +746,21 @@ it's a block of `init.lua`.
   Meeting menu, like mute). A red pill only ever stops and a dim one only
   starts: red means *any* app has a camera on, so a red pill while Zoom's
   own video is off says so rather than starting Zoom's camera. A click
-  anywhere else opens the menu, which
-  then also has a Zoom line, a Camera line, Mute/Unmute (M) and Start/Stop
-  video (V).
+  anywhere else opens the panel, whose header has the same two as round
+  buttons, red when live.
 - **macOS's own indicator stays.** The orange/green mic and camera pill at
   the left of the menu bar can't be hidden: it's a privacy guarantee, and
   the only exception (external displays, full-screen apps only) needs a
   `system-override` command from macOS Recovery.
 - **The mic state is read from Zoom's toolbar** every 2 s, and again as soon
   as a Hyper+M toggle shows. Zoom itself shows a toggle ~1.2 s late, so a
-  click on the mic pill can take up to ~3 s to recolour it. A pill click and
-  the menu share the item's one menu: the menu is built per click, and a
-  click on a pill runs its action and returns an empty menu, which macOS
-  doesn't open. (Popping the menu up from a separate hidden item instead
-  came out shifted on the MacBook, its top behind scroll arrows.)
+  click on the mic pill can take up to ~3 s to recolour it. The item has
+  no menu, only a click callback: where the click lands decides (a pill
+  acts, anywhere else opens or closes the panel).
 - **It replaces Hammerspoon's hammer icon** (`hs.menuIcon(false)`): Thaw
   keeps an app's menu bar items together, so the monitor couldn't be Visible
-  with the hammer hidden. The hammer's one use, the Console, is at the bottom
-  of the monitor's menu.
+  with the hammer hidden. The hammer's one use, the Console, is a button in
+  the panel.
 - Query it live: `hs -c 'print(hs.inspect(resourceMonitor.state()))'`.
 
 ## Menu bar icons (Thaw)

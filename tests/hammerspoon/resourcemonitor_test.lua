@@ -172,9 +172,9 @@ test("Resource monitor: a click on the mic segment toggles mute, elsewhere it do
     setup()
     local zoom = zoomMeeting(true)
     resourceMonitor.tick()
-    assert(resourceMonitor.clickAt(40) == false, "a click on the meters didn't open the menu")  -- the CPU meter
+    assert(resourceMonitor.clickAt(40) == false, "a click on the meters didn't open the panel")  -- the CPU meter
     assert(zoom.muted == true, "a click on the meters toggled mute")
-    assert(resourceMonitor.clickAt(5) == true, "a click on the mic segment opened the menu")  -- the mic pill
+    assert(resourceMonitor.clickAt(5) == true, "a click on the mic segment opened the panel")  -- the mic pill
     assert(zoom.muted == false, "a click on the mic segment didn't unmute")
     hs.flush(10)
     assert(resourceMonitor.state().mic == false, "segment didn't follow the toggle once Zoom showed it")
@@ -236,7 +236,7 @@ test("Resource monitor: a click on the camera pill in a meeting starts or stops 
     local zoom = zoomMeeting(true)
     resourceMonitor.tick()
     -- the camera pill (mic 0–15, camera 18–33), dim: start
-    assert(resourceMonitor.clickAt(25) == true, "the camera pill opened the menu")
+    assert(resourceMonitor.clickAt(25) == true, "the camera pill opened the panel")
     assert(zoom.video == true, "the dim camera pill didn't start the video")
     assert(zoom.muted == true, "the camera pill toggled mute")
     cam.inUse = true
@@ -258,4 +258,78 @@ test("Resource monitor: a red camera pill never starts Zoom's video", function()
     assert(resourceMonitor.state().cam, "camera pill not red with a camera in use")
     resourceMonitor.clickAt(25)
     assert(not zoom.video, "a click on the red pill started Zoom's video")
+end)
+
+-- The panel: a click on the meters opens it under the item; the page's
+-- buttons act; Esc, a click outside and a second click on the item close it
+local function panelOpen() return resourceMonitor.panel.shown and resourceMonitor.panel.view:isVisible() end
+
+test("Resource monitor: a click on the meters opens the panel, a second closes it", function()
+    setup()
+    resourceMonitor.tick()
+    resourceMonitor.onClick(60)
+    assert(panelOpen(), "a click on the meters didn't open the panel")
+    local f = resourceMonitor.panel.view:frame()
+    -- the item is at x 1000–1084: the panel centred under it, below the menu bar
+    assert(math.abs(f.x + f.w / 2 - 1042) < 1 and f.y == 25, "panel not under the item: " .. f.x .. "," .. f.y)
+    hs.clickAt(1042, 10)  -- on the item: left to its click callback
+    assert(panelOpen(), "a click on the item closed the panel before its callback ran")
+    resourceMonitor.onClick(60)
+    assert(not panelOpen(), "a second click on the item didn't close the panel")
+end)
+
+test("Resource monitor: Esc or a click outside closes the panel, a click inside doesn't", function()
+    setup()
+    resourceMonitor.tick()
+    resourceMonitor.onClick(60)
+    local f = resourceMonitor.panel.view:frame()
+    hs.clickAt(f.x + f.w / 2, f.y + 100)
+    assert(panelOpen(), "a click inside the panel closed it")
+    hs.clickAt(f.x + 5, f.y + 100)  -- in the shadow margin: outside the panel
+    assert(not panelOpen(), "a click in the shadow margin didn't close it")
+    resourceMonitor.onClick(60)
+    hs.clickAt(200, 500)
+    assert(not panelOpen(), "a click elsewhere didn't close it")
+    resourceMonitor.onClick(60)
+    hs.typeKey("escape")
+    assert(not panelOpen(), "Esc didn't close it")
+end)
+
+test("Resource monitor: the panel's buttons act; the page gets its data once loaded", function()
+    setup()
+    resourceMonitor.tick()
+    resourceMonitor.onClick(60)
+    assert(#hs.js == 0, "data pushed before the page loaded")
+    hs.panelMessage("ready")
+    assert(#hs.js == 1 and hs.js[1]:find("^update%("), "no data pushed once the page loaded")
+    local zoom = zoomMeeting(true)
+    resourceMonitor.tick()
+    hs.panelMessage("mic")
+    assert(zoom.muted == false, "the panel's mic button didn't unmute")
+    assert(panelOpen(), "the mic button closed the panel")
+    hs.panelMessage("activity")
+    assert(not panelOpen(), "Activity Monitor didn't close the panel")
+end)
+
+test("Resource monitor: the panel's data: levels, call state, apps by the app's own name", function()
+    setup()
+    hs.app("Ghostty", "com.mitchellh.ghostty", 500)
+    resourceMonitor.applySysctl("2\n40\ntotal = 0.00M  used = 0.00M  free = 0.00M\n")
+    cpuSample(0)
+    cpuSample(50)
+    local zoom = zoomMeeting(false)
+    resourceMonitor.tick()
+    _G.hs.execute = function()
+        return "  500     1  12.0 102400 ghostty\n  501   500  30.0 204800 zsh\n  600     1  20.0 51200 WindowServer\n", true
+    end
+    resourceMonitor.onClick(60)
+    local d = resourceMonitor.panelData()
+    assert(d.mem.level == 1, "memory pressure warn not passed on")
+    assert(d.mic == false and d.cam == false, "call state wrong")
+    local top = d.top.cpu[1]
+    assert(top.name == "Ghostty" and top.count == 2 and top.value == 42,
+        "top CPU app should be Ghostty ×2 at 42, got " .. top.name .. " " .. top.count .. " " .. top.value)
+    assert(d.top.cpu[2].name == "WindowServer", "a process that isn't an app keeps its process name")
+    assert(d.top.mem[1].value == 300 * 1024 * 1024, "memory not summed per app")
+    zoom.muted = true
 end)

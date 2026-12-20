@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Resource monitor</title>
+<!--
+  The resource monitor's panel (init.lua, "Resource monitor"): opened by a
+  click on the menu bar item, in AlDente's panel language. Lua shows it in a
+  borderless, transparent hs.webview and calls update(data) every 2 s while
+  it's open; clicks go back as webkit.messageHandlers.hs.postMessage({action}).
+  Esc, A and B are read by an event tap in Lua: the window never takes focus.
+  Glass is faked (dense fill, gradient, inner top highlight): the window can't
+  blur the desktop behind it. Catppuccin Mocha.
+-->
+<style>
+  :root {
+    --text: #cdd6f4; --sub: #a6adc8; --dim: #7f849c; --overlay: #9399b2;
+    --lavender: #b4befe; --mauve: #cba6f7; --peach: #fab387; --red: #f38ba8; --crust: #11111b;
+    --load: var(--text);
+    --tile: rgba(255, 255, 255, 0.055);
+    --tile-line: rgba(255, 255, 255, 0.10);
+    --hi: rgba(255, 255, 255, 0.13);
+    --digits: "Avenir Next Condensed", "SF Pro Display", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  /* The window is larger than the panel by its shadow: 24 pt each side, 8 above, 48 below */
+  html, body { background: transparent; overflow: hidden; }
+  body { padding: 8px 24px 48px; }
+
+  .panel {
+    width: 392px; height: 522px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+    border-radius: 26px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0) 38%),
+      rgba(52, 54, 68, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 var(--hi), 0 18px 40px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.3);
+    font: 13px/1.25 -apple-system, "SF Pro Text", sans-serif; color: var(--text);
+    -webkit-font-smoothing: antialiased; user-select: none; cursor: default;
+  }
+  .tile {
+    background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015)), var(--tile);
+    border: 1px solid var(--tile-line); border-radius: 18px;
+    box-shadow: inset 0 1px 0 var(--hi);
+  }
+
+  /* 1. Header: memory pressure pill, the call's mic and camera buttons */
+  .head { display: flex; align-items: center; gap: 8px; height: 34px; flex: none; }
+  .pill {
+    height: 34px; padding: 0 14px; border-radius: 17px; display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 var(--hi);
+    font-weight: 600;
+  }
+  .pill .state { font-weight: 500; color: var(--sub); }
+  .pill.warn { border-color: rgba(250,179,135,0.55); } .pill.warn .state { color: var(--peach); }
+  .pill.crit { border-color: rgba(243,139,168,0.6); }  .pill.crit .state { color: var(--red); }
+  .spacer { flex: 1; }
+  .round {
+    all: unset; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 var(--hi);
+    color: var(--text); transition: background .12s;
+  }
+  .round:hover { background: rgba(255,255,255,0.14); }
+  .round[hidden] { display: none; }
+  .round svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .round .slash { display: none; }
+  .round.off .slash { display: inline; }
+  /* Live (mic open, camera on) is Red, as in the menu bar pills; off is plain, slashed */
+  .round.live { background: rgba(243,139,168,0.22); border-color: rgba(243,139,168,0.6); color: var(--red); }
+
+  /* 2. Meter tiles: big number, split, area graph to the tile's edges */
+  .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; height: 128px; flex: none; }
+  .meter { position: relative; overflow: hidden; padding: 11px 13px 0; }
+  .label { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); }
+  .big { font: 600 34px/1 var(--digits); letter-spacing: -.01em; margin-top: 3px; color: var(--load); font-variant-numeric: tabular-nums; }
+  .big small { font-size: 18px; font-weight: 500; color: var(--sub); }
+  .split { font-size: 11.5px; color: var(--sub); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .graph { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; }
+  .graph svg { width: 100%; height: 100%; display: block; }
+
+  /* 3. Memory composition: AlDente's charge bar */
+  .bar {
+    height: 30px; border-radius: 15px; display: flex; overflow: hidden; flex: none;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--tile-line); box-shadow: inset 0 1px 0 var(--hi);
+  }
+  .seg { height: 100%; display: flex; align-items: center; padding-left: 10px; font: 600 13px var(--digits); color: #1e1e2e; white-space: nowrap; overflow: hidden; }
+  .seg + .seg { border-left: 1px solid rgba(30,30,46,0.35); }
+  .seg.apps { background: linear-gradient(180deg, #c5cdff, var(--lavender)); }
+  .seg.wired { background: linear-gradient(180deg, #d9bdfa, var(--mauve)); }
+  .seg.comp { background: linear-gradient(180deg, #b3b8cf, var(--overlay)); }
+  .legend { display: flex; gap: 14px; font-size: 11px; color: var(--sub); padding: 0 6px; margin-top: -4px; height: 14px; flex: none; font-variant-numeric: tabular-nums; }
+  .legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+  .legend .swap { margin-left: auto; }
+  .legend .swap.growing { color: var(--peach); }
+
+  /* 4. Top apps: one list, CPU | Memory */
+  .apps { flex: 1; padding: 8px 10px; display: flex; flex-direction: column; min-height: 0; }
+  .apps-head { display: flex; align-items: center; height: 28px; padding: 0 4px 4px; }
+  .seg-ctl { margin-left: auto; display: flex; padding: 2px; border-radius: 9px; background: rgba(0,0,0,0.2); }
+  .seg-ctl button { all: unset; font-size: 11.5px; font-weight: 600; color: var(--sub); padding: 3px 10px; border-radius: 7px; }
+  .seg-ctl button.on { background: rgba(255,255,255,0.14); color: var(--text); box-shadow: inset 0 1px 0 var(--hi); }
+  .row { display: grid; grid-template-columns: 20px 1fr 64px 52px; align-items: center; gap: 9px; height: 30px; padding: 0 6px; border-radius: 9px; }
+  .row:hover { background: rgba(255,255,255,0.06); }
+  .icon { width: 20px; height: 20px; border-radius: 5px; }
+  .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .name .n { color: var(--dim); font-weight: 400; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .mini { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .mini b { display: block; height: 100%; border-radius: 2px; background: var(--load); opacity: .85; }
+  .val { text-align: right; font: 600 14px var(--digits); font-variant-numeric: tabular-nums; color: var(--load); }
+
+  /* 5. Actions */
+  .actions { display: grid; grid-template-columns: 1.55fr 1fr 1fr; gap: 8px; height: 36px; flex: none; }
+  .act {
+    all: unset; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 13px;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); box-shadow: inset 0 1px 0 var(--hi);
+    font: 600 12px -apple-system, "SF Pro Text", sans-serif; color: var(--text); white-space: nowrap; transition: background .12s;
+  }
+  .act:hover { background: rgba(255,255,255,0.13); }
+  .act kbd { font: 500 10.5px -apple-system, "SF Pro Text", sans-serif; color: var(--dim); border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 0 4px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="panel">
+  <div class="head">
+    <div class="pill" id="pressure">Memory <span class="state">Normal</span></div>
+    <div class="spacer"></div>
+    <button class="round" id="mic" data-act="mic" hidden>
+      <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M3 3l18 18"/></svg>
+    </button>
+    <button class="round" id="cam" data-act="camera" hidden>
+      <svg viewBox="0 0 24 24"><path d="M3 7h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H3zM16 11l5-3v8l-5-3"/><path class="slash" d="M2 3l20 18"/></svg>
+    </button>
+  </div>
+
+  <div class="meters">
+    <div class="tile meter" id="cpu">
+      <div class="label">CPU</div>
+      <div class="big"><span id="cpuPct">–</span><small>%</small></div>
+      <div class="split" id="cpuSplit">&nbsp;</div>
+      <div class="graph"><svg viewBox="0 0 89 52" preserveAspectRatio="none" id="cpuGraph"></svg></div>
+    </div>
+    <div class="tile meter" id="mem">
+      <div class="label">Memory</div>
+      <div class="big"><span id="memUsed">–</span><small id="memTotal"></small></div>
+      <div class="split" id="memSplit">&nbsp;</div>
+      <div class="graph"><svg viewBox="0 0 89 52" preserveAspectRatio="none" id="memGraph"></svg></div>
+    </div>
+  </div>
+
+  <div class="bar" id="bar"></div>
+  <div class="legend" id="legend"></div>
+
+  <div class="tile apps">
+    <div class="apps-head">
+      <div class="label">Top apps</div>
+      <div class="seg-ctl"><button class="on" data-tab="cpu">CPU</button><button data-tab="mem">Memory</button></div>
+    </div>
+    <div id="rows"></div>
+  </div>
+
+  <div class="actions">
+    <button class="act" data-act="activity">Activity Monitor <kbd>A</kbd></button>
+    <button class="act" data-act="btop">btop <kbd>B</kbd></button>
+    <button class="act" data-act="console">Console</button>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const send = (msg) => window.webkit?.messageHandlers?.hs?.postMessage(msg);
+  const LOADS = ['var(--text)', 'var(--peach)', 'var(--red)'];
+  const HEX = ['#cdd6f4', '#fab387', '#f38ba8'];
+  const PRESSURE = [['Normal', ''], ['Warn', 'warn'], ['Critical', 'crit']];
+  const GB = 1024 ** 3;
+  const gb = (bytes) => (bytes / GB).toFixed(1);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const list = (x) => (Array.isArray(x) ? x : []);
+  let data = null, tab = 'cpu';
+
+  // Area graph, right-aligned (the newest sample at the right edge, 90 = 3 min):
+  // the line in the load colour, a fill fading out, a dashed 90 % mark
+  function graph(svg, samples, colour) {
+    const w = 89, h = 52, top = 6, n = 90;
+    const y = (v) => top + (h - top) * (1 - Math.min(Math.max(v, 0), 100) / 100);
+    const x0 = n - samples.length;
+    const line = samples.map((v, i) => `${(x0 + i) * w / (n - 1)},${y(v).toFixed(1)}`).join(' L');
+    const mark = `<line x1="0" x2="${w}" y1="${y(90)}" y2="${y(90)}" stroke="rgba(255,255,255,.22)" stroke-width=".6" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>`;
+    if (samples.length < 2) { svg.innerHTML = mark; return; }
+    const id = svg.id + 'Fill', left = (x0 * w / (n - 1)).toFixed(1);
+    svg.innerHTML = `
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${colour}" stop-opacity=".32"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/>
+      </linearGradient></defs>${mark}
+      <path d="M${left},${h} L${line} L${w},${h} Z" fill="url(#${id})"/>
+      <path d="M${line}" fill="none" stroke="${colour}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  }
+
+  function rows() {
+    const top = data?.top?.[tab];
+    $('rows').innerHTML = list(top).map((r) => {
+      const cpu = tab === 'cpu';
+      const level = cpu ? (r.value >= 90 ? 2 : r.value >= 70 ? 1 : 0) : 0;
+      const pct = cpu ? r.value : (data.mem.used > 0 ? 100 * r.value / data.mem.used : 0);
+      return `<div class="row" data-act="activity" style="--load: ${LOADS[level]}">
+        <img class="icon" src="${r.icon || ''}" alt="">
+        <div class="name">${esc(r.name)}${r.count > 1 ? `<span class="n">${r.count}</span>` : ''}</div>
+        <div class="mini"><b style="width: ${Math.min(pct, 100).toFixed(1)}%"></b></div>
+        <div class="val">${cpu ? Math.round(r.value) + ' %' : gb(r.value) + ' GB'}</div></div>`;
+    }).join('');
+  }
+
+  // Called by Lua every 2 s while the panel is open
+  window.update = function (d) {
+    data = d;
+    const { cpu, mem } = d;
+    $('cpu').style.setProperty('--load', LOADS[cpu.level]);
+    $('cpuPct').textContent = Math.round(cpu.pct);
+    $('cpuSplit').textContent = `user ${Math.round(cpu.user)} · sys ${Math.round(cpu.sys)}`;
+    graph($('cpuGraph'), list(cpu.history), HEX[cpu.level]);
+
+    $('mem').style.setProperty('--load', LOADS[mem.level]);
+    $('memUsed').textContent = gb(mem.used);
+    $('memTotal').textContent = ` / ${Math.round(mem.total / GB)} GB`;
+    $('memSplit').textContent = `${Math.round(mem.pct)} % used`;
+    graph($('memGraph'), list(mem.history), HEX[mem.level]);
+
+    const [word, cls] = PRESSURE[mem.level];
+    $('pressure').className = 'pill ' + cls;
+    $('pressure').querySelector('.state').textContent = word;
+
+    // A number sits in its segment when the segment is wide enough for it
+    const parts = [['apps', mem.app], ['wired', mem.wired], ['comp', mem.compressed]];
+    $('bar').innerHTML = parts.map(([cls, v]) => {
+      const share = 100 * v / mem.total;
+      return `<div class="seg ${cls}" style="width: ${share.toFixed(2)}%">${share >= 11 ? gb(v) : ''}</div>`;
+    }).join('');
+    $('legend').innerHTML = `
+      <span><i style="background: var(--lavender)"></i>apps ${gb(mem.app)}</span>
+      <span><i style="background: var(--mauve)"></i>wired ${gb(mem.wired)}</span>
+      <span><i style="background: var(--overlay)"></i>compressed ${gb(mem.compressed)} GB</span>
+      ${mem.swap > 0 ? `<span class="swap ${mem.swapGrowing ? 'growing' : ''}">swap ${gb(mem.swap)} GB</span>` : ''}`;
+
+    // In a Zoom call (mic is muted: true/false), the camera also outside one while in use
+    const inCall = typeof d.mic === 'boolean';
+    $('mic').hidden = !inCall;
+    $('mic').className = 'round ' + (d.mic ? 'off' : 'live');
+    $('mic').title = d.mic ? 'Zoom: muted. Click to unmute' : 'Zoom: mic on. Click to mute';
+    $('cam').hidden = !(inCall || d.cam);
+    $('cam').className = 'round ' + (d.cam ? 'live' : 'off');
+    $('cam').title = d.cam ? (inCall ? 'Camera on. Click to stop Zoom\'s video' : 'Camera in use')
+                           : 'Camera off. Click to start Zoom\'s video';
+    rows();
+  };
+
+  document.querySelectorAll('.seg-ctl button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.seg-ctl button').forEach((x) => x.classList.toggle('on', x === b));
+    tab = b.dataset.tab;
+    rows();
+  }));
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (el) send({ action: el.dataset.act });
+  });
+  send({ action: 'ready' });
+</script>
+</body>
+</html>

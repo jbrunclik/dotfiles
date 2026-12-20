@@ -133,8 +133,9 @@ A PostToolUse hook (`.claude/hooks/check-config.sh`) validates each edited file
   Mission Control (`missioncontrol_test.lua`), the launcher's keys
   (`launcher_test.lua`), Zoom mute bursts against a Zoom that shows each
   toggle late (`zoommute_test.lua`), the menu bar resource monitor's
-  colours, swap dot and mic/camera pills from fake CPU, memory, sysctl
-  readings, a fake Zoom and fake cameras (`resourcemonitor_test.lua`), and the Hyper layer
+  colours, swap dot, mic/camera pills and click panel from fake CPU,
+  memory, sysctl readings, a fake Zoom and fake cameras
+  (`resourcemonitor_test.lua`), and the Hyper layer
   checked for collisions, the
   cheatsheet description form and a GUIDE.md row per key
   (`bindings_test.lua`). Run it after changing Hammerspoon, `karabiner.json`

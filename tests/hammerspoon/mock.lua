@@ -319,6 +319,7 @@ local ANSI = {
     i = 34, p = 35, l = 37, j = 38, k = 40, n = 45, m = 46,
     ["1"] = 18, ["2"] = 19, ["3"] = 20, ["4"] = 21, ["5"] = 23, ["6"] = 22,
     ["7"] = 26, ["8"] = 28, ["9"] = 25, ["0"] = 29, [","] = 43, ["`"] = 50, [";"] = 41,
+    escape = 53,
 }
 local ANSI_NAMES = {}
 for name, code in pairs(ANSI) do ANSI_NAMES[code] = name end
@@ -429,6 +430,11 @@ hs.application = setmetatable({
         if a and a:mainWindow() then a:mainWindow():focus() end
     end,
     launchOrFocus = function() end,
+    runningApplications = function()
+        local out = {}
+        for _, a in pairs(apps) do table.insert(out, a) end
+        return out
+    end,
 }, stubMeta)
 hs.alert = setmetatable({
     -- M.alertTimes[i]: when M.alerts[i] was shown, on the fake clock
@@ -601,12 +607,41 @@ hs.menubar = setmetatable({
     new = function()
         local item = {}
         function item:setMenu(menu) self.menu = menu return self end
+        function item:setClickCallback(fn) self.click = fn return self end
         function item:setIcon(img) self.image = img return self end
         function item:icon() return self.image end
         function item:frame() return rect(1000, 0, 84, 30) end
         return setmetatable(item, stubMeta)
     end,
 }, stubMeta)
+
+-- Webviews (the resource monitor's panel): each records its frame, whether
+-- it's shown and the JavaScript run in it (M.js); M.panelMessage(action)
+-- posts a message from the page, as its buttons do
+M.js = {}
+local userContent
+hs.webview = setmetatable({
+    new = function(frame)
+        local v = { f = frame, visible = false }
+        local chain = function(self) return self end
+        for _, name in ipairs({ "windowStyle", "transparent", "shadow", "allowGestures", "allowNewWindows",
+                                "level", "behaviorAsLabels", "deleteOnClose", "url" }) do v[name] = chain end
+        function v:frame(f) if f then self.f = f return self end return self.f end
+        function v:show() self.visible = true return self end
+        function v:hide() self.visible = false return self end
+        function v:isVisible() return self.visible end
+        function v:evaluateJavaScript(js) table.insert(M.js, js) end
+        return setmetatable(v, stubMeta)
+    end,
+    usercontent = setmetatable({
+        new = function()
+            local uc = {}
+            function uc:setCallback(fn) userContent = fn return self end
+            return setmetatable(uc, stubMeta)
+        end,
+    }, stubMeta),
+}, stubMeta)
+function M.panelMessage(action) userContent({ name = "hs", body = { action = action } }) end
 
 -- Cameras (the resource monitor): M.camera(name) adds one, its `inUse`
 -- is set by tests, and M.cameraChanged(cam) fires its property watcher, as
@@ -644,7 +679,7 @@ hs.drawing = setmetatable({
 
 -- Event taps are recorded, so a test can type a key into the running ones
 -- (the launcher panel's keys) with M.typeKey
-local EVENT_TYPES = { keyDown = 10, keyUp = 11, flagsChanged = 12 }
+local EVENT_TYPES = { leftMouseDown = 1, rightMouseDown = 3, keyDown = 10, keyUp = 11, flagsChanged = 12 }
 local Tap = {}
 Tap.__index = Tap
 function Tap:start() self.running = true; return self end
@@ -674,6 +709,22 @@ function M.typeKey(key, flags)
         local takesKeys = false
         for _, ty in ipairs(t.types) do if ty == EVENT_TYPES.keyDown then takesKeys = true end end
         if t.running and takesKeys then table.insert(running, t) end
+    end
+    for _, t in ipairs(running) do t.fn(event) end
+    M.flush()
+end
+
+-- A left click at (x, y) into every running tap that takes mouse downs
+function M.clickAt(x, y)
+    local event = {
+        getType = function() return EVENT_TYPES.leftMouseDown end,
+        location = function() return { x = x, y = y } end,
+    }
+    local running = {}
+    for _, t in ipairs(taps) do
+        for _, ty in ipairs(t.types) do
+            if ty == EVENT_TYPES.leftMouseDown and t.running then table.insert(running, t) end
+        end
     end
     for _, t in ipairs(running) do t.fn(event) end
     M.flush()
