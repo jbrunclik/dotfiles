@@ -2179,7 +2179,7 @@ end):start()
 -- Resource monitor: CPU and memory in the menu bar, details on click.
 -- The bar shows each as a number in a small meter, styled like AlDente's
 -- battery beside it (monIcon) — a 16 pt sparkline can't be read at a
--- glance; the graphs live in the panel. Fixed width (74 pt), laid out for
+-- glance; the graphs live in the panel. Fixed width (78 pt), laid out for
 -- "100", so it never jitters.
 --   * Calm is white; colour means load. CPU turns Peach at ≥70 % and Red
 --     at ≥90 %, held for 3 samples (6 s), and drops back only after 3 calmer
@@ -2292,22 +2292,28 @@ end
 
 local function levelColor(level) return MON.colors[level] or MON.colors.calm end
 
--- The bar item, in AlDente's battery language so it sits beside it: per
--- metric a glyph (chip, DIMM) and a 21 × 13 pt pill — 1 pt outline, a dim fill as
--- wide as the load, the number solid white over it. Not knocked out of the
--- fill as AlDente's is: a number straddling the fill's edge came out half
--- solid, half hollow, unreadable at menu bar size. Under load the whole pill
--- turns solid Peach or Red with the number in Crust, like the US pill:
--- bright, not a dimmed tint (that came out tan and mauve), and whole, since
--- dark digits past the fill's edge would vanish (memory can be Red at 40 %
--- used). Avenir Next Condensed Demi Bold: tabular digits, and its "100"
--- keeps 2 pt clear of the outline; the system font's doesn't fit. The swap
--- dot is a badge on MEM's top-right corner, ringed with a transparent cut so
--- it works on either menu bar colour.
-local MON_H, PILL_W, PILL_H, GLYPH_W, MON_GAP = 22, 21, 13, 11, 6
+-- The bar item, built as AlDente's battery is so it sits beside it at the
+-- same size (measured by Astra off a 2× capture): per metric a glyph (chip,
+-- DIMM) and a 23 × 12 pt pill with no outline — a 40 % white body, the load
+-- 90 % white from the left with a straight edge, and the number cut out of
+-- both, so the menu bar shows through. (An outlined 21 × 13 pill with white
+-- digits over a dim fill read lighter and a size off beside AlDente; an
+-- earlier XOR cut came out half solid, half hollow where the number crossed
+-- the fill's edge, which a plain cut-out doesn't.) Under load the whole
+-- body turns solid Peach or Red, the number still cut out, like the US pill:
+-- bright, not a dimmed tint (that came out tan and mauve), and whole, so it
+-- doesn't depend on the load (memory can be Red at 40 % used). The digits
+-- are AlDente's: the system font, Medium, 10 pt (tabular, and with no
+-- outline its "100" fits), cut 85 % deep so they read dark grey rather
+-- than black. A full cut in Avenir Next Condensed Bold came out stamped
+-- beside AlDente. The swap dot is a badge on
+-- MEM's top-right corner, ringed with a transparent cut so it works on
+-- either menu bar colour.
+local MON_H, PILL_W, PILL_H, GLYPH_W, MON_GAP = 22, 23, 12, 11, 6
 local MON_BLOCK = GLYPH_W + 2 + PILL_W
 local WHITE = { white = 1, alpha = 0.85 }
-local MON_FILL = { white = 1, alpha = 0.35 }
+local MON_BODY, MON_LOAD = { white = 1, alpha = 0.4 }, { white = 1, alpha = 0.9 }
+local MON_FONT = { name = ".AppleSystemUIFontMedium", size = 10, cut = 0.85 }
 
 -- The glyphs before the pills: a chip for CPU, a DIMM for memory (its notch
 -- off-centre, as on a real stick: that's what keeps it from reading as a
@@ -2340,50 +2346,52 @@ local function glyph(c, kind, x, y)
     end
 end
 -- The call group, left of the meters: Zoom's mic and the camera, in
--- Zoom's toolbar order, as 15 × 13 pt pills with a glyph. Live (unmuted,
--- camera on) is the loud state, solid Red with the glyph in Crust like a
--- loaded meter; off is a dim outline with the glyph struck through (the
--- strike cut out first, as macOS's mic.slash does). The mic shows only in a
--- Zoom meeting; the camera whenever one is in use, and in a meeting when off.
+-- Zoom's toolbar order, as 15 × 12 pt pills built like the meters, the glyph
+-- cut out: live (unmuted, camera on) is the loud state, solid Red like a
+-- loaded meter; off is the meters' 40 % body with the glyph struck through
+-- (a gap kept around the strike, as macOS's mic.slash has). The mic shows
+-- only in a Zoom meeting; the camera whenever one is in use, and in a
+-- meeting when off.
 local SEG_W, SEG_GAP = 15, 3
+local CUT = { white = 1 }  -- the glyph's ink: cut out of the pill (destinationOut)
 local function segment(c, ox, live, drawGlyph, slash)
     local top = (MON_H - PILL_H) / 2
-    local dim = { white = 1, alpha = 0.55 }
-    local ink = live and { hex = "#11111b" } or dim
     c:appendElements({
-        type = "rectangle", action = live and "fill" or "stroke", strokeWidth = 1,
-        strokeColor = dim, fillColor = { hex = MON.colors[2] },
-        roundedRectRadii = { xRadius = 3.5, yRadius = 3.5 },
-        frame = live and { x = ox, y = top, w = SEG_W, h = PILL_H }
-                      or { x = ox + 0.5, y = top + 0.5, w = SEG_W - 1, h = PILL_H - 1 },
+        type = "rectangle", action = "fill", roundedRectRadii = { xRadius = 3.5, yRadius = 3.5 },
+        fillColor = live and { hex = MON.colors[2] } or MON_BODY,
+        frame = { x = ox, y = top, w = SEG_W, h = PILL_H },
     })
-    local gx, gy = drawGlyph(ink, top)
+    local gx, gy = drawGlyph(top)
     local function p(px, py) return { x = ox + gx + px, y = gy + py } end
-    if not live then
-        c:appendElements({ type = "segments", action = "stroke", strokeWidth = 2.5, compositeRule = "clear",
-                           strokeColor = { white = 0 }, coordinates = { p(slash[1], slash[2]), p(slash[3], slash[4]) } },
-                         { type = "segments", action = "stroke", strokeWidth = 1, strokeColor = dim,
-                           strokeCapStyle = "butt", coordinates = { p(slash[1], slash[2]), p(slash[3], slash[4]) } })
+    if not live then  -- the body put back along the strike, then the strike cut out
+        local line = { p(slash[1], slash[2]), p(slash[3], slash[4]) }
+        c:appendElements({ type = "rectangle", action = "clip", roundedRectRadii = { xRadius = 3.5, yRadius = 3.5 },
+                           frame = { x = ox, y = top, w = SEG_W, h = PILL_H } },
+                         { type = "segments", action = "stroke", strokeWidth = 2.5, compositeRule = "copy",
+                           strokeColor = MON_BODY, coordinates = line },
+                         { type = "resetClip" },
+                         { type = "segments", action = "stroke", strokeWidth = 1, compositeRule = "destinationOut",
+                           strokeColor = CUT, strokeCapStyle = "butt", coordinates = line })
     end
 end
 
 local function micSegment(c, ox, muted)
-    segment(c, ox, not muted, function(ink, top)
-        local x, y = 3, top + 1  -- the 9 × 11 glyph box, centred in the pill
+    segment(c, ox, not muted, function(top)
+        local x, y = 3, top + 0.5  -- the 9 × 11 glyph box, centred in the pill
         local function p(px, py) return { x = ox + x + px, y = y + py } end
-        local style = { strokeWidth = 1, strokeColor = ink, strokeCapStyle = "butt" }
+        local cut = "destinationOut"
         c:appendElements({
-            type = "rectangle", action = muted and "stroke" or "fill", strokeWidth = 1,
-            strokeColor = ink, fillColor = ink, roundedRectRadii = { xRadius = 1.5, yRadius = 1.5 },
+            type = "rectangle", action = muted and "stroke" or "fill", strokeWidth = 1, compositeRule = cut,
+            strokeColor = CUT, fillColor = CUT, roundedRectRadii = { xRadius = 1.5, yRadius = 1.5 },
             frame = { x = ox + x + 3, y = y + 0.5, w = 3, h = 6 },
         }, {
-            type = "arc", action = "stroke", strokeWidth = 1, strokeColor = ink, arcRadii = false,
-            center = p(4.5, 4.5), radius = 3, startAngle = 90, endAngle = 270,
+            type = "arc", action = "stroke", strokeWidth = 1, strokeColor = CUT, arcRadii = false,
+            compositeRule = cut, center = p(4.5, 4.5), radius = 3, startAngle = 90, endAngle = 270,
         }, {
-            type = "segments", action = "stroke", strokeWidth = style.strokeWidth, strokeColor = ink,
+            type = "segments", action = "stroke", strokeWidth = 1, strokeColor = CUT, compositeRule = cut,
             strokeCapStyle = "butt", coordinates = { p(4.5, 7.5), p(4.5, 9.5) },
         }, {
-            type = "segments", action = "stroke", strokeWidth = style.strokeWidth, strokeColor = ink,
+            type = "segments", action = "stroke", strokeWidth = 1, strokeColor = CUT, compositeRule = cut,
             strokeCapStyle = "butt", coordinates = { p(2.5, 10), p(6.5, 10) },
         })
         return x, y
@@ -2391,15 +2399,16 @@ local function micSegment(c, ox, muted)
 end
 
 local function camSegment(c, ox, on)
-    segment(c, ox, on, function(ink, top)
-        local x, y = 2, top + 2.5  -- the 11 × 8 glyph box, centred in the pill
+    segment(c, ox, on, function(top)
+        local x, y = 2, top + 2  -- the 11 × 8 glyph box, centred in the pill
         local function p(px, py) return { x = ox + x + px, y = y + py } end
         c:appendElements({
             type = "rectangle", action = on and "fill" or "stroke", strokeWidth = 1,
-            strokeColor = ink, fillColor = ink, roundedRectRadii = { xRadius = 1.5, yRadius = 1.5 },
+            compositeRule = "destinationOut", strokeColor = CUT, fillColor = CUT,
+            roundedRectRadii = { xRadius = 1.5, yRadius = 1.5 },
             frame = { x = ox + x + 0.5, y = y + 1, w = 7, h = 6 },
         }, {
-            type = "segments", action = "fill", closed = true, fillColor = ink,
+            type = "segments", action = "fill", closed = true, fillColor = CUT, compositeRule = "destinationOut",
             coordinates = { p(8.5, 3.25), p(10.5, 1.75), p(10.5, 6.25), p(8.5, 4.75) },
         })
         return x, y
@@ -2407,7 +2416,7 @@ local function camSegment(c, ox, on)
 end
 
 -- `mic`: nil outside a Zoom meeting, else whether it's muted; `cam`: a
--- camera is in use. The meters always show, in a meeting too (113 pt with
+-- camera is in use. The meters always show, in a meeting too (117 pt with
 -- both pills): hiding calm ones to save width was tried, and the usage was
 -- missed.
 local function monLayout(mic, cam)
@@ -2431,23 +2440,27 @@ local function monIcon(cpu, mem, cpuLevel, memLevel, dot, mic, cam)
     local top = (MON_H - PILL_H) / 2
     local function block(x, kind, value, level)
         local px = x + GLYPH_W + 2
-        local inner = PILL_W - 3
-        glyph(c, kind, kind == "cpu" and x + 0.5 or x, (MON_H - 10) / 2)
+        local pill = { x = px, y = top, w = PILL_W, h = PILL_H }
+        local round = { xRadius = 3.5, yRadius = 3.5 }
+        glyph(c, kind, kind == "cpu" and x + 1.5 or x, (MON_H - 10) / 2)  -- both 2 pt from the pill
         c:appendElements({
-            type = "rectangle", action = "stroke", strokeWidth = 1, strokeColor = WHITE,
-            roundedRectRadii = { xRadius = 3.5, yRadius = 3.5 },
-            frame = { x = px + 0.5, y = top + 0.5, w = PILL_W - 1, h = PILL_H - 1 },
-        }, {
-            type = "rectangle", action = "fill", roundedRectRadii = { xRadius = 2, yRadius = 2 },
-            frame = { x = px + 1.5, y = top + 1.5, h = PILL_H - 3,
-                      w = level > 0 and inner or math.max(2, inner * math.min(value, 100) / 100) },
-            fillColor = level > 0 and { hex = MON.colors[level] } or MON_FILL,
-        }, {
-            type = "text", frame = { x = px, y = top, w = PILL_W, h = PILL_H },  -- digits centred on the pill (measured)
+            type = "rectangle", action = "fill", roundedRectRadii = round, frame = pill,
+            fillColor = level > 0 and { hex = MON.colors[level] } or MON_BODY,
+        })
+        if level == 0 then  -- the load, clipped to the body: a straight edge
+            c:appendElements({ type = "rectangle", action = "clip", roundedRectRadii = round, frame = pill },
+                { type = "rectangle", action = "fill", fillColor = MON_LOAD,
+                  frame = { x = px, y = top, h = PILL_H, w = math.max(1, PILL_W * math.min(value, 100) / 100) } },
+                { type = "resetClip" })
+        end
+        c:appendElements({
+            type = "text", compositeRule = "destinationOut",  -- cut out: the menu bar shows through
+            -- 15 px of digit in a 24 px pill at 2×: 4 above, 5 below, as AlDente
+            -- sets its own (measured off a screenshot of both)
+            frame = { x = px, y = top - 0.5, w = PILL_W, h = PILL_H + 2 },
             text = hs.styledtext.new(string.format("%d", math.floor(value + 0.5)), {
-                font = { name = "AvenirNextCondensed-DemiBold", size = 9.5 },
-                color = level > 0 and { hex = "#11111b" } or { white = 1 },
-                paragraphStyle = { alignment = "center" } }),
+                font = { name = MON_FONT.name, size = MON_FONT.size },
+                color = { white = 1, alpha = MON_FONT.cut }, paragraphStyle = { alignment = "center" } }),
         })
         return px + PILL_W
     end
@@ -2468,6 +2481,7 @@ local function monIcon(cpu, mem, cpuLevel, memLevel, dot, mic, cam)
     c:delete()
     return img
 end
+
 
 -- `ps -Aceo pid=,ppid=,pcpu=,rss=,comm=` → per app, not per process:
 -- { name, cpu, mem (bytes), count, pid (the root's) }. Each process counts towards its topmost
@@ -2757,6 +2771,7 @@ resourceMonitor.panelAction = panelAction
 resourceMonitor.panelEvent = panelEvent
 resourceMonitor.icon = monIcon  -- for rendering a state by hand: hs -c
 resourceMonitor.layout = monLayout
+resourceMonitor.font = MON_FONT  -- for trying a digit font by hand: hs -c
 function resourceMonitor.reset() mon = monNew() end
 
 -- The autosave name gives the item a stable ID for Thaw's layout.

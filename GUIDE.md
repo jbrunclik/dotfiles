@@ -672,17 +672,17 @@ displays, where it blends with the wallpaper and Ghostty. No app needed — this
 ## Resource monitor (menu bar)
 
 A Hammerspoon menu bar item shows **CPU and memory as two small meters**,
-each behind a tiny glyph (a chip, a memory stick), drawn like AlDente's
-battery next to them: an outline, a dim fill
-as wide as the load, and the number in solid white over it. Not cut out of the
-fill as AlDente's is: a number on the fill's edge came out half hollow and
-unreadable. Click it for a panel in AlDente's style (designed by Astra):
+each behind a tiny glyph (a chip, a memory stick), built as AlDente's
+battery next to them is, at its size (23 × 12 pt): no outline, a
+translucent body, the load in white from the left, and the number cut out
+so the menu bar shows through. Click it for a panel in AlDente's style (designed by Astra):
 3-minute graphs, the memory breakdown and the top 5 apps by CPU or memory.
 No app needed: it's a block of `init.lua` and one HTML file.
 
 - **Colour means load; calm is white.** Under load the whole meter turns solid
-  Peach or Red with a dark number, like the US input pill. That's the whole
-  meter, not just the load's share: dark digits past the fill would vanish.
+  Peach or Red, the number still cut out, like the US input pill. The whole
+  meter, not the load's share, so the colour reads whatever the number
+  (memory can be Red at 40 % used).
   CPU turns Peach at ≥70 % and Red at ≥90 % once that's held for 3 samples
   (6 s), and goes back only after 3 calmer samples, so a short spike doesn't
   make it flicker.
@@ -712,10 +712,15 @@ No app needed: it's a block of `init.lua` and one HTML file.
   shows at the legend's right when used, Peach while it's growing. That's why the top apps
   never add up to the header: wired and compressed memory belong to no app,
   and the rest is spread over hundreds of small daemons.
-- **Fixed width, 74 pt.** It's laid out for "100" so it never shifts. The digits
-  are Avenir Next Condensed Demi Bold: every digit is the same width, and its
-  "100" fits in the meter, which the system font's doesn't. The digits'
-  vertical offset was measured on a rendered icon to sit centred in the meter. The glyphs are drawn in `init.lua` (`glyph`):
+- **Fixed width, 78 pt.** It's laid out for "100" so it never shifts. The digits
+  are AlDente's: the system font, Medium, 10 pt, whose digits are all the
+  same width, cut 85 % deep so they read dark grey rather than black (a
+  full cut in a condensed bold came out stamped beside AlDente). The digits'
+  vertical offset was measured on a rendered icon to sit centred in the meter. Astra measured AlDente's
+  battery off a 2× capture: an earlier outlined 21 × 13 pill with white
+  digits over a dim fill read lighter and a size off beside it. (An earlier
+  cut-out, done as XOR, came out half hollow where the number crossed the
+  load's edge; a plain cut-out doesn't.) The glyphs are drawn in `init.lua` (`glyph`):
   Hammerspoon can't load SF Symbols.
 - **The panel is a web page** (`config/hammerspoon/monitor-panel.html`) in
   a borderless window under the item: a native menu takes only rows of text
@@ -734,12 +739,13 @@ No app needed: it's a block of `init.lua` and one HTML file.
 - **Mic and camera pills, left of the meters.** Red means live: a red mic
   while you're unmuted in a Zoom meeting, a red camera while any app has a
   camera on (Zoom, Teams in a browser, FaceTime; the Insta360's virtual
-  camera and Desk View count as the same one). Off shows as a dim
-  struck-through pill, the mic always in a meeting and the camera only in
+  camera and Desk View count as the same one), built like the meters with
+  the glyph cut out. Off shows as the meters' translucent body with the
+  glyph struck through, the mic always in a meeting and the camera only in
   one. Outside a meeting, with the camera off, neither shows. The camera
   pill appears the moment a camera turns on and goes 2 s after the last
   one stops, so an app checking a camera for a moment doesn't flash it.
-  The meters stay beside them, so in a call the item is 113 pt (hiding calm
+  The meters stay beside them, so in a call the item is 117 pt (hiding calm
   meters during calls was tried; the usage was missed).
 - **Click a pill to act on it**: the mic pill toggles mute, like Hyper+M;
   in a meeting the camera pill starts or stops Zoom's video (through its

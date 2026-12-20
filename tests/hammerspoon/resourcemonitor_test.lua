@@ -224,7 +224,7 @@ test("Resource monitor: in a meeting the camera shows even when off, beside the 
     assert(kinds(layout(true, false)) == "mic,cam,cpu,mem", "in a call: the call group and the meters")
     local parts, width = layout(false, true)
     assert(parts[1].x == 0 and parts[2].x == 18 and parts[3].x == 39, "call group spacing changed")
-    assert(width == 113, "call layout should be 113 pt, got " .. width)
+    assert(width == 117, "call layout should be 117 pt, got " .. width)
 end)
 
 test("Resource monitor: a click on the camera pill in a meeting starts or stops Zoom's video", function()
