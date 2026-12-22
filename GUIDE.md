@@ -1591,9 +1591,9 @@ is generated, not written by hand:
 - Karabiner remaps come from `karabiner.json` rule descriptions written as
   `[App: ]Hyper+<keys> → <action>`; a trailing `(…)` note is left out.
 
-Every Hammerspoon popup (this one and the Hyper+Space launcher) is drawn in
-three columns sized to the widest entry: key, description, and a dimmed
-trailing `(…)` note or hint.
+It's drawn in three columns sized to the widest entry: key, description, and
+a dimmed trailing `(…)` note or hint. (The Hyper+Space launcher has a panel of
+its own, and falls back to this style.)
 
 The cheatsheet uses as few side-by-side panels as fit the screen's height —
 one on the 5K, two on the MacBook. Sections are never split: each panel takes
@@ -1912,8 +1912,15 @@ number — everything else stays with Spotlight.
 | C | Claude (Hyper+7) | | |
 | T | Messages (Hyper+T) | P | *Prepare to share* |
 
-The panel lists them in this order: Hyper apps first, the rest
-alphabetically, System Settings last, then the commands (P).
+The panel (designed by Astra, in the resource monitor's style) is a small
+Dock: a tile per app with its key, icon and name, in this order: Hyper apps
+first, the rest alphabetically, System Settings last. Commands (P) are in the
+line at the bottom.
+
+- **A dot means the app is running**, as in the Dock. **The blue tile is the
+  app in front**, marked "Hide" because that's what its key does. Blue means
+  nothing else here.
+- **✦ is Hyper**: `✦ 4` on Slack's tile is Hyper+4, the direct key.
 
 - If the app is already in front, its key hides it instead (like Hyper+Q), so
   `Hyper+Space W` both summons and dismisses WhatsApp.
@@ -1929,6 +1936,12 @@ alphabetically, System Settings last, then the commands (P).
   more press undoes a mistaken one. Beside you but covered (Notion raised
   over Slack's half) counts as not beside: Shift+S brings Slack up there.
 - The panel shows straight away; typing the letter from memory just flashes it.
+  It's a web page (`config/hammerspoon/launcher-panel.html`) loaded hidden when
+  Hammerspoon starts, so a press only fills in what's running: about 50 ms
+  to the screen. While the page is loading, or if it has stopped answering,
+  you get a plain text list instead and the page is reloaded; the keys work
+  either way. Icons are read once at load, and so is the HTML: reload
+  Hammerspoon after editing it or when an app's icon changes.
 - `Escape`, any key not in the list, `Hyper+Space` again or 3 s of nothing
   closes it without doing anything. Its keys only work while it's open — an
   event tap swallows them — so they never reach the app underneath.

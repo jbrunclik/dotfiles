@@ -1522,8 +1522,8 @@ function hyperCheatsheetExport(path)
 end
 
 -- Sections ({ name, note, entries = {{ key, desc }} }) as Catppuccin styled
--- text with `footer` dimmed at the end; the cheatsheet and the launcher panel
--- both draw with it
+-- text with `footer` dimmed at the end; the cheatsheet and the launcher's
+-- fallback panel both draw with it
 local function overlayText(sections, footer)
     local font = { name = "Maple Mono NF", size = 15 }
     local mocha = {
@@ -1863,11 +1863,74 @@ for _, cmd in ipairs(launcherCommands) do
     table.insert(launcherEntries, { key = key:upper(), desc = desc })
 end
 
-local launcherPanel, launcherTimer
+-- The panel is a web page (launcher-panel.html, designed by Astra), loaded
+-- hidden at startup so Hyper+Space only has to show it. Icons go to the page
+-- once, when it has loaded; each press sends just what's running and in front.
+-- `ready` is cleared by each press and set again when the page answers, so
+-- while it's loading, or after its web process has died, the press shows the
+-- text panel instead. Global, for the tests and `hs -c`.
+-- `window` is the web view's size: the panel's plus its CSS shadow, 24 pt each
+-- side, 8 above and 48 below. (Fields, not locals: this file is near Lua's
+-- limit of 200.)
+launcher = { ready = false, w = 890, h = 326, side = 24, top = 8, window = { w = 890 + 2 * 24, h = 326 + 8 + 48 } }
+
+function launcher.data()
+    local apps, commands = {}, {}
+    for _, app in ipairs(launcherApps) do
+        local running, hyperKey = getApp(app[2]), appHyperKeys[app[2]]
+        table.insert(apps, { key = app[1]:upper(), name = app[3] or app[2], hyper = hyperKey and hyperKey:upper(),
+                             running = running ~= nil, front = running ~= nil and running:isFrontmost() })
+    end
+    for _, cmd in ipairs(launcherCommands) do
+        table.insert(commands, { key = cmd[1]:upper(), name = (cmd[3]:gsub("%s*%b()$", "")) })
+    end
+    return { apps = apps, commands = commands }
+end
+
+function launcher.load()
+    launcher.ready = false
+    if launcher.view then launcher.view:delete() end
+    launcher.content = hs.webview.usercontent.new("hs"):setCallback(function()  -- its one message: loaded
+        local icons = {}
+        for _, app in ipairs(launcherApps) do
+            local img = hs.image.imageFromAppBundle(BUNDLE_IDS[app[2]])
+            icons[app[3] or app[2]] = img and img:setSize({ w = 96, h = 96 }, true):encodeAsURLString()
+        end
+        launcher.view:evaluateJavaScript("setIcons(" .. hs.json.encode(icons) .. ")")
+        launcher.ready = true
+    end)
+    launcher.view = hs.webview.new({ x = 0, y = 0, w = launcher.window.w, h = launcher.window.h },
+        { developerExtrasEnabled = false }, launcher.content)
+        :windowStyle({ "borderless", "nonactivating" })
+        :transparent(true):shadow(false)
+        :allowGestures(false):allowNewWindows(false)
+        :level(hs.canvas.windowLevels.overlay)
+        :behaviorAsLabels({ "canJoinAllSpaces", "transient", "fullScreenAuxiliary" })
+        :deleteOnClose(false)
+        :url("file://" .. configDir .. "/launcher-panel.html")
+end
+launcher.load()
+
+-- The page, centred by its panel rather than its window; false when it isn't
+-- there to show
+function launcher.show()
+    if not launcher.ready then return false end
+    launcher.ready = false
+    local view, f = launcher.view, hs.screen.mainScreen():frame()
+    view:evaluateJavaScript("render(" .. hs.json.encode(launcher.data()) .. "); true", function(ok)
+        if ok and view == launcher.view then launcher.ready = true end
+    end)
+    view:frame({ x = f.x + (f.w - launcher.w) / 2 - launcher.side, y = f.y + (f.h - launcher.h) / 2 - launcher.top,
+                 w = launcher.window.w, h = launcher.window.h }):show()
+    return true
+end
+
+local launcherPanel, launcherTimer  -- the panel that's up: the page or the text one
 local function closeLauncher()
     if launcherTimer then launcherTimer:stop(); launcherTimer = nil end
     launcherTap:stop()
-    if launcherPanel then launcherPanel:delete(); launcherPanel = nil end
+    if launcherPanel == launcher.view then launcherPanel:hide() elseif launcherPanel then launcherPanel:delete() end
+    launcherPanel = nil
 end
 -- Global so it isn't garbage-collected. Hyper+Space itself never reaches it:
 -- hotkeys are dispatched before event taps see the key.
@@ -1890,9 +1953,14 @@ end)
 
 bindHyper("space", "Launcher", "launcher", "App launcher: then one key (panel lists them)", function()
     if launcherPanel then closeLauncher(); return end
-    launcherPanel = overlayCanvas({ overlayText(
-        { { name = "Launcher", entries = launcherEntries } }, "Shift+key: beside this window · Esc or any other key to close") })
-    launcherPanel:level(hs.canvas.windowLevels.overlay):show()
+    if launcher.show() then
+        launcherPanel = launcher.view
+    else
+        launcher.load()
+        launcherPanel = overlayCanvas({ overlayText(
+            { { name = "Launcher", entries = launcherEntries } }, "Shift+key: beside this window · Esc or any other key to close") })
+        launcherPanel:level(hs.canvas.windowLevels.overlay):show()
+    end
     launcherTap:start()
     launcherTimer = hs.timer.doAfter(3, closeLauncher)
 end)

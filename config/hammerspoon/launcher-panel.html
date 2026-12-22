@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Launcher</title>
+<!--
+  The Hyper+Space launcher's panel (init.lua, "launcher"), designed by Astra
+  in monitor-panel.html's language. Loaded once, hidden, when Hammerspoon
+  starts: Lua sends the icons then (setIcons) and, on each Hyper+Space, which
+  apps are running and in front (render). Display only: the keys, the timeout
+  and closing are Lua's, and the window never takes focus. No animation: the
+  panel is often up for a fraction of a second. Catppuccin Mocha; blue means
+  "in front", nothing else.
+-->
+<style>
+  :root {
+    --text: #cdd6f4; --sub: #bac2de; --blue: #89b4fa; --lavender: #b4befe; --crust: #11111b;
+    --tile-line: rgba(255, 255, 255, 0.10);
+    --hi: rgba(255, 255, 255, 0.13);
+    --key-line: rgba(255, 255, 255, 0.17);
+    --ui: -apple-system, "SF Pro Text", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  /* The window is larger than the panel by its shadow: 24 pt each side, 8 above, 48 below */
+  html, body { background: transparent; overflow: hidden; }
+  body { padding: 8px 24px 48px; }
+
+  .panel {
+    width: 890px; height: 326px; padding: 14px; display: flex; flex-direction: column;
+    border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 26px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.052), rgba(255,255,255,0.012) 38%, rgba(255,255,255,0) 70%),
+                rgba(40, 42, 56, 0.97);
+    box-shadow: inset 0 1px 0 var(--hi), 0 18px 40px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.3);
+    font: 13px/1.25 var(--ui); color: var(--text);
+    -webkit-font-smoothing: antialiased; user-select: none; cursor: default;
+  }
+  .apps { display: grid; grid-template-columns: repeat(7, 116px); grid-auto-rows: 128px; gap: 8px; flex: none; }
+  .tile {
+    position: relative; overflow: hidden; text-align: center;
+    border: 1px solid var(--tile-line); border-radius: 18px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.087), rgba(255,255,255,0.063));
+    box-shadow: inset 0 1px 0 var(--hi);
+  }
+
+  /* The key to press: the largest text in the tile */
+  .key {
+    position: absolute; top: 9px; left: 9px; width: 32px; height: 32px; display: grid; place-items: center;
+    border: 1px solid var(--key-line); border-radius: 10px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.065), rgba(255,255,255,0.008)), rgba(17, 17, 27, 0.48);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.095), 0 2px 0 rgba(17,17,27,0.32);
+    font: 650 21px/1 var(--ui);
+  }
+  .key.low { font-size: 25px; padding-bottom: 5px; }
+  /* Its own Hyper key, if it has one: ✦ is Hyper */
+  .hyper { position: absolute; top: 14px; right: 10px; font-size: 12px; line-height: 16px; font-weight: 650; }
+  .hyper i { font-style: normal; font-size: 10.5px; color: var(--sub); margin-right: 3px; }
+
+  .icon, .mono { position: absolute; top: 42px; left: 50%; width: 48px; height: 48px; margin-left: -24px; }
+  .mono {  /* an app with no icon (not installed) */
+    width: 40px; height: 40px; margin: 4px 0 0 -20px; display: grid; place-items: center; border-radius: 11px;
+    background: #303244; border: 1px solid rgba(180,190,254,0.22); color: var(--lavender); font-size: 15px; font-weight: 600;
+  }
+  .name {
+    position: absolute; top: 91px; left: 3px; right: 3px; line-height: 17px; font-weight: 500; letter-spacing: -.02em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  /* Running: a dot, as in the Dock. In front: blue, and what its key will do */
+  .state { position: absolute; top: 109px; left: 0; right: 0; height: 14px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--blue); }
+  .state i { width: 5px; height: 5px; border-radius: 50%; background: var(--sub); }
+  .front { border-color: rgba(137,180,250,0.78); background: linear-gradient(180deg, rgba(137,180,250,0.13), rgba(137,180,250,0.05)), rgba(27,32,47,0.5); }
+  .front .key { color: var(--crust); border-color: rgba(205,214,244,0.3); background: linear-gradient(180deg, #a5c6fb, var(--blue)); }
+  .front .state i { background: var(--blue); }
+  .front .name { font-weight: 600; }
+
+  .foot { flex: 1; padding-top: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; color: var(--sub); }
+  .foot span { display: flex; align-items: center; gap: 6px; }
+  .foot span + span { margin-left: 16px; padding-left: 16px; border-left: 1px solid rgba(205,214,244,0.2); }
+  .foot kbd {
+    height: 19px; min-width: 21px; padding: 0 6px; display: grid; place-items: center; border-radius: 6px;
+    border: 1px solid var(--key-line); background: rgba(17,17,27,0.25); color: var(--text); font: 550 11px/1 var(--ui);
+  }
+</style>
+</head>
+<body>
+<div class="panel">
+  <div class="apps" id="apps"></div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let icons = {};
+
+  // Called by Lua once the page has loaded: app name → PNG data URL
+  window.setIcons = function (map) { icons = map; };
+
+  // Called by Lua on each Hyper+Space, with { apps, commands } in panel order
+  window.render = function ({ apps, commands }) {
+    $('apps').innerHTML = apps.map((a) => `
+      <div class="tile${a.front ? ' front' : ''}">
+        <div class="key${a.key === ',' ? ' low' : ''}">${esc(a.key)}</div>
+        ${a.hyper ? `<div class="hyper"><i>✦</i>${esc(a.hyper)}</div>` : ''}
+        ${icons[a.name] ? `<img class="icon" src="${icons[a.name]}" alt="" decoding="sync">` : `<div class="mono">${esc(a.name.slice(0, 2))}</div>`}
+        <div class="name">${esc(a.name)}</div>
+        <div class="state">${a.running ? '<i></i>' : ''}${a.front ? 'Hide' : ''}</div>
+      </div>`).join('');
+    $('foot').innerHTML = commands.map((c) => `<span><kbd>${esc(c.key)}</kbd>${esc(c.name)}</span>`).join('')
+      + '<span><kbd>⇧ Shift</kbd>+<kbd>key</kbd>Place beside this window</span><span><kbd>Esc</kbd>Close</span>';
+  };
+  window.webkit?.messageHandlers?.hs?.postMessage({ action: 'ready' });
+</script>
+</body>
+</html>

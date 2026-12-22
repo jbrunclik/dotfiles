@@ -130,7 +130,7 @@ A PostToolUse hook (`.claude/hooks/check-config.sh`) validates each edited file
   (`windows_test.lua`), audio setups switched as fake devices come and go
   (`audio_test.lua`), the Studio layer's Shelly requests (`studio_test.lua`),
   Slack parked on your own DM (`slack_test.lua`), the border hidden during
-  Mission Control (`missioncontrol_test.lua`), the launcher's keys
+  Mission Control (`missioncontrol_test.lua`), the launcher's keys and panel
   (`launcher_test.lua`), Zoom mute bursts against a Zoom that shows each
   toggle late (`zoommute_test.lua`), the menu bar resource monitor's
   colours, swap dot, mic/camera pills and click panel from fake CPU,

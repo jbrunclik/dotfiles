@@ -72,3 +72,57 @@ test("Launcher Shift+S brings up a covered Slack beside you, and only a visible 
     f = slack:frame()
     assert(f.w > 1400, string.format("visible pair: Slack w=%d, not maximized", f.w))
 end)
+
+-- The panel is a web page loaded at startup; hs.panelMessage("ready") is the
+-- page saying it has loaded
+local function appData(name)
+    for _, a in ipairs(launcher.data().apps) do if a.name == name then return a end end
+end
+
+test("Launcher: the page shows what's running and what's in front", function()
+    setup()
+    local ghostty, slack, music = appData("Ghostty"), appData("Slack"), appData("Music")
+    assert(ghostty.running and ghostty.front and ghostty.hyper == "1", "Ghostty isn't shown as in front, on Hyper+1")
+    assert(slack.running and not slack.front, "Slack isn't shown as running behind")
+    assert(not music.running and not music.front and not music.hyper, "Music, not running, is shown as something else")
+    local commands = launcher.data().commands
+    assert(#commands == 1 and commands[1].key == "P" and commands[1].name == "Prepare to share",
+        "the footer's command: " .. tostring(commands[1] and commands[1].name))
+end)
+
+test("Launcher: the page opens centred once loaded, and a key or Hyper+Space closes it", function()
+    setup()
+    hs.panelMessage("ready")
+    hs.pressNow("space")
+    assert(launcher.view:isVisible(), "Hyper+Space didn't show the page")
+    local f = launcher.view:frame()
+    assert(math.abs(f.x + f.w / 2 - 1512 / 2) < 1, "not centred: x=" .. f.x .. " w=" .. f.w)
+    hs.typeKey("s")
+    assert(not launcher.view:isVisible(), "a key left the page up")
+    assert(hs.focused():application() == apps.slack, "S didn't bring Slack forward")
+    hs.pressNow("space")
+    assert(launcher.view:isVisible(), "the page didn't open a second time")
+    hs.pressNow("space")
+    assert(not launcher.view:isVisible(), "Hyper+Space again left the page up")
+end)
+
+test("Launcher: a page that isn't loaded, or stopped answering, falls back to text; keys still work", function()
+    setup()
+    hs.pressNow("space")
+    assert(not launcher.view:isVisible(), "showed a page that hasn't loaded")
+    hs.typeKey("s")
+    assert(hs.focused():application() == apps.slack, "S didn't work from the text panel")
+    hs.panelMessage("ready")
+    hs.pageDead = true
+    hs.pressNow("space")  -- finds out: no answer
+    hs.typeKey("escape")
+    local dead = launcher.view
+    hs.pressNow("space")
+    hs.pageDead = false
+    assert(launcher.view ~= dead and not launcher.view:isVisible(), "a dead page was shown again, not reloaded")
+    hs.typeKey("escape")
+    hs.panelMessage("ready")
+    hs.pressNow("space")
+    assert(launcher.view:isVisible(), "the reloaded page isn't used")
+    hs.typeKey("escape")
+end)

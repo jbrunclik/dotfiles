@@ -59,7 +59,7 @@ what to watch out for.
 |---|---|---|
 | Hyper key, nav layer | [Karabiner-Elements](https://karabiner-elements.pqrs.org/) — Caps Lock is Hyper when held, Backspace when tapped | `config/karabiner/` |
 | Keyboardio Model 100 | Firmware keymap with a lit Hyper layer and a Studio layer for the room's Shelly covers and lights — `keyboardio-layers`, `keyboardio-backup` | `config/keyboardio/model100.json` |
-| Windows, apps, cheatsheet | [Hammerspoon](https://www.hammerspoon.org/) — layouts, app focus, Messages, Zoom mute and join, audio setups that follow the headset and the dock, Slack parked on your own DM so nothing gets marked read, a link router (work → Chrome, rest → Dia); reloads on save | `config/hammerspoon/` |
+| Windows, apps, cheatsheet | [Hammerspoon](https://www.hammerspoon.org/) — layouts, app focus, Messages, Zoom mute and join, audio setups that follow the headset and the dock, a Dock-like one-key launcher, Slack parked on your own DM so nothing gets marked read, a link router (work → Chrome, rest → Dia); reloads on save | `config/hammerspoon/` |
 
 **Editors and Git**
 

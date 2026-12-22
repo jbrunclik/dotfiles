@@ -270,6 +270,7 @@ function M.reset()
     appWatchers, M.urls, M.axPressed = {}, {}, {}
     observers, M.windowList, M.tasks = {}, {}, {}
     taps, cameras = {}, {}
+    M.js, M.pageDead = {}, false
     M.cpuTicks = { user = 0, system = 0, nice = 0, idle = 0 }
     M.vm = { anonymousPages = 0, pagesPurgeable = 0, pagesWiredDown = 0, pagesUsedByVMCompressor = 0,
              pageSize = 16384, memSize = 64 * 1024 ^ 3 }
@@ -615,8 +616,8 @@ hs.menubar = setmetatable({
     end,
 }, stubMeta)
 
--- Webviews (the resource monitor's panel): each records its frame, whether
--- it's shown and the JavaScript run in it (M.js); M.panelMessage(action)
+-- Webviews (the resource monitor's panel, the launcher): each records its
+-- frame, whether it's shown and the JavaScript run in it (M.js); M.panelMessage(action)
 -- posts a message from the page, as its buttons do
 M.js = {}
 local userContent
@@ -630,7 +631,11 @@ hs.webview = setmetatable({
         function v:show() self.visible = true return self end
         function v:hide() self.visible = false return self end
         function v:isVisible() return self.visible end
-        function v:evaluateJavaScript(js) table.insert(M.js, js) end
+        -- The page answers at once, unless M.pageDead (its web process gone)
+        function v:evaluateJavaScript(js, fn)
+            table.insert(M.js, js)
+            if fn and not M.pageDead then fn(true) end
+        end
         return setmetatable(v, stubMeta)
     end,
     usercontent = setmetatable({
