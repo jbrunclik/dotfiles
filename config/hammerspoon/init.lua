@@ -13,6 +13,7 @@ local configDir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 -- have 200 locals, this one is close, and past it nothing loads at all.
 local notice = dofile(configDir .. "/notice.lua")      -- notice(icon, text): feedback on screen
 local webPanel = dofile(configDir .. "/webpanel.lua")  -- a popup drawn by a web page
+picker = dofile(configDir .. "/picker.lua")(webPanel)  -- a searchable list; global, for the tests and `hs -c`
 
 local hyper = { "cmd", "alt", "ctrl", "shift" }
 
@@ -69,6 +70,7 @@ local function bindHyperKey(key, id, desc, fn)
     hs.hotkey.bind(hyper, ansiKeys[key] or key, function()
         keyPresses = keyPresses + 1
         logUsage("Hyper+" .. key, desc, id)
+        if id ~= "pick-window" then picker.close() end  -- that key toggles it
         fn()
     end)
 end
@@ -586,18 +588,12 @@ bindHyper("down", "Windows", "undo-move", "Undo the last move (again: redo)", fu
     end
 end)
 
--- Hyper+G = every window in one fuzzy list, front to back (minimized ones
--- last), typed over app name and title. Ghostty titles carry the folder and
--- the running command, so a particular Claude session is a few keystrokes.
-windowPicker = hs.chooser.new(function(choice)
-    if not choice then return end
-    local win = hs.window.get(choice.id)
-    if not win then return end
-    if win:isMinimized() then win:unminimize() end
-    win:focus()
-end)
-windowPicker:searchSubText(true)
+-- Hyper+G = every window in one list, front to back (minimized ones last),
+-- filtered by typing parts of the app name and title. Ghostty titles carry the
+-- folder and the running command, so a particular Claude session is a few
+-- keystrokes.
 bindHyper("g", "Windows", "pick-window", "Pick a window by app or title", function()
+    if picker.close() then return end
     local choices, seen = {}, {}
     local function add(w)
         if seen[w:id()] or not w:isStandard() then return end
@@ -605,15 +601,17 @@ bindHyper("g", "Windows", "pick-window", "Pick a window by app or title", functi
         local app = w:application()
         table.insert(choices, {
             text = w:title() ~= "" and w:title() or app:name(),
-            subText = app:name() .. (w:isMinimized() and " · minimized" or ""),
-            image = hs.image.imageFromAppBundle(app:bundleID() or ""),
-            id = w:id(),
+            sub = app:name() .. (w:isMinimized() and " · minimized" or ""),
+            bundleID = app:bundleID(),
+            win = w,  -- not its ID: hs.window.get lists every window again
         })
     end
     for _, w in ipairs(hs.window.orderedWindows()) do add(w) end
     for _, w in ipairs(hs.window.allWindows()) do if w:isMinimized() then add(w) end end
-    windowPicker:choices(choices)
-    windowPicker:show()
+    picker.open("Windows", choices, function(choice)
+        if choice.win:isMinimized() then choice.win:unminimize() end
+        choice.win:focus()
+    end)
 end)
 
 -- Hyper+F = toggle native fullscreen
@@ -973,15 +971,11 @@ local function pressMeeting(cards, ask)
         cards[1].button:performAction("AXPress")
         return
     end
-    local chooser = hs.chooser.new(function(choice)
-        if choice then cards[choice.index].button:performAction("AXPress") end
-    end)
     local choices = {}
     for i, c in ipairs(cards) do
-        table.insert(choices, { text = c.name, subText = c.status .. " · " .. c.time, index = i })
+        choices[i] = { text = c.name, sub = c.status .. " · " .. c.time, bundleID = BUNDLE_IDS["zoom.us"], button = c.button }
     end
-    -- Sized to the meetings, not the default screenful; ⌘1–9 pick a row
-    chooser:choices(choices):rows(#choices):width(30):show()
+    picker.open("Meetings", choices, function(choice) choice.button:performAction("AXPress") end)
 end
 
 local function joinNextMeeting()
@@ -1648,7 +1642,7 @@ function hyperCheatsheetImage(path)
     if not cheatsheetPanel.ready then return false end
     cheatsheetPanel.render({ sections = cheatsheetSections() }, function(size)
         cheatsheetPanel.place(size.w, size.h)
-        hs.timer.doAfter(0.5, function()
+        cheatsheetPanel.timer = hs.timer.doAfter(0.5, function()
             local image = hs.window.snapshotForID(cheatsheetPanel.view:hswindow():id())
             cheatsheetPanel.view:hide()
             image:saveToFile(path)
@@ -1675,7 +1669,7 @@ local function showCheatsheet()
         hold.page = true
         cheatsheetPanel.place(size.w, size.h)
     end)
-    hs.timer.doAfter(0.3, showText)  -- no answer: don't leave the hold empty
+    hold.timer = hs.timer.doAfter(0.3, showText)  -- no answer: don't leave the hold empty
 end
 
 local function hideCheatsheet()

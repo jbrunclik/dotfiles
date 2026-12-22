@@ -1,5 +1,5 @@
 -- A popup drawn by a web page in this directory (the launcher, the
--- cheatsheet): loaded once, hidden, so showing it only fills it in. The
+-- cheatsheet, the picker): loaded hidden, so showing it only fills it in. The
 -- window is borderless, transparent and never takes focus.
 --
 -- `ready` is cleared by each ask() and set again when the page answers. So
@@ -10,18 +10,22 @@
 local SIDE, TOP, BOTTOM = 24, 8, 48
 local dir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 
--- `onLoad(view)`, optional: the page has loaded
-return function(file, onLoad)
+-- `onLoad(view)`, optional: the page has loaded. `onMessage(body)`, optional:
+-- anything else it posts.
+return function(file, onLoad, onMessage)
     local panel = { ready = false }
 
     function panel.load()
         panel.ready = false
         if panel.view then panel.view:delete() end
-        -- Kept in the table so it isn't garbage-collected. The page posts one
-        -- message, when it has loaded.
-        panel.content = hs.webview.usercontent.new("hs"):setCallback(function()
-            if onLoad then onLoad(panel.view) end
+        -- Kept in the table so it isn't garbage-collected
+        panel.content = hs.webview.usercontent.new("hs"):setCallback(function(message)
+            if message.body.action ~= "ready" then
+                if onMessage then onMessage(message.body) end
+                return
+            end
             panel.ready = true
+            if onLoad then onLoad(panel.view) end
         end)
         panel.view = hs.webview.new({ x = 0, y = 0, w = 100, h = 100 }, { developerExtrasEnabled = false }, panel.content)
             :windowStyle({ "borderless", "nonactivating" })
@@ -49,6 +53,12 @@ return function(file, onLoad)
         local f = hs.screen.mainScreen():frame()
         panel.view:frame({ x = f.x + (f.w - w) / 2 - SIDE, y = f.y + (f.h - h) / 2 - TOP,
                            w = w + 2 * SIDE, h = h + TOP + BOTTOM }):show()
+    end
+
+    -- Whether a point on screen is on the visible panel, not its shadow
+    function panel.contains(p)
+        local f = panel.view:frame()
+        return p.x >= f.x + SIDE and p.x <= f.x + f.w - SIDE and p.y >= f.y + TOP and p.y <= f.y + f.h - BOTTOM
     end
 
     panel.load()

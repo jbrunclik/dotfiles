@@ -1962,6 +1962,30 @@ line at the bottom.
   `launcherCommands`; a new app also needs its bundle ID in `BUNDLE_IDS`.
   Keys are physical, so they survive the Czech layout.
 
+### Picker (Hammerspoon)
+
+A search line and a list in the launcher's style, designed by Astra. Hyper+G
+opens it with every window, front to back, minimized ones last; Hyper+Return
+does when several Zoom meetings start at about the same time.
+
+| Key | Action |
+|---|---|
+| Typing | Filters by title and app: words in any order, accents ignored (`cestina` finds "Čeština") |
+| ↑ ↓, Tab, Ctrl+N / P | Move; it wraps around |
+| Return, or a click | Pick |
+| Cmd+1–9 | Pick one of the first nine directly |
+| Option+⌫, Cmd+⌫ | Delete a word, everything |
+| Esc, a click elsewhere, any other Hyper or Cmd shortcut | Close |
+
+- **It never takes focus**, like the launcher: an event tap reads the keys while
+  it's open. So there's no pasting, and no dead keys for composing accents;
+  the search doesn't need them.
+- **Its page loads on the first use**, not at startup, as it's rarely needed:
+  about 0.3 s that time, 0.1 s after. Keys typed meanwhile count. If the page isn't up in a
+  second, Hammerspoon's stock list opens instead with what you typed.
+- It's `config/hammerspoon/picker.lua` (`picker.open(title, choices, fn)`),
+  usable for any list.
+
 ### Notices (Hammerspoon)
 
 The short alerts after a key (mute, audio setup, keep awake, errors) are a

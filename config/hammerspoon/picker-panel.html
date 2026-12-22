@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Picker</title>
+<!--
+  The picker's panel (picker.lua), designed by Astra in the launcher's
+  language. Loaded on the first use. Display only: Lua calls render() after
+  every key with the rows left, and a click on a row goes back as
+  {action: 'pick', index}. The first call after opening (the one with icons) sets the height, so filtering never
+  makes it jump. Blue is the selection, nothing else.
+-->
+<style>
+  :root {
+    --text: #cdd6f4; --sub: #bac2de; --blue: #89b4fa; --lavender: #b4befe; --crust: #11111b;
+    --line: rgba(255,255,255,.10); --hi: rgba(255,255,255,.13); --key-line: rgba(255,255,255,.17);
+    --ui: -apple-system, "SF Pro Text", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: transparent; overflow: hidden; }
+  body { padding: 8px 24px 48px; }
+  .panel {
+    width: 720px; padding: 14px; display: flex; flex-direction: column;
+    border: 1px solid rgba(255,255,255,.15); border-radius: 26px;
+    background: linear-gradient(180deg,rgba(255,255,255,.052),rgba(255,255,255,.012) 38%,transparent 70%),
+                rgba(40,42,56,.97);
+    box-shadow: inset 0 1px 0 var(--hi), 0 18px 40px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.3);
+    font: 13px/1.25 var(--ui); color: var(--text);
+    -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; cursor: default;
+  }
+  .search {
+    height: 50px; display: flex; align-items: center; gap: 12px; padding: 0 15px; margin-bottom: 8px;
+    border: 1px solid var(--key-line); border-radius: 16px;
+    background: linear-gradient(180deg,rgba(255,255,255,.038),transparent),rgba(17,17,27,.42);
+    box-shadow: inset 0 1px 2px rgba(17,17,27,.22), 0 1px 0 var(--line);
+  }
+  .search svg { flex: none; color: var(--sub); }
+  .field { flex: 1; min-width: 0; overflow: hidden; white-space: pre; font: 450 18px/24px var(--ui); }
+  .caret { display: inline-block; width: 2px; height: 21px; vertical-align: -4px; background: var(--text); border-radius: 1px; }
+  #hint { color: var(--sub); padding-left: 3px; }
+  #count { flex: none; color: var(--sub); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  #list { overflow: hidden; flex: none; }
+  .row {
+    height: 56px; position: relative; display: flex; align-items: center; gap: 12px; padding: 0 14px;
+    border: 1px solid transparent; border-radius: 14px;
+  }
+  .icon, .mono { width: 36px; height: 36px; flex: none; }
+  .mono {
+    width: 32px; height: 32px; margin: 2px; display: grid; place-items: center; border-radius: 9px;
+    background: #303244; border: 1px solid rgba(180,190,254,.22); color: var(--lavender); font: 600 13px/1 var(--ui);
+  }
+  .copy { flex: 1; min-width: 0; }
+  .name, .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .name { font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: -.012em; }
+  .sub { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--sub); }
+  .shortcut { flex: none; color: var(--sub); font: 500 12px/1 var(--ui); font-variant-numeric: tabular-nums; }
+  .selected {
+    border-color: rgba(137,180,250,.82);
+    background: linear-gradient(180deg,rgba(137,180,250,.22),rgba(137,180,250,.13)),rgba(27,32,47,.72);
+    box-shadow: inset 0 1px 0 var(--hi);
+  }
+  .selected::before {
+    content: ""; position: absolute; left: 5px; width: 4px; height: 28px; border-radius: 3px; background: var(--blue);
+  }
+  .selected .name { font-weight: 600; color: #e2e8ff; }
+  .selected .shortcut { color: #afceff; font-weight: 600; }
+  .empty { height: 100%; display: grid; place-items: center; color: var(--sub); font-size: 14px; }
+  .foot {
+    height: 35px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; color: var(--sub);
+  }
+  .foot span { display: flex; align-items: center; gap: 6px; }
+  .foot span + span { margin-left: 16px; padding-left: 16px; border-left: 1px solid rgba(205,214,244,.2); }
+  .foot kbd {
+    height: 19px; min-width: 21px; padding: 0 6px; display: grid; place-items: center; border-radius: 6px;
+    border: 1px solid var(--key-line); background: rgba(17,17,27,.25); color: var(--text); font: 550 11px/1 var(--ui);
+  }
+</style>
+</head>
+<body>
+<div class="panel" id="panel">
+  <div class="search">
+    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <circle cx="8.4" cy="8.4" r="6.1"/><path d="M13 13l4.8 4.8"/>
+    </svg>
+    <div class="field" id="field"><span id="query"></span><i class="caret"></i><span id="hint"></span></div>
+    <div id="count"></div>
+  </div>
+  <div id="list"></div>
+  <div class="foot">
+    <span><kbd>↑</kbd><kbd>↓</kbd>Move</span><span><kbd>↩</kbd>Pick</span>
+    <span><kbd>⌘ 1–9</kbd>Pick directly</span><span><kbd>Esc</kbd>Close</span>
+  </div>
+</div>
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const post = msg => window.webkit?.messageHandlers?.hs?.postMessage(msg);
+  const list = $('list'), panel = $('panel'), rowH = 56;
+  let cache = {}, slots = 0;
+  window.render = function ({title, query = '', selected, total, rows = [], icons}) {
+    if (icons) { cache = icons; slots = 0; list.scrollTop = 0; }  // just opened
+    if (!slots) {
+      slots = Math.max(1, Math.min(9, rows.length));
+      list.style.height = slots * rowH + 'px';
+    }
+    $('query').textContent = query;
+    $('hint').textContent = query ? '' : 'Search ' + title.toLowerCase();
+    $('field').scrollLeft = query ? $('field').scrollWidth : 0;
+    $('count').textContent = query ? `${rows.length} of ${total}` : total;
+    const oldTop = list.scrollTop;
+    list.innerHTML = rows.map(({icon, text, sub, n}, i) => {
+      const src = cache[icon], mono = (title === 'Windows' ? sub : text) || text || '?';
+      const picture = /^data:image\/png;base64,/i.test(src) ?
+        `<img class="icon" src="${esc(src)}" alt="" decoding="sync">` :
+        `<div class="mono">${esc(Array.from(mono).slice(0,2).join(''))}</div>`;
+      return `<div class="row${i+1 === selected ? ' selected' : ''}" data-index="${i+1}">
+        ${picture}<div class="copy"><div class="name">${esc(text)}</div><div class="sub">${esc(sub)}</div></div>
+        ${n ? `<div class="shortcut">⌘${esc(n)}</div>` : ''}</div>`;
+    }).join('') || '<div class="empty">Nothing matches</div>';
+    const top = (selected - 1) * rowH;
+    list.scrollTop = rows.length ? Math.max(0, top + rowH - slots * rowH, Math.min(oldTop, top)) : 0;
+    return {w: panel.offsetWidth, h: panel.offsetHeight};
+  };
+  list.onclick = e => {
+    const row = e.target.closest('.row');
+    if (row) post({action:'pick', index:Number(row.dataset.index)});
+  };
+  post({action:'ready'});
+</script>
+</body>
+</html>

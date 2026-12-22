@@ -134,7 +134,8 @@ A PostToolUse hook (`.claude/hooks/check-config.sh`) validates each edited file
   Slack parked on your own DM (`slack_test.lua`), the border hidden during
   Mission Control (`missioncontrol_test.lua`), the launcher's keys and panel
   (`launcher_test.lua`), the notices' icons (`notice_test.lua`),
-  the hold-Hyper overlay (`cheatsheet_test.lua`), Zoom mute bursts against a Zoom that shows each
+  the hold-Hyper overlay (`cheatsheet_test.lua`), the window and meeting
+  picker (`picker_test.lua`), Zoom mute bursts against a Zoom that shows each
   toggle late (`zoommute_test.lua`), the menu bar resource monitor's
   colours, swap dot, mic/camera pills and click panel from fake CPU,
   memory, sysctl readings, a fake Zoom and fake cameras

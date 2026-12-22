@@ -320,7 +320,7 @@ local ANSI = {
     i = 34, p = 35, l = 37, j = 38, k = 40, n = 45, m = 46,
     ["1"] = 18, ["2"] = 19, ["3"] = 20, ["4"] = 21, ["5"] = 23, ["6"] = 22,
     ["7"] = 26, ["8"] = 28, ["9"] = 25, ["0"] = 29, [","] = 43, ["`"] = 50, [";"] = 41,
-    escape = 53,
+    escape = 53, enter = 36, delete = 51, down = 125, up = 126, space = 49,
 }
 local ANSI_NAMES = {}
 for name, code in pairs(ANSI) do ANSI_NAMES[code] = name end
@@ -652,6 +652,7 @@ hs.webview = setmetatable({
     }, stubMeta),
 }, stubMeta)
 function M.pageLoaded(file) M.pages[file].fn({ name = "hs", body = { action = "ready" } }) end
+function M.pageMessage(file, body) M.pages[file].fn({ name = "hs", body = body }) M.flush() end
 function M.panelMessage(action) userContent({ name = "hs", body = { action = action } }) end
 
 -- Cameras (the resource monitor): M.camera(name) adds one, its `inUse`
@@ -713,6 +714,7 @@ function M.typeKey(key, flags)
     local event = {
         getKeyCode = function() return code end,
         getFlags = function() return flags or {} end,
+        getCharacters = function() return key == "space" and " " or #key == 1 and key or "\u{F700}" end,
         getType = function() return EVENT_TYPES.keyDown end,
     }
     local running = {}
