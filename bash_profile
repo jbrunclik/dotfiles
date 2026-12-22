@@ -169,6 +169,17 @@ unalias gm 2>/dev/null
 # shellcheck disable=SC2139  # expanding now is the point: a fixed path
 alias gm="${HOMEBREW_PREFIX}/bin/gm"
 
+# p [query]: go to a Claude Code session running in Ghostty, or pick a repo in
+# ~/src and start Claude there (-w: in a git worktree of its own). The list
+# and the switching are project-picker's.
+p() {
+    local args=() dir
+    if [[ ${1-} == -w ]]; then args=(--worktree); shift; fi
+    dir="$(project-picker "$*")" || return
+    [[ -n "$dir" ]] || return 0  # went to a session, or Esc
+    cd "$dir" && claude "${args[@]}"
+}
+
 # Machine-local env vars and secrets — never committed. API tokens,
 # per-machine PATH entries, and work-specific config belong here.
 # shellcheck source=/dev/null

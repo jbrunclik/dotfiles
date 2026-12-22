@@ -49,6 +49,7 @@ LINKS=(
     "thaw-layout|$HOME/.local/bin/thaw-layout"
     "wallpaper|$HOME/.local/bin/wallpaper"
     "dotfiles-update|$HOME/.local/bin/dotfiles-update"
+    "project-picker|$HOME/.local/bin/project-picker"
     "config/launchd/dotfiles.brew-autoupdate.plist|$HOME/Library/LaunchAgents/dotfiles.brew-autoupdate.plist"
 )
 
@@ -81,6 +82,7 @@ REQUIRED_BINS=(
     "delta|git pager"
     "difft|git difftool (difftastic)"
     "fzf|shell fuzzy finder"
+    "jq|project-picker, bootstrap.sh, drift.sh"
     "starship|prompt"
     "zoxide|cd replacement"
     "mise|runtime versions"

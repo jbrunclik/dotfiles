@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# The list behind `p` (bash_profile): Claude Code sessions running in Ghostty,
+# then the repos in ~/src, most visited first. Picking a session brings its
+# tab to the front; picking a repo prints its path, and `p` goes there and
+# starts Claude (a script can't change its shell's directory).
+#
+# Usage: project-picker [query]     # a query that fits one row picks it
+#
+# A session is matched to its tab by terminal device: `claude agents --json`
+# gives its pid, ps the pid's tty, and Ghostty (1.4+, AppleScript) each tab's
+# tty. Sessions elsewhere (VS Code, background) aren't listed.
+
+case "${1:-}" in
+    -h|--help) sed -n '4,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+esac
+
+SRC="$HOME/src"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+# "<terminal id>\t<tty>" per Ghostty tab or split. Not asked when it isn't
+# running: that would launch it. (-a: pgrep skips its own ancestors, and
+# Ghostty is one whenever this runs in it.)
+ghostty_terminals() {
+    pgrep -ax ghostty > /dev/null || return 0
+    osascript <<'A'
+set out to ""
+set sep to character id 9
+tell application id "com.mitchellh.ghostty"
+    set ids to id of terminals
+    set ttys to tty of terminals
+    repeat with i from 1 to count of ids
+        set out to out & item i of ids & sep & item i of ttys & linefeed
+    end repeat
+end tell
+return out
+A
+}
+
+# Rows are "<session|repo>\t<terminal id|path>\t<what fzf shows>"
+sessions() {
+    local pids
+    claude agents --json > "$TMP/agents" 2> /dev/null &
+    ghostty_terminals > "$TMP/terminals" &
+    wait
+    pids="$(jq -r '[.[].pid | select(.)] | join(",")' "$TMP/agents" 2> /dev/null)" || return 0
+    [ -n "$pids" ] || return 0
+    ps -o pid=,tty= -p "$pids" > "$TMP/ttys" || true
+    # Your turn first: those are the ones to go to
+    jq -r --rawfile ttys "$TMP/ttys" --rawfile terminals "$TMP/terminals" '
+        def pad($n): . + " " * ([$n - length, 1] | max);
+        ($ttys | split("\n") | map([scan("\\S+")] | select(length == 2) | {key: .[0], value: .[1]}) | from_entries) as $tty
+        | ($terminals | split("\n") | map(split("\t") | select(length == 2)
+            | {key: (.[1] | ltrimstr("/dev/")), value: .[0]}) | from_entries) as $terminal
+        | [.[] | select(.pid) | . + {terminal: $terminal[$tty[.pid | tostring] // ""]} | select(.terminal)]
+        | sort_by(.status == "busy", .cwd)[]
+        | (if .status == "busy" then "\u001b[34m● " + ("working" | pad(11))
+           elif .status == "idle" then "\u001b[32m● " + ("your turn" | pad(11))
+           else "\u001b[33m● " + (.status // "?" | pad(11)) end) as $state
+        | ["session", .terminal, $state + "\u001b[0m" + (.cwd | split("/") | last | pad(24))
+            + "\u001b[2m" + (.name // "" | gsub("[[:cntrl:]]"; " ")) + "\u001b[0m"] | join("\t")
+    ' "$TMP/agents"
+}
+
+repos() {
+    local dir
+    { zoxide query -l 2> /dev/null || true; printf '%s\n' "$SRC"/*; } | awk '!seen[$0]++' \
+        | while IFS= read -r dir; do
+            # Only ~/src's own children, not directories inside a repo
+            [ "${dir%/*}" = "$SRC" ] && [ -e "$dir/.git" ] || continue
+            printf 'repo\t%s\t  %-11s%s\n' "$dir" "" "${dir##*/}"
+        done
+}
+
+opts=(--ansi --delimiter='\t' --with-nth=3 --height=60% --reverse --no-sort --prompt='project> '
+      --header='● a running session: go to its tab · the rest: start Claude there')
+[ -n "${1:-}" ] && opts+=(--query="$1" --select-1)
+row="$({ sessions; repos; } | fzf "${opts[@]}")" || exit 0  # Esc
+
+IFS=$'\t' read -r kind target _ <<< "$row"
+if [ "$kind" = repo ]; then
+    echo "$target"
+else
+    osascript - "$target" > /dev/null <<'A'
+on run argv
+    tell application id "com.mitchellh.ghostty" to focus terminal id (item 1 of argv)
+end run
+A
+fi

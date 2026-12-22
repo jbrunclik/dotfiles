@@ -514,6 +514,27 @@ helpers, the Python extension's) don't count.
 line, …) and installs the plugin set. `drift.sh` reports a base setting that
 has gone missing.
 
+**`p` goes to a project, or to Claude already working in one:**
+
+```bash
+p                  # running sessions first, then the repos in ~/src
+p dot              # the same, filtered; a single match is picked at once
+p -w dot           # start Claude in a git worktree of its own
+```
+
+- **A dot is a session running in a Ghostty tab**: green, your turn (listed
+  first); blue, working. Return brings its tab to the front.
+- **The rest are repos**, most visited first (zoxide). Return goes there and
+  starts Claude; Esc does nothing. A repo with a session is in both parts, so
+  you can go to that one or start another: use `-w` for the second, or both
+  edit the same files.
+- Sessions elsewhere (VS Code, background ones) aren't listed: `claude agents`
+  shows the background ones.
+- The list is the `project-picker` script; `p` is a function in
+  `bash_profile`, as a script can't change its shell's directory. Tabs are
+  matched by terminal device, not title, which takes Ghostty 1.4 or later.
+  macOS may ask once whether the app you run it from may control Ghostty.
+
 - **Plugins, kept lean:** superpowers (the workflow: brainstorm, plan, TDD,
   debugging, review), frontend-design, context7, claude-md-management,
   security-guidance and three LSP plugins. Every skill Claude can trigger
@@ -2344,6 +2365,7 @@ wins. Swap one at a time.
 
 | Instead of | Use | Why |
 |---|---|---|
+| `cd <project>`, then `claude`; hunting for the tab Claude is in | `p` | Lists running sessions and repos; Return goes there |
 | `cd`, then `cd src/<project>` | `cd <project>` (or `cd <fragment>`) from anywhere | `CDPATH` finds anything in `~/src`; zoxide ranks the rest |
 | `git status`, `log`, `diff`, `add -p`, `commit` one at a time | `lazygit` | All of them on one screen; space stages a file, or a hunk or line inside it |
 | `cat`/`less` on a Markdown file | `glow file.md` | Rendered: headings, tables, code blocks |
