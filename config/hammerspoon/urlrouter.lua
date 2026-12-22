@@ -31,7 +31,9 @@ return function(getApp, BUNDLE_IDS)
                 else
                     hit = host:find(domain, 1, true) ~= nil
                 end
-                if hit and prefix then hit = path:sub(1, #prefix) == prefix end
+                -- The "/" because urlParts drops one at the end of a path, and
+                -- a rule for /team/ has to match that page too
+                if hit and prefix then hit = (path .. "/"):sub(1, #prefix) == prefix end
                 if hit then f:close() return true end
             end
         end

@@ -268,7 +268,7 @@ function M.reset()
     hotkeys, M.bindings, M.written, M.alerts, M.alertTimes, M.alertsClosed = {}, {}, {}, {}, {}, {}
     audioDevices, audioDefaults, audioCallback = {}, {}, nil
     M.requests, M.files, httpReply = {}, {}, function() return 200, "{}" end
-    appWatchers, M.urls, M.axPressed = {}, {}, {}
+    appWatchers, M.urls, M.opened, M.held, M.axPressed = {}, {}, {}, {}, {}
     observers, M.windowList, M.tasks = {}, {}, {}
     taps, cameras = {}, {}
     M.js, M.pages, M.pageDead, M.pageAnswer = {}, {}, false, true
@@ -521,6 +521,16 @@ hs.execute = function() return "", true end
 M.requests = {}
 function M.httpReply(fn) httpReply = fn end
 hs.http = setmetatable({
+    -- As NSURL has it: the path decoded and without a trailing slash (but "/"
+    -- stays), the query raw, the host's case kept
+    urlParts = function(url)
+        local authority, rest = url:match("^%a[%w+.-]*://([^/?#]*)([^#]*)")
+        local path, query = (rest or ""):match("^([^?]*)%??(.*)$")
+        path = path:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
+        if #path > 1 then path = path:gsub("/$", "") end
+        return { host = authority and authority:gsub("^.*@", ""):gsub(":%d+$", "") or nil, path = path,
+                 query = (rest or ""):find("?", 1, true) and query or nil }
+    end,
     asyncGet = function(url, _, callback)
         table.insert(M.requests, url)
         callback(httpReply(url))
@@ -541,10 +551,12 @@ function M.appEvent(event, app)
     for _, fn in ipairs(appWatchers) do fn(app:name(), hs.application.watcher[event], app) end
 end
 
--- URLs opened through hs.urlevent land in M.urls
-M.urls = {}
+-- URLs opened through hs.urlevent land in M.urls; those for a given app in
+-- M.opened, as "<bundle ID> <url>"
+M.urls, M.opened = {}, {}
 hs.urlevent = setmetatable({
     openURL = function(url) table.insert(M.urls, url) return true end,
+    openURLWithBundle = function(url, bid) table.insert(M.opened, bid .. " " .. url) return true end,
 }, stubMeta)
 
 -- Accessibility: an element is a table of attributes plus `children`;
@@ -712,7 +724,7 @@ hs.eventtap = setmetatable({
         table.insert(taps, t)
         return t
     end,
-    checkKeyboardModifiers = function() return {} end,
+    checkKeyboardModifiers = function() return M.held end,  -- set M.held = { alt = true } to hold a key
 }, stubMeta)
 
 -- Type `key` (flags such as { shift = true }) into every running tap that
