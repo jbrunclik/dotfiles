@@ -20,12 +20,16 @@ end)
 
 -- An icon's name is only looked up when its alert shows, often in an error
 -- path no test reaches
-test("Notices: every icon init.lua names exists", function()
+test("Notices: every icon the config names exists", function()
     hs.reset()
-    local notice = dofile(CONFIG:match("^(.*)/") .. "/notice.lua")
-    local f = assert(io.open(CONFIG))
-    local source, count = f:read("a"), 0
-    f:close()
+    local dir = CONFIG:match("^(.*)/")
+    local notice = dofile(dir .. "/notice.lua")
+    local source, count = "", 0
+    for path in io.popen('ls "' .. dir .. '"/*.lua'):lines() do
+        local f = assert(io.open(path))
+        source = source .. f:read("a")
+        f:close()
+    end
     for args in source:gmatch("%f[%w]notice(%b())") do
         for name in args:match("^%(([^,]*)"):gmatch('"([%w_]+)"') do notice(name, "x") count = count + 1 end
     end

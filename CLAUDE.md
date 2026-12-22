@@ -94,9 +94,11 @@ commit. Go through what applies:
   commands from stdin when that isn't a terminal and otherwise waits forever. Never memoize window state — derive it from live
   positions (the one exception: Hyper+Down's `lastMove`, used only to
   restore). Use `notice(icon, text)` (`notice.lua`, never plain `hs.alert`) only for
-  state feedback (mute, errors), not routine actions. `init.lua` is near
-  Lua's limit of 200 locals per file, and past it nothing loads: put new
-  parts in files of their own, and edit a copy first, since every save goes live.
+  state feedback (mute, errors), not routine actions. `init.lua` has
+  the bindings, windows, apps, launcher and cheatsheet; every other part is a
+  file of its own (`zoom.lua`, `audio.lua`, `resourcemonitor.lua`…) that gets
+  what it needs as arguments. Keep it so: past Lua's limit of 200 locals in a
+  file nothing loads. Edit a copy first, since every save goes live.
   A one-shot timer is `after(sec, fn)`, or `hs.timer.doAfter` with its result
   kept: one nothing refers to can be garbage-collected before it fires (the
   mock does that too).

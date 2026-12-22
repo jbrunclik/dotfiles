@@ -688,7 +688,7 @@ displays, where it blends with the wallpaper and Ghostty. No app needed — this
   the notched built-in screen), drawn with "fill" scaling so it lines up exactly.
   A wallpaper named `<name>-<w>x<h>` (like the generated ones) is swapped for
   its sibling at that screen's size when one exists, so nothing is cropped.
-- To turn it off, remove the "Black menu bar" block from `init.lua` and pick
+- To turn it off, remove the `menubarband.lua` line from `init.lua` and pick
   your wallpaper again.
 
 ## Resource monitor (menu bar)
@@ -699,7 +699,7 @@ battery next to them is, at its size (23 × 12 pt): no outline, a
 translucent body, the load in white from the left, and the number cut out
 so the menu bar shows through. Click it for a panel in AlDente's style (designed by Astra):
 3-minute graphs, the memory breakdown and the top 5 apps by CPU or memory.
-No app needed: it's a block of `init.lua` and one HTML file.
+No app needed: it's `resourcemonitor.lua` and one HTML file.
 
 - **Colour means load; calm is white.** Under load the whole meter turns solid
   Peach or Red, the number still cut out, like the US input pill. The whole
@@ -742,7 +742,7 @@ No app needed: it's a block of `init.lua` and one HTML file.
   battery off a 2× capture: an earlier outlined 21 × 13 pill with white
   digits over a dim fill read lighter and a size off beside it. (An earlier
   cut-out, done as XOR, came out half hollow where the number crossed the
-  load's edge; a plain cut-out doesn't.) The glyphs are drawn in `init.lua` (`glyph`):
+  load's edge; a plain cut-out doesn't.) The glyphs are drawn in `resourcemonitor.lua` (`glyph`):
   Hammerspoon can't load SF Symbols.
 - **The panel is a web page** (`config/hammerspoon/monitor-panel.html`) in
   a borderless window under the item: a native menu takes only rows of text
@@ -1554,7 +1554,7 @@ Up and down while the cover is moving that way stop it, so a second press
 stops it where it is. Against its movement, they reverse it. The preset key
 stops a cover moving either way, including on its way to the preset. Each press
 reads the cover's live state from the device. The preset leaves just the
-gaps between the slats open: `STUDIO_PRESET` in `init.lua`, a position from
+gaps between the slats open: `STUDIO_PRESET` in `studio.lua`, a position from
 0 (closed) to 100 (open).
 
 It's locked rather than held so several keys can go in a row (a cover, then
@@ -2127,7 +2127,7 @@ under it. It's re-read per link, so edits apply at once.
   `hs -c 'hs.urlevent.setDefaultHandler("http")'`. An MDM may reset it —
   `drift.sh` checks, whenever the work list exists.
 - The Work profile is Chrome's `Default` folder (`CHROME_WORK_PROFILE` in
-  `init.lua`; `chrome://version` shows a profile's folder).
+  `urlrouter.lua`; `chrome://version` shows a profile's folder).
 
 ### Screen-share guard (Hammerspoon)
 
@@ -2233,7 +2233,7 @@ follows the desk mics: plug the PodMic in and it takes over from the camera's
 mic, unplug it and the camera's is back (the alert names the mic). A mic you
 picked yourself in Sound settings stays. With neither desk mic present,
 External's alert says "no desk mic" and the input is left as it was. Devices are matched by
-part of their name (`AUDIO` in `init.lua`): "PodMic" is a guess at the new
+part of their name (`AUDIO` in `audio.lua`): "PodMic" is a guess at the new
 mic's name, so check it once it's plugged in. Cameras are each app's own
 setting, not the system's, so Zoom picks the Insta360 or the built-in camera
 by itself.
