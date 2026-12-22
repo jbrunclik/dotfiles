@@ -42,14 +42,23 @@ perl -e 'alarm 10; exec @ARGV' \
 swiftc -O -o "$TMP/cheatsheet-pdf" "$RENDERER" 2>/dev/null \
     || { echo "failed to compile $RENDERER" >&2; exit 1; }
 if [ "$README" -eq 1 ]; then
-    # Page 1 of the printout, and the overlay drawn straight from its canvas
-    # (never a screenshot, so nothing else on screen can leak into the repo)
+    # Page 1 of the printout, and the overlay: a picture of its window alone,
+    # never of the screen, so nothing else on it can leak into the repo. It
+    # flashes up for that, and the file arrives a moment after hs returns.
     mkdir -p "$DOTFILES/docs"
     "$TMP/cheatsheet-pdf" "$TMP/bindings.json" "$DOTFILES/GUIDE.md" "$TMP/sheet.pdf" \
         "$DOTFILES/docs/hyper-cheatsheet-print.png"
     perl -e 'alarm 10; exec @ARGV' \
-        hs -c "return hyperCheatsheetImage('$DOTFILES/docs/hyper-cheatsheet-overlay.png')" </dev/null >/dev/null 2>&1 || true
-    [ -s "$DOTFILES/docs/hyper-cheatsheet-overlay.png" ] || { echo "overlay image failed" >&2; exit 1; }
+        hs -c "return hyperCheatsheetImage('$TMP/overlay.png')" </dev/null >/dev/null 2>&1 || true
+    for _ in $(seq 20); do
+        sleep 0.25
+        [ -s "$TMP/overlay.png" ] && break
+    done
+    # Down from the snapshot's 4x: the README shows it 520 px wide. Checked by
+    # its output: sips exits 0 even when there's no input.
+    sips --resampleWidth 1800 "$TMP/overlay.png" --out "$TMP/small.png" >/dev/null 2>&1 || true
+    [ -s "$TMP/small.png" ] || { echo "overlay image failed" >&2; exit 1; }
+    mv "$TMP/small.png" "$DOTFILES/docs/hyper-cheatsheet-overlay.png"
     echo "Wrote docs/hyper-cheatsheet-print.png and docs/hyper-cheatsheet-overlay.png"
     exit 0
 fi

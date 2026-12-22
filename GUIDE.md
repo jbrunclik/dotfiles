@@ -1591,15 +1591,17 @@ is generated, not written by hand:
 - Karabiner remaps come from `karabiner.json` rule descriptions written as
   `[App: ]Hyper+<keys> → <action>`; a trailing `(…)` note is left out.
 
-It's drawn in three columns sized to the widest entry: key, description, and
-a dimmed trailing `(…)` note or hint. (The Hyper+Space launcher has a panel of
-its own, and falls back to this style.)
+It has a tile per section, in the launcher's style (designed by Astra). A
+trailing `(…)` in a description and a section's note are dimmed. Sections stay
+whole and in order, in three columns; the page
+(`config/hammerspoon/cheatsheet-panel.html`) measures them and picks the breaks
+that come out most even, so a new binding needs no layout work. It's one size
+on both displays.
 
-The cheatsheet uses as few side-by-side panels as fit the screen's height —
-one on the 5K, two on the MacBook. Sections are never split: each panel takes
-whole sections in order, balanced by line count. `hyper-cheatsheet --readme`
-renders on the current display, so the README image shows that display's
-layout.
+Like the launcher, the page is loaded hidden when Hammerspoon starts. If it
+isn't there, or doesn't answer within 0.3 s, plain text columns show instead.
+`hyper-cheatsheet --readme` takes its image from the overlay's own window, which
+flashes up for half a second.
 
 ### Printable cheatsheet
 

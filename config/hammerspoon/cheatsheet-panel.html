@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hyper</title>
+<!--
+  The hold-Hyper cheatsheet (init.lua, "cheatsheetPanel"), designed by Astra in
+  the launcher's language. Loaded once, hidden; Lua calls render(sections) on
+  each hold and sizes the window to what it returns. Display only. Groups keep
+  their order and stay whole: the page measures them and picks the two breaks
+  that make three even columns, tightening the spacing if they get too tall
+  for the MacBook. No blue: nothing here is a state.
+-->
+<style>
+  :root {
+    --text: #cdd6f4; --sub: #bac2de; --crust: #11111b;
+    --tile-line: rgba(255,255,255,0.10); --hi: rgba(255,255,255,0.13);
+    --key-line: rgba(255,255,255,0.17);
+    --ui: -apple-system, "SF Pro Text", sans-serif;
+    --column: 424px; --gap: 8px; --row-gap: 5px; --pad: 13px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  /* The window is larger than the panel by its shadow: 24 pt each side, 8 above, 48 below */
+  html, body { background: transparent; overflow: hidden; }
+  body { padding: 8px 24px 48px; }
+  .panel {
+    width: max-content; padding: 14px; display: flex; align-items: flex-start; gap: var(--gap);
+    border: 1px solid rgba(255,255,255,0.15); border-radius: 26px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.052), rgba(255,255,255,0.012) 38%, rgba(255,255,255,0) 70%),
+                rgba(40,42,56,0.97);
+    box-shadow: inset 0 1px 0 var(--hi), 0 18px 40px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.3);
+    font: 14px/1.3 var(--ui); color: var(--text);
+    -webkit-font-smoothing: antialiased; user-select: none; cursor: default;
+  }
+  .column { width: var(--column); display: flex; flex-direction: column; gap: var(--gap); }
+  .tile {
+    width: var(--column); flex: none; padding: var(--pad) 14px;
+    border: 1px solid var(--tile-line); border-radius: 18px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.087), rgba(255,255,255,0.063));
+    box-shadow: inset 0 1px 0 var(--hi);
+  }
+  h2 {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 10px;
+    margin-bottom: 10px; font: 650 16px/20px var(--ui); letter-spacing: -.02em;
+  }
+  h2 span { color: var(--sub); font: 450 13px/18px var(--ui); letter-spacing: 0; }
+  .rows {
+    display: grid; grid-template-columns: max-content minmax(0,1fr);
+    align-items: center; gap: var(--row-gap) 12px;
+  }
+  .keys { display: flex; align-items: center; gap: 3px; }
+  kbd {
+    min-width: 27px; height: 24px; padding: 0 6px; display: grid; place-items: center;
+    border: 1px solid var(--key-line); border-radius: 7px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.065), rgba(255,255,255,0.008)), rgba(17,17,27,0.48);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.095), 0 2px 0 rgba(17,17,27,0.32);
+    font: 650 14px/1 var(--ui); white-space: nowrap;
+  }
+  kbd.word { font-size: 13px; }
+  kbd.low { font-size: 17px; padding-bottom: 4px; }
+  .join { color: var(--sub); font-size: 13px; }
+  .desc { font-weight: 500; letter-spacing: -.012em; overflow-wrap: anywhere; }
+  .aside { color: var(--sub); font-size: 13px; font-weight: 400; letter-spacing: 0; }
+  .pair { display: grid; grid-template-columns: 82px 1fr; align-items: center; }
+  .pair span + span { border-left: 1px solid rgba(205,214,244,0.25); padding-left: 14px; }
+  .tight { --row-gap: 3px; --pad: 10px; }
+  .tight h2 { margin-bottom: 7px; }
+  .dense { --row-gap: 2px; --pad: 8px; --gap: 6px; }
+  .dense h2 { margin-bottom: 6px; }
+  .dense kbd { height: 22px; }
+</style>
+</head>
+<body>
+<div class="panel" id="panel"></div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+
+  function keys(key) {
+    return String(key).split(/([/+])/).map((k,i) => i % 2
+      ? `<span class="join">${esc(k)}</span>`
+      : `<kbd class="${k.length > 1 ? 'word' : /^[.,;]$/.test(k) ? 'low' : ''}">${esc(k)}</kbd>`).join('');
+  }
+  function description(desc, layouts) {
+    const [,main,note] = String(desc).match(/^([\s\S]*?)(\s+\([^()]*\))?$/);
+    const halves = layouts && main.split(/\s*\|\s*/);
+    const text = halves && halves.length === 2
+      ? `<span class="pair">${halves.map(s => `<span>${esc(s)}</span>`).join('')}</span>` : esc(main);
+    return text + (note ? `<span class="aside">${esc(note)}</span>` : '');
+  }
+  function tile({name,note,entries}) {
+    return `<section class="tile">
+      <h2>${esc(name)}${note ? `<span>${esc(note)}</span>` : ''}</h2>
+      <div class="rows">${entries.map(e => `
+        <div class="keys">${keys(e.key)}</div>
+        <div class="desc">${description(e.desc, name === 'Layouts')}</div>`).join('')}</div>
+    </section>`;
+  }
+
+  // Try every legal pair of breaks. Shortest panel first, then most even columns.
+  function balance(tiles, gap) {
+    const n = tiles.length, sum = [0];
+    tiles.forEach(t => sum.push(sum.at(-1) + t.getBoundingClientRect().height + gap));
+    if (n <= 3) return tiles.map((_,i) => i + 1);
+    let best = Infinity, cuts;
+    for (let i = 1; i < n - 1; i++) for (let j = i + 1; j < n; j++) {
+      const h = [sum[i], sum[j] - sum[i], sum[n] - sum[j]];
+      const score = Math.max(...h) + .08 * (Math.max(...h) - Math.min(...h));
+      if (score < best) { best = score; cuts = [i,j,n]; }
+    }
+    return cuts;
+  }
+
+  window.render = function ({sections}) {
+    const panel = $('panel');
+    panel.innerHTML = sections.filter(s => s.entries.length).map(tile).join('');
+    const tiles = [...panel.children];
+    for (const mode of ['', 'tight', 'dense']) {
+      panel.className = 'panel ' + mode;
+      const cuts = balance(tiles, parseFloat(getComputedStyle(panel).columnGap));
+      let start = 0;
+      panel.replaceChildren(...cuts.map(end => {
+        const col = document.createElement('div');
+        col.className = 'column'; col.append(...tiles.slice(start,end)); start = end;
+        return col;
+      }));
+      if (panel.offsetHeight <= 790) break;
+    }
+    const {width,height} = panel.getBoundingClientRect();
+    return {w: Math.ceil(width), h: Math.ceil(height)};
+  };
+  window.webkit?.messageHandlers?.hs?.postMessage({ action: 'ready' });
+</script>
+</body>
+</html>

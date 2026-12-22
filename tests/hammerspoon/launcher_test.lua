@@ -73,7 +73,7 @@ test("Launcher Shift+S brings up a covered Slack beside you, and only a visible 
     assert(f.w > 1400, string.format("visible pair: Slack w=%d, not maximized", f.w))
 end)
 
--- The panel is a web page loaded at startup; hs.panelMessage("ready") is the
+-- The panel is a web page loaded at startup; hs.pageLoaded("launcher-panel.html") is the
 -- page saying it has loaded
 local function appData(name)
     for _, a in ipairs(launcher.data().apps) do if a.name == name then return a end end
@@ -92,7 +92,7 @@ end)
 
 test("Launcher: the page opens centred once loaded, and a key or Hyper+Space closes it", function()
     setup()
-    hs.panelMessage("ready")
+    hs.pageLoaded("launcher-panel.html")
     hs.pressNow("space")
     assert(launcher.view:isVisible(), "Hyper+Space didn't show the page")
     local f = launcher.view:frame()
@@ -112,7 +112,7 @@ test("Launcher: a page that isn't loaded, or stopped answering, falls back to te
     assert(not launcher.view:isVisible(), "showed a page that hasn't loaded")
     hs.typeKey("s")
     assert(hs.focused():application() == apps.slack, "S didn't work from the text panel")
-    hs.panelMessage("ready")
+    hs.pageLoaded("launcher-panel.html")
     hs.pageDead = true
     hs.pressNow("space")  -- finds out: no answer
     hs.typeKey("escape")
@@ -121,7 +121,7 @@ test("Launcher: a page that isn't loaded, or stopped answering, falls back to te
     hs.pageDead = false
     assert(launcher.view ~= dead and not launcher.view:isVisible(), "a dead page was shown again, not reloaded")
     hs.typeKey("escape")
-    hs.panelMessage("ready")
+    hs.pageLoaded("launcher-panel.html")
     hs.pressNow("space")
     assert(launcher.view:isVisible(), "the reloaded page isn't used")
     hs.typeKey("escape")

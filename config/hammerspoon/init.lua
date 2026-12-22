@@ -12,6 +12,7 @@ local configDir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 -- Parts with no state of this file's go in files of their own: a file can
 -- have 200 locals, this one is close, and past it nothing loads at all.
 local notice = dofile(configDir .. "/notice.lua")      -- notice(icon, text): feedback on screen
+local webPanel = dofile(configDir .. "/webpanel.lua")  -- a popup drawn by a web page
 
 local hyper = { "cmd", "alt", "ctrl", "shift" }
 
@@ -1526,8 +1527,8 @@ function hyperCheatsheetExport(path)
 end
 
 -- Sections ({ name, note, entries = {{ key, desc }} }) as Catppuccin styled
--- text with `footer` dimmed at the end; the cheatsheet and the launcher's
--- fallback panel both draw with it
+-- text with `footer` dimmed at the end; what the
+-- cheatsheet and the launcher fall back to when their page isn't there
 local function overlayText(sections, footer)
     local font = { name = "Maple Mono NF", size = 15 }
     local mocha = {
@@ -1636,28 +1637,52 @@ local function cheatsheetColumns(sections, footer)
     end
 end
 
-local function cheatsheetCanvas()
-    return overlayCanvas(cheatsheetColumns(cheatsheetSections(), "Release Hyper to close"))
-end
+-- The overlay is a web page (cheatsheet-panel.html); the text columns above
+-- stand in while it isn't there. Global, for the tests and `hs -c`.
+cheatsheetPanel = webPanel("cheatsheet-panel.html")
 
 -- Used by `hyper-cheatsheet --readme`: renders the overlay to a PNG for the
--- README. Drawn from the canvas itself, never a screenshot, so nothing else on
--- screen can end up in the image.
+-- README, half a second after returning. A picture of that one window, not of
+-- the screen, so nothing else can end up in the image.
 function hyperCheatsheetImage(path)
-    local canvas = cheatsheetCanvas()
-    local ok = canvas:imageFromCanvas():saveToFile(path)
-    canvas:delete()
-    return ok
+    if not cheatsheetPanel.ready then return false end
+    cheatsheetPanel.render({ sections = cheatsheetSections() }, function(size)
+        cheatsheetPanel.place(size.w, size.h)
+        hs.timer.doAfter(0.5, function()
+            local image = hs.window.snapshotForID(cheatsheetPanel.view:hswindow():id())
+            cheatsheetPanel.view:hide()
+            image:saveToFile(path)
+        end)
+    end)
+    return true
 end
 
-local sheet
+local sheet  -- this hold's overlay: { page = true } or { text = canvas } once it's up
 local function showCheatsheet()
-    sheet = cheatsheetCanvas()
-    sheet:level(hs.canvas.windowLevels.overlay):show()
+    local hold = {}
+    sheet = hold
+    local function showText()
+        if sheet ~= hold or hold.page then return end
+        hold.text = overlayCanvas(cheatsheetColumns(cheatsheetSections(), "Release Hyper to close"))
+        hold.text:level(hs.canvas.windowLevels.overlay):show()
+    end
+    if not cheatsheetPanel.ready then
+        cheatsheetPanel.load()
+        return showText()
+    end
+    cheatsheetPanel.render({ sections = cheatsheetSections() }, function(size)
+        if sheet ~= hold or hold.text then return end
+        hold.page = true
+        cheatsheetPanel.place(size.w, size.h)
+    end)
+    hs.timer.doAfter(0.3, showText)  -- no answer: don't leave the hold empty
 end
 
 local function hideCheatsheet()
-    if sheet then sheet:delete(); sheet = nil end
+    if not sheet then return end
+    if sheet.page then cheatsheetPanel.view:hide() end
+    if sheet.text then sheet.text:delete() end
+    sheet = nil
 end
 
 -- Show after Hyper (all four modifiers, nothing else) has been held 1.2 s with
@@ -1867,16 +1892,17 @@ for _, cmd in ipairs(launcherCommands) do
     table.insert(launcherEntries, { key = key:upper(), desc = desc })
 end
 
--- The panel is a web page (launcher-panel.html, designed by Astra), loaded
--- hidden at startup so Hyper+Space only has to show it. Icons go to the page
--- once, when it has loaded; each press sends just what's running and in front.
--- `ready` is cleared by each press and set again when the page answers, so
--- while it's loading, or after its web process has died, the press shows the
--- text panel instead. Global, for the tests and `hs -c`.
--- `window` is the web view's size: the panel's plus its CSS shadow, 24 pt each
--- side, 8 above and 48 below. (Fields, not locals: this file is near Lua's
--- limit of 200.)
-launcher = { ready = false, w = 890, h = 326, side = 24, top = 8, window = { w = 890 + 2 * 24, h = 326 + 8 + 48 } }
+-- The panel is a web page (launcher-panel.html, designed by Astra). Icons go
+-- to it once, when it has loaded; each press sends just what's running and in
+-- front. Global, for the tests and `hs -c`.
+launcher = webPanel("launcher-panel.html", function(view)
+    local icons = {}
+    for _, app in ipairs(launcherApps) do
+        local img = hs.image.imageFromAppBundle(BUNDLE_IDS[app[2]])
+        icons[app[3] or app[2]] = img and img:setSize({ w = 96, h = 96 }, true):encodeAsURLString()
+    end
+    view:evaluateJavaScript("setIcons(" .. hs.json.encode(icons) .. ")")
+end)
 
 function launcher.data()
     local apps, commands = {}, {}
@@ -1889,44 +1915,6 @@ function launcher.data()
         table.insert(commands, { key = cmd[1]:upper(), name = (cmd[3]:gsub("%s*%b()$", "")) })
     end
     return { apps = apps, commands = commands }
-end
-
-function launcher.load()
-    launcher.ready = false
-    if launcher.view then launcher.view:delete() end
-    launcher.content = hs.webview.usercontent.new("hs"):setCallback(function()  -- its one message: loaded
-        local icons = {}
-        for _, app in ipairs(launcherApps) do
-            local img = hs.image.imageFromAppBundle(BUNDLE_IDS[app[2]])
-            icons[app[3] or app[2]] = img and img:setSize({ w = 96, h = 96 }, true):encodeAsURLString()
-        end
-        launcher.view:evaluateJavaScript("setIcons(" .. hs.json.encode(icons) .. ")")
-        launcher.ready = true
-    end)
-    launcher.view = hs.webview.new({ x = 0, y = 0, w = launcher.window.w, h = launcher.window.h },
-        { developerExtrasEnabled = false }, launcher.content)
-        :windowStyle({ "borderless", "nonactivating" })
-        :transparent(true):shadow(false)
-        :allowGestures(false):allowNewWindows(false)
-        :level(hs.canvas.windowLevels.overlay)
-        :behaviorAsLabels({ "canJoinAllSpaces", "transient", "fullScreenAuxiliary" })
-        :deleteOnClose(false)
-        :url("file://" .. configDir .. "/launcher-panel.html")
-end
-launcher.load()
-
--- The page, centred by its panel rather than its window; false when it isn't
--- there to show
-function launcher.show()
-    if not launcher.ready then return false end
-    launcher.ready = false
-    local view, f = launcher.view, hs.screen.mainScreen():frame()
-    view:evaluateJavaScript("render(" .. hs.json.encode(launcher.data()) .. "); true", function(ok)
-        if ok and view == launcher.view then launcher.ready = true end
-    end)
-    view:frame({ x = f.x + (f.w - launcher.w) / 2 - launcher.side, y = f.y + (f.h - launcher.h) / 2 - launcher.top,
-                 w = launcher.window.w, h = launcher.window.h }):show()
-    return true
 end
 
 local launcherPanel, launcherTimer  -- the panel that's up: the page or the text one
@@ -1957,7 +1945,9 @@ end)
 
 bindHyper("space", "Launcher", "launcher", "App launcher: then one key (panel lists them)", function()
     if launcherPanel then closeLauncher(); return end
-    if launcher.show() then
+    if launcher.ready then
+        launcher.render(launcher.data())
+        launcher.place(890, 326)  -- the panel's size in the page's CSS
         launcherPanel = launcher.view
     else
         launcher.load()
