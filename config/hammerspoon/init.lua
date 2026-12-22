@@ -12,6 +12,7 @@ local configDir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 -- Parts with no state of this file's go in files of their own: a file can
 -- have 200 locals, this one is close, and past it nothing loads at all.
 local notice = dofile(configDir .. "/notice.lua")      -- notice(icon, text): feedback on screen
+local after = dofile(configDir .. "/after.lua")        -- after(sec, fn): a one-shot timer that can't be collected
 local webPanel = dofile(configDir .. "/webpanel.lua")  -- a popup drawn by a web page
 picker = dofile(configDir .. "/picker.lua")(webPanel)  -- a searchable list; global, for the tests and `hs -c`
 
@@ -380,7 +381,7 @@ local function whenWindows(names, ready)
         -- moving the windows now would undo it
         if keyPresses ~= press then return end
         ready(wins)
-        hs.timer.doAfter(0.5, function()
+        after(0.5, function()
             if keyPresses == press then ready(wins, true) end
         end)
     end, 0.1)
@@ -393,7 +394,7 @@ end
 local function raisePair(back, front)
     if back then back:focus() end
     local press = keyPresses
-    hs.timer.doAfter(0.05, function()
+    after(0.05, function()
         if front and keyPresses == press then front:focus() end
     end)
 end
@@ -819,7 +820,7 @@ local function toggleZoomMute()
         local muted = isZoomMuted()
         tries = tries + 1
         if (expected == nil or muted ~= expected) and tries < 40 then
-            hs.timer.doAfter(0.1, announce)
+            after(0.1, announce)
             return
         end
         muteBurst = nil
@@ -832,7 +833,7 @@ local function toggleZoomMute()
             notice("mic_unknown", "Toggled")
         end
     end
-    hs.timer.doAfter(MUTE_SETTLE, announce)
+    after(MUTE_SETTLE, announce)
 end
 bindHyper("m", "Zoom", "zoom-mute", "Mute / unmute (from any app)", toggleZoomMute)
 
@@ -1725,7 +1726,7 @@ local function hideForShare()
     -- Some apps ignore the hide request (Dia does: hide() and stays put).
     -- Their own "Hide <App>" menu item — what Cmd+H does — works, so use it
     -- for anything still visible a moment later.
-    hs.timer.doAfter(0.3, function()
+    after(0.3, function()
         for _, name in ipairs(hidden) do
             local app = getApp(name)
             if app and not app:isHidden() then app:selectMenuItem("Hide " .. name) end
@@ -2145,13 +2146,13 @@ local function bandAllScreens()
 end
 bandAllScreens()
 -- Globals so the watchers and timer aren't garbage-collected
-bandScreenWatcher = hs.screen.watcher.new(function() hs.timer.doAfter(1, bandAllScreens) end):start()
+bandScreenWatcher = hs.screen.watcher.new(function() after(1, bandAllScreens) end):start()
 bandWakeWatcher = hs.caffeinate.watcher.new(function(event)
-    if event == hs.caffeinate.watcher.screensDidWake then hs.timer.doAfter(2, bandAllScreens) end
+    if event == hs.caffeinate.watcher.screensDidWake then after(2, bandAllScreens) end
 end):start()
 bandWallpaperWatcher = hs.pathwatcher.new(
     os.getenv("HOME") .. "/Library/Application Support/com.apple.wallpaper/Store",
-    function() hs.timer.doAfter(1, bandAllScreens) end  -- let the store finish writing
+    function() after(1, bandAllScreens) end  -- let the store finish writing
 ):start()
 
 -- Karabiner stops grabbing the keyboard at sleep and only starts again a few
@@ -2160,7 +2161,7 @@ bandWallpaperWatcher = hs.pathwatcher.new(
 -- on, so clear it at unlock, once Karabiner is grabbing again.
 capsLockUnlockWatcher = hs.caffeinate.watcher.new(function(event)
     if event == hs.caffeinate.watcher.screensDidUnlock then
-        hs.timer.doAfter(1, function() hs.hid.capslock.set(false) end)
+        after(1, function() hs.hid.capslock.set(false) end)
     end
 end):start()
 
@@ -2220,7 +2221,7 @@ local function watchDock()
     if not dock then return end
     dockObserver = hs.axuielement.observer.new(dock:pid())
     dockObserver:callback(function()
-        for _, delay in ipairs({ 0.1, 0.25, 0.5 }) do hs.timer.doAfter(delay, syncBorder) end
+        for _, delay in ipairs({ 0.1, 0.25, 0.5 }) do after(delay, syncBorder) end
     end)
     dockObserver:addWatcher(hs.axuielement.applicationElement(dock), "AXSelectedChildrenChanged")
     dockObserver:start()

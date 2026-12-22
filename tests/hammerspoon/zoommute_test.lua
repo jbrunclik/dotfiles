@@ -25,7 +25,7 @@ local function setup(muted)
         if not self:findMenuItem(path) and path[2] == "Unmute audio" then return nil end
         zoom.muted = not zoom.muted
         local now = zoom.muted
-        _G.hs.timer.doAfter(LAG, function() zoom.shown = now end)
+        hs.at(LAG, function() zoom.shown = now end)
         return true
     end
     hs.load(CONFIG)
@@ -34,7 +34,7 @@ end
 
 -- `seconds` of fake time pass (the clock moves only when a timer fires)
 local function wait(seconds)
-    _G.hs.timer.doAfter(seconds, function() end)
+    hs.at(seconds, function() end)
     hs.advance(seconds)
 end
 

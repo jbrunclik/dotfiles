@@ -69,6 +69,7 @@ end
 function M.flush(limit)
     local deadline = now + (limit or 30)
     while true do
+        collectgarbage()
         table.sort(queue, function(a, b)
             if a.at ~= b.at then return a.at < b.at end
             return a.seq < b.seq
@@ -348,6 +349,8 @@ function M.pressNow(key)
     assert(fn, "no Hyper binding for " .. key)
     fn()
 end
+-- Something a test makes happen in `sec` seconds, which isn't collected
+function M.at(sec, fn) schedule(now + sec, fn) end
 -- Run the timers due in the next `sec` seconds
 function M.advance(sec) M.flush(sec) end
 
@@ -390,7 +393,12 @@ hs.hotkey = setmetatable({
 }, stubMeta)
 hs.timer = setmetatable({
     secondsSinceEpoch = function() return now end,
-    doAfter = function(sec, fn) return schedule(now + sec, fn) end,
+    -- As in Hammerspoon, a timer nothing refers to is collected before it
+    -- fires (flush collects before each one)
+    doAfter = function(sec, fn)
+        local handle = schedule(now + sec, fn)
+        return setmetatable(handle, { __gc = function(self) self:stop() end })
+    end,
     waitUntil = function(pred, fn, interval)
         interval = interval or 1
         local handle

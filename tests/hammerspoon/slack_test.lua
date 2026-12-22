@@ -34,7 +34,7 @@ end
 -- `seconds` of fake time pass. The clock only moves when a timer fires,
 -- so an empty one marks the end.
 local function wait(seconds)
-    _G.hs.timer.doAfter(seconds, function() end)
+    hs.at(seconds, function() end)
     hs.flush(seconds)
 end
 

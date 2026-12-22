@@ -97,6 +97,9 @@ commit. Go through what applies:
   state feedback (mute, errors), not routine actions. `init.lua` is near
   Lua's limit of 200 locals per file, and past it nothing loads: put new
   parts in files of their own, and edit a copy first, since every save goes live.
+  A one-shot timer is `after(sec, fn)`, or `hs.timer.doAfter` with its result
+  kept: one nothing refers to can be garbage-collected before it fires (the
+  mock does that too).
   Bind Hyper keys with `bindHyper(key, section, id, description, fn)` (it binds by
   physical key code, so shortcuts survive the Czech layout; `id` is the
   action's fixed name in the usage log — a new one per action, never renamed). Look apps up

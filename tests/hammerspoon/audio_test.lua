@@ -148,8 +148,8 @@ test("Audio: devices arriving over a few seconds switch once, after the last", f
     -- Docking: the Dell first, the camera 3 s later. Acting on the first
     -- event alone would switch before the camera's mic exists.
     hs.audio(DELL, "DisplayPort", "out") hs.audioEvent("dev#")
-    _G.hs.timer.doAfter(1.5, function() hs.audio(DONGLE, "USB") hs.audioEvent("dev#") end)
-    _G.hs.timer.doAfter(3, function() hs.audio(CAMERA, "USB", "in") hs.audioEvent("dev#") end)
+    hs.at(1.5, function() hs.audio(DONGLE, "USB") hs.audioEvent("dev#") end)
+    hs.at(3, function() hs.audio(CAMERA, "USB", "in") hs.audioEvent("dev#") end)
     hs.flush()
     assert(#hs.alerts == 2, "expected the load alert and one switch, got " .. #hs.alerts)
     assertAudio(DELL, CAMERA)
