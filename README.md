@@ -16,10 +16,10 @@ same on a MacBook and a Keyboardio Model 100. Catppuccin Mocha everywhere.
 - **Windows and apps on one hand.** Hyper+Z/X/C/V tile a pair of apps side by
   side (press again to swap focus), Hyper+1–7 jump to an app,
   Hyper+Space then one letter
-  reaches the rest (W WhatsApp, C Claude…; Shift+letter for "beside"),
+  reaches the rest (F Finder, V VS Code…; Shift+letter for "beside"),
   Hyper+A/S/D tile or maximize, and Hyper+R moves the split — one per
-  screen, so every tiled window follows it. Messages pops over the current layout and hides again
-  (Hyper+T); Zoom mutes from any app (Hyper+M, or one key on the Model 100),
+  screen, so every tiled window follows it. Messages and WhatsApp pop over the current layout and hide again
+  (Hyper+T, Hyper+8); Zoom mutes from any app (Hyper+M, or one key on the Model 100),
   and Hyper+Return joins the meeting about to begin.
 - **A nav layer under the right hand.** Hyper+H/J/K/L are arrows; U/I page,
   O/P line start/end, B/W word jumps — in every app, terminal included.

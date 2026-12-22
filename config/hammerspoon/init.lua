@@ -1435,6 +1435,8 @@ end
 local function toggleMessages() toggleFloat("Messages") end
 bindHyper("t", "Messages", "messages", "Show / hide Messages", toggleMessages)
 appHyperKeys["Messages"] = "t"
+bindHyper("8", "Messages", "whatsapp", "Show / hide WhatsApp", function() toggleFloat("WhatsApp") end)
+appHyperKeys["WhatsApp"] = "8"
 bindPlain("f19", "Prog", "Messages", "messages-prog", "Show / hide Messages (Model 100 Prog key → F19)", toggleMessages)
 
 -- No reload key: saving a .lua file reloads (below), so Hyper+R is free for
@@ -1807,15 +1809,15 @@ local launcherApps = {
     { "z", "zoom.us", "Zoom" },
     { "c", "Claude" },
     { "t", "Messages" },
+    { "w", "WhatsApp" },
     { "1", "1Password" },
     { "f", "Finder" },
     { "m", "Music" },
     { "v", "Visual Studio Code", "VS Code" },
-    { "w", "WhatsApp" },
     { ",", "System Settings" },
 }
 local launcherActions = {
-    -- The same float-over-the-right-third as Hyper+T
+    -- The same float-over-the-right-third as Hyper+T and Hyper+8
     Messages = toggleMessages,
     WhatsApp = function() toggleFloat("WhatsApp") end,
     -- With no Finder window open, its "main window" is the Desktop: open one

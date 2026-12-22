@@ -1444,7 +1444,7 @@ brightness 200/255):
   | `,` `.` — previous / next tab | white |
   | 1–7 — apps, each in its own color | Ghostty mauve (its Catppuccin accent), Dia yellow, Chrome green, Slack pink, Notion white, Zoom blue, Claude orange |
   | Z X C V — layouts · ` ; Tab Q A S D E F G R, left thumb arrows — windows | mauve · blue |
-  | T Messages · M Return — Zoom mute, join | teal · red |
+  | T Messages, 8 WhatsApp · M Return — Zoom mute, join | teal · red |
   | 0 Y N — keep awake, audio setup, Slack to your DM | yellow |
   | Space — launcher | green (like the app keys) |
 
@@ -1909,10 +1909,11 @@ number — everything else stays with Spotlight.
 | D | Dia (Hyper+2) | F | Finder |
 | H | Chrome (Hyper+3) | M | Music |
 | S | Slack (Hyper+4) | V | VS Code |
-| N | Notion (Hyper+5) | W | WhatsApp |
-| Z | Zoom (Hyper+6) | , | System Settings |
+| N | Notion (Hyper+5) | , | System Settings |
+| Z | Zoom (Hyper+6) | | |
 | C | Claude (Hyper+7) | | |
-| T | Messages (Hyper+T) | P | *Prepare to share* |
+| T | Messages (Hyper+T) | | |
+| W | WhatsApp (Hyper+8) | P | *Prepare to share* |
 
 The panel (designed by Astra, in the resource monitor's style) is a small
 Dock: a tile per app with its key, icon and name, in this order: Hyper apps
@@ -2120,17 +2121,18 @@ To hide them before any share, Zoom or not: `Hyper+Space P`.
 | Shortcut | Action |
 |---|---|
 | Hyper + T | Show Messages over the right third; press again to hide it and return to the app you were in |
-| Prog (Model 100) | Same, as one key: Chrysalis maps Prog to `F19`, Hammerspoon binds `F19` |
+| Hyper + 8 | The same for WhatsApp |
+| Prog (Model 100) | Same as Hyper+T, as one key: Chrysalis maps Prog to `F19`, Hammerspoon binds `F19` |
 
 For quick replies without touching the current layout. It floats over the
 right third — or the right **two thirds** where the app can't fit in a third.
 That's the MacBook: a third is 504 pt, but Messages won't go below ~660 and
-WhatsApp (launcher `W`, same float) below 800, and squeezed to the minimum
+WhatsApp below 800, and squeezed to the minimum
 their fixed sidebars leave a narrow strip for the conversation. On the Dell
 a third (853 pt) fits both. The minimums are measured constants in
 `FLOAT_MIN_WIDTH` in `init.lua`; asking an app for less makes it keep its
-left edge and run off the screen. It's the one Hyper key
-where "again" hides instead of putting the app beside the last window. Pin the conversations you reply to
+left edge and run off the screen. These are the Hyper keys
+where "again" hides the app. Pin the conversations you reply to
 most, so Messages opens on them, and allow those people through your work
 Focus (System Settings → Focus → People).
 
