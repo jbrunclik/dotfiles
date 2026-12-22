@@ -6,6 +6,13 @@
 
 require("hs.ipc")
 
+-- The repo directory this file was dofile'd from, not hs.configdir
+-- (~/.hammerspoon only holds the loader)
+local configDir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
+-- Parts with no state of this file's go in files of their own: a file can
+-- have 200 locals, this one is close, and past it nothing loads at all.
+local notice = dofile(configDir .. "/notice.lua")      -- notice(icon, text): feedback on screen
+
 local hyper = { "cmd", "alt", "ctrl", "shift" }
 
 -- Window moves are instant: the default 0.2 s slide made every tile, layout
@@ -791,7 +798,7 @@ local muteBurst = nil
 local function toggleZoomMute()
     local zoom = getApp("zoom.us")
     if not zoom then
-        hs.alert.show("\u{1F4F5} Zoom not running")
+        notice("zoom_off", "Zoom not running")
         return
     end
     -- Not `muteBurst and muteBurst.start or …`: a burst that started unmuted
@@ -800,7 +807,7 @@ local function toggleZoomMute()
     if muteBurst then before = muteBurst.start else before = isZoomMuted() end
     if not (zoom:selectMenuItem({ "Meeting", "Unmute audio" }) or
             zoom:selectMenuItem({ "Meeting", "Mute audio" })) then
-        hs.alert.show("\u{26A0}\u{FE0F} Not in a meeting")
+        notice("warning", "Not in a meeting")
         return
     end
     muteBurst = { start = before, presses = (muteBurst and muteBurst.presses or 0) + 1 }
@@ -819,11 +826,11 @@ local function toggleZoomMute()
         muteBurst = nil
         if resourceMonitor then resourceMonitor.refreshMic() end
         if muted == true then
-            hs.alert.show("\u{1F507} Muted")
+            notice("mic_off", "Muted")
         elseif muted == false then
-            hs.alert.show("\u{1F50A} Unmuted")
+            notice("mic", "Unmuted")
         else
-            hs.alert.show("\u{1F50A} Toggled")
+            notice("mic_unknown", "Toggled")
         end
     end
     hs.timer.doAfter(MUTE_SETTLE, announce)
@@ -840,9 +847,9 @@ local function setZoomVideo(stop)
     local zoom = getApp("zoom.us")
     if zoom and zoom:selectMenuItem({ "Meeting", stop and "Stop video" or "Start video" }) then return true end
     if zoom and stop and zoom:findMenuItem({ "Meeting", "Start video" }) then
-        hs.alert.show("\u{26A0}\u{FE0F} Zoom's video is off: another app has the camera")
+        notice("warning", "Zoom's video is off: another app has the camera")
     else
-        hs.alert.show("\u{26A0}\u{FE0F} Not in a meeting")
+        notice("warning", "Not in a meeting")
     end
     return false
 end
@@ -983,7 +990,7 @@ local function joinNextMeeting()
         local cards, ask = meetingCandidates()
         if #cards > 0 then pressMeeting(cards, ask) return end
         if #zoom:allWindows() > 0 then
-            hs.alert.show("\u{1F4C5} No Zoom meeting starting soon")
+            notice("calendar", "No Zoom meeting starting soon")
             return
         end
     end
@@ -994,7 +1001,7 @@ local function joinNextMeeting()
         cards, ask = meetingCandidates()
         return #cards > 0 or hs.timer.secondsSinceEpoch() > deadline
     end, function()
-        if #cards > 0 then pressMeeting(cards, ask) else hs.alert.show("\u{1F4C5} No Zoom meeting starting soon") end
+        if #cards > 0 then pressMeeting(cards, ask) else notice("calendar", "No Zoom meeting starting soon") end
     end, 0.5)
 end
 bindHyper("return", "Zoom", "zoom-join", "Start / join the meeting about to begin", joinNextMeeting)
@@ -1019,7 +1026,7 @@ local function toggleAwake()
         return awakeOn() == want or hs.timer.secondsSinceEpoch() > deadline
     end, function()
         local on = awakeOn()
-        hs.alert.show((on and "\u{2615} Awake: on" or "\u{1F634} Awake: off")
+        notice(on and "awake" or "asleep", (on and "Awake: on" or "Awake: off")
             .. (on ~= want and " (didn't change)" or ""))
     end, 0.1)
 end
@@ -1043,11 +1050,11 @@ local AUDIO = {
     deskMics = { "PodMic", "Insta360" },  -- first one present
 }
 local AUDIO_SETUPS = {
-    { name = "Headset", icon = "\u{1F3A7}", when = function(s) return s.headset end,
+    { name = "Headset", icon = "headset", when = function(s) return s.headset end,
       output = { AUDIO.dongle, AUDIO.headset }, input = { AUDIO.dongle, AUDIO.headset } },
-    { name = "External", icon = "\u{1F50A}", when = function(s) return s.docked end,
+    { name = "External", icon = "speaker", when = function(s) return s.docked end,
       output = { AUDIO.dock }, input = AUDIO.deskMics },
-    { name = "Built-in", icon = "\u{1F4BB}", when = function(s) return not s.docked end,
+    { name = "Built-in", icon = "laptop", when = function(s) return not s.docked end,
       output = { "Built-in" }, input = { "Built-in" } },
 }
 
@@ -1080,8 +1087,8 @@ local function applyAudio(setup)
     if input then input:setDefaultInputDevice() end
     -- External with neither desk mic leaves the input where it was: say so
     -- rather than announce a setup that's only half there
-    local note = (not input and setup.input == AUDIO.deskMics) and " \u{00B7} \u{26A0}\u{FE0F} no desk mic" or ""
-    hs.alert.show(setup.icon .. " " .. setup.name .. note)
+    local half = not input and setup.input == AUDIO.deskMics
+    notice(half and "warning" or setup.icon, setup.name .. (half and " \u{00B7} no desk mic" or ""))
     return output
 end
 
@@ -1102,7 +1109,7 @@ bindHyper("y", "Utilities", "audio-next", "Audio: next setup (headset, speakers,
         if i ~= current and AUDIO_SETUPS[i].when(state) then return applyAudio(AUDIO_SETUPS[i]) end
     end
     local setup = AUDIO_SETUPS[current]
-    hs.alert.show(setup.icon .. " " .. setup.name .. " (the only setup now)")
+    notice(setup.icon, setup.name .. " (the only setup now)")
 end)
 
 -- On External, the input follows the desk mics as they come and go: the
@@ -1120,7 +1127,7 @@ local function followDeskMic()
     end
     if not ours then return end
     best:setDefaultInputDevice()
-    hs.alert.show(setup.icon .. " " .. setup.name .. " \u{00B7} " .. best:name())
+    notice(setup.icon, setup.name .. " \u{00B7} " .. best:name())
 end
 
 -- Devices arrive one by one (docking adds the Dell, the dongle and the
@@ -1186,7 +1193,7 @@ end
 local function shelly(role, method, params, done)
     local host = studioHost(role)
     if not host then
-        hs.alert.show("\u{26A0}\u{FE0F} Studio: no " .. role .. " in " .. STUDIO_FILE)
+        notice("warning", "Studio: no " .. role .. " in " .. STUDIO_FILE)
         return
     end
     local query = {}
@@ -1195,7 +1202,7 @@ local function shelly(role, method, params, done)
     local url = "http://" .. host .. "/rpc/" .. method .. "?" .. table.concat(query, "&")
     hs.http.asyncGet(url, nil, function(status, body)
         if status ~= 200 then
-            hs.alert.show("\u{26A0}\u{FE0F} Studio: " .. role .. " didn't answer")
+            notice("warning", "Studio: " .. role .. " didn't answer")
         elseif done then
             -- hs.json.decode raises on a body that isn't JSON
             local ok, reply = pcall(hs.json.decode, body or "")
@@ -1214,7 +1221,7 @@ local COVER_STATES = { open = true, closed = true, opening = true, closing = tru
 local function studioCover(role, method, params, stopWhen)
     shelly(role, "Cover.GetStatus", { id = 0 }, function(status)
         if not COVER_STATES[status.state] then
-            hs.alert.show("\u{26A0}\u{FE0F} Studio: " .. role .. " gave no usable state ("
+            notice("warning", "Studio: " .. role .. " gave no usable state ("
                 .. tostring(status.state) .. "); nothing moved")
         elseif stopWhen[status.state] then
             shelly(role, "Cover.Stop", { id = 0 })
@@ -1297,7 +1304,7 @@ end
 local function parkSlack(orLink)
     local slack, ids = getApp("Slack"), slackIds()
     if not ids then
-        if orLink then hs.alert.show("\u{26A0}\u{FE0F} Slack: no team / dm in " .. SLACK_DM_FILE) end
+        if orLink then notice("warning", "Slack: no team / dm in " .. SLACK_DM_FILE) end
         return
     end
     local entry = slack and slackDMEntry(slack, ids.dm)
@@ -1436,10 +1443,7 @@ bindPlain("f19", "Prog", "Messages", "messages-prog", "Show / hide Messages (Mod
 -- No reload key: saving a .lua file reloads (below), so Hyper+R is free for
 -- something used daily. Without an edit: `(hs -c 'hs.reload()' &)`.
 
--- Auto-reload when a .lua file in this directory is saved. Watches the repo
--- directory this file was dofile'd from, not hs.configdir (~/.hammerspoon only
--- holds the loader). Kept in a global so the watcher isn't garbage-collected.
-local configDir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
+-- Auto-reload when a .lua file in this directory is saved. Kept in a global so the watcher isn't garbage-collected.
 configWatcher = hs.pathwatcher.new(configDir, function(paths)
     for _, path in ipairs(paths) do
         if path:match("%.lua$") then
@@ -2872,4 +2876,4 @@ hs.camera.startWatcher()
 resourceMonitor.tick()
 resourceMonitor.timer = hs.timer.doEvery(MON.interval, resourceMonitor.tick)
 
-hs.alert.show("\u{1F528} Hammerspoon loaded")
+notice("hammer", "Hammerspoon loaded")

@@ -1960,6 +1960,19 @@ line at the bottom.
   `launcherCommands`; a new app also needs its bundle ID in `BUNDLE_IDS`.
   Keys are physical, so they survive the Czech layout.
 
+### Notices (Hammerspoon)
+
+The short alerts after a key (mute, audio setup, keep awake, errors) are a
+small panel in the launcher's style, designed by Astra. The icon's color is
+the message: **Red** you're live (unmuted), **Blue** something is on, grey
+it's off or muted, **Lavender** just so you know, **Peach** something went
+wrong. A new notice replaces the last, so a burst of presses leaves only the
+final state; a Peach one keeps its full two seconds and the next goes below it.
+
+They're Hammerspoon's own `hs.alert` with a style and drawn icons
+(`config/hammerspoon/notice.lua`), not a web page like the launcher: an error
+has to show even when a page hasn't loaded.
+
 ### Zoom (Hammerspoon)
 
 | Shortcut | Action |

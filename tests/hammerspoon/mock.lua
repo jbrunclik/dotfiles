@@ -264,13 +264,13 @@ local cameras = {}
 -- Reset the world between tests
 function M.reset()
     screens, apps, windows, zorder, queue = {}, {}, {}, {}, {}
-    hotkeys, M.bindings, M.written, M.alerts, M.alertTimes = {}, {}, {}, {}, {}
+    hotkeys, M.bindings, M.written, M.alerts, M.alertTimes, M.alertsClosed = {}, {}, {}, {}, {}, {}
     audioDevices, audioDefaults, audioCallback = {}, {}, nil
     M.requests, M.files, httpReply = {}, {}, function() return 200, "{}" end
     appWatchers, M.urls, M.axPressed = {}, {}, {}
     observers, M.windowList, M.tasks = {}, {}, {}
     taps, cameras = {}, {}
-    M.js, M.pageDead = {}, false
+    M.js, M.pages, M.pageDead, M.pageAnswer = {}, {}, false, true
     M.cpuTicks = { user = 0, system = 0, nice = 0, idle = 0 }
     M.vm = { anonymousPages = 0, pagesPurgeable = 0, pagesWiredDown = 0, pagesUsedByVMCompressor = 0,
              pageSize = 16384, memSize = 64 * 1024 ^ 3 }
@@ -440,6 +440,8 @@ hs.application = setmetatable({
 hs.alert = setmetatable({
     -- M.alertTimes[i]: when M.alerts[i] was shown, on the fake clock
     show = function(msg) table.insert(M.alerts, msg) M.alertTimes[#M.alerts] = now end,
+    showWithImage = function(msg) hs.alert.show(msg) return #M.alerts end,
+    closeSpecific = function(id) table.insert(M.alertsClosed, id) end,
 }, stubMeta)
 -- Audio devices: M.audio(name, transport, kinds) adds one ("in", "out" or
 -- "inout"), M.unplug(name) removes it, M.audioEvent() fires the watcher
@@ -618,34 +620,38 @@ hs.menubar = setmetatable({
 
 -- Webviews (the resource monitor's panel, the launcher): each records its
 -- frame, whether it's shown and the JavaScript run in it (M.js); M.panelMessage(action)
--- posts a message from the page, as its buttons do
+-- posts a message from the page last created, as its buttons do, and
+-- M.pageLoaded(file) is that page saying it has loaded
 M.js = {}
 local userContent
 hs.webview = setmetatable({
-    new = function(frame)
+    new = function(frame, _, content)
         local v = { f = frame, visible = false }
         local chain = function(self) return self end
         for _, name in ipairs({ "windowStyle", "transparent", "shadow", "allowGestures", "allowNewWindows",
-                                "level", "behaviorAsLabels", "deleteOnClose", "url" }) do v[name] = chain end
+                                "level", "behaviorAsLabels", "deleteOnClose" }) do v[name] = chain end
+        function v:url(u) M.pages[u:match("[^/]*$")] = content return self end
         function v:frame(f) if f then self.f = f return self end return self.f end
         function v:show() self.visible = true return self end
         function v:hide() self.visible = false return self end
         function v:isVisible() return self.visible end
-        -- The page answers at once, unless M.pageDead (its web process gone)
+        -- The page answers at once with M.pageAnswer, unless M.pageDead (its
+        -- web process gone)
         function v:evaluateJavaScript(js, fn)
             table.insert(M.js, js)
-            if fn and not M.pageDead then fn(true) end
+            if fn and not M.pageDead then fn(M.pageAnswer) end
         end
         return setmetatable(v, stubMeta)
     end,
     usercontent = setmetatable({
         new = function()
             local uc = {}
-            function uc:setCallback(fn) userContent = fn return self end
+            function uc:setCallback(fn) userContent, self.fn = fn, fn return self end
             return setmetatable(uc, stubMeta)
         end,
     }, stubMeta),
 }, stubMeta)
+function M.pageLoaded(file) M.pages[file].fn({ name = "hs", body = { action = "ready" } }) end
 function M.panelMessage(action) userContent({ name = "hs", body = { action = action } }) end
 
 -- Cameras (the resource monitor): M.camera(name) adds one, its `inUse`
@@ -717,6 +723,20 @@ function M.typeKey(key, flags)
     end
     for _, t in ipairs(running) do t.fn(event) end
     M.flush()
+end
+
+-- Modifiers changing to `flags`, into every running tap that watches them;
+-- timers wait for M.flush()
+function M.flags(flags)
+    local event = {
+        getFlags = function() return flags end,
+        getType = function() return EVENT_TYPES.flagsChanged end,
+    }
+    for _, t in ipairs(taps) do
+        for _, ty in ipairs(t.types) do
+            if t.running and ty == EVENT_TYPES.flagsChanged then t.fn(event) end
+        end
+    end
 end
 
 -- A left click at (x, y) into every running tap that takes mouse downs

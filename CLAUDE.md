@@ -93,8 +93,10 @@ commit. Go through what applies:
   in the foreground, it hangs. In scripts, give `hs` `</dev/null` — it reads
   commands from stdin when that isn't a terminal and otherwise waits forever. Never memoize window state — derive it from live
   positions (the one exception: Hyper+Down's `lastMove`, used only to
-  restore). Use `hs.alert` only for state feedback (mute, errors), not routine
-  actions.
+  restore). Use `notice(icon, text)` (`notice.lua`, never plain `hs.alert`) only for
+  state feedback (mute, errors), not routine actions. `init.lua` is near
+  Lua's limit of 200 locals per file, and past it nothing loads: put new
+  parts in files of their own, and edit a copy first, since every save goes live.
   Bind Hyper keys with `bindHyper(key, section, id, description, fn)` (it binds by
   physical key code, so shortcuts survive the Czech layout; `id` is the
   action's fixed name in the usage log — a new one per action, never renamed). Look apps up
@@ -131,7 +133,7 @@ A PostToolUse hook (`.claude/hooks/check-config.sh`) validates each edited file
   (`audio_test.lua`), the Studio layer's Shelly requests (`studio_test.lua`),
   Slack parked on your own DM (`slack_test.lua`), the border hidden during
   Mission Control (`missioncontrol_test.lua`), the launcher's keys and panel
-  (`launcher_test.lua`), Zoom mute bursts against a Zoom that shows each
+  (`launcher_test.lua`), the notices' icons (`notice_test.lua`), Zoom mute bursts against a Zoom that shows each
   toggle late (`zoommute_test.lua`), the menu bar resource monitor's
   colours, swap dot, mic/camera pills and click panel from fake CPU,
   memory, sysctl readings, a fake Zoom and fake cameras
