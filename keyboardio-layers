@@ -107,7 +107,8 @@ APP_COLORS = {"Ghostty": 1,  # its Catppuccin Mocha accent, mauve
               "Slack": 10,   # aubergine, as magenta-pink
               "Notion": 12,  # black and white
               "Zoom": 2,     # Zoom blue
-              "Claude": 7}   # Claude orange, as peach
+              "Claude": 7,   # Claude orange, as peach
+              "Claude sessions": 7}
 # Karabiner remaps by kind (matched on the rule's action text): arrows are
 # their own category, the same sky as the Fn layer's arrows
 KARABINER_COLORS = [("Arrow", 9), ("Page", 8), ("Word", 7), ("Line", 7),

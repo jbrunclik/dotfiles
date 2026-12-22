@@ -716,8 +716,9 @@ hs.eventtap = setmetatable({
 }, stubMeta)
 
 -- Type `key` (flags such as { shift = true }) into every running tap that
--- takes keyDown, as macOS would, then run the timers it starts
-function M.typeKey(key, flags)
+-- takes keyDown, as macOS would, then run the timers it starts (in the next
+-- `limit` seconds, if given: typing fast)
+function M.typeKey(key, flags, limit)
     local code = assert(ANSI[key], "no key code for " .. key)
     local event = {
         getKeyCode = function() return code end,
@@ -732,7 +733,7 @@ function M.typeKey(key, flags)
         if t.running and takesKeys then table.insert(running, t) end
     end
     for _, t in ipairs(running) do t.fn(event) end
-    M.flush()
+    M.flush(limit)
 end
 
 -- Modifiers changing to `flags`, into every running tap that watches them;

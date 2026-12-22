@@ -1,6 +1,6 @@
 -- A search line and a list in the launcher's style (picker-panel.html,
 -- designed by Astra): Hyper+G's windows, and the meetings when two start at
--- once. Type to filter, arrows or Ctrl+N/P move, Return or a click picks,
+-- once, and Hyper+9's Claude sessions. Type to filter, arrows or Ctrl+N/P move, Return or a click picks,
 -- Cmd+1–9 pick directly, Esc or a click elsewhere closes.
 --
 -- The page only draws; the query, the filter and the selection are here. The
@@ -12,7 +12,12 @@
 --
 --   picker.open(title, choices, fn)  choices: { text, sub, bundleID, … };
 --                                    fn gets the one picked
+--                                    choices nil: they come later, by fill.
+--                                    Keys count meanwhile, Return included
+--   picker.fill(list, choices)       list: what open returned. nil closes it;
+--                                    false if it's no longer up
 --   picker.close()                   true if it was open
+--   picker.toggled(title)            closes it; true if it was this list
 
 local types = hs.eventtap.event.types
 local KEY = { esc = 53, enter = 36, padEnter = 76, delete = 51, down = 125, up = 126, tab = 48, n = 45, p = 35 }
@@ -47,7 +52,7 @@ return function(webPanel)
     local function data()
         local rows = {}
         for i, c in ipairs(open.rows) do
-            rows[i] = { icon = c.bundleID, text = c.text, sub = c.sub, n = i <= 9 and i or nil }
+            rows[i] = { icon = c.bundleID, text = c.text, sub = c.sub, dot = c.dot, n = i <= 9 and i or nil }
         end
         local icons
         if not open.shown then  -- the page keeps them from the first call
@@ -65,6 +70,7 @@ return function(webPanel)
 
     -- One call to the page at a time: keys typed meanwhile are drawn together
     local function draw()
+        if open.loading then return end
         if not panel.ready then open.stale = true return end
         open.stale = false
         local this = open
@@ -87,6 +93,7 @@ return function(webPanel)
     end
 
     local function pick(i)
+        if open.loading then open.enter = i return end  -- once they're here
         local choice, fn = open.rows[i], open.fn
         if not choice then return end
         picker.close()
@@ -143,9 +150,16 @@ return function(webPanel)
         pickerChooser:searchSubText(true):choices(rows):rows(math.min(#rows, 10)):query(query):show()
     end
 
-    function picker.open(title, choices, fn)
+    -- The page has a second to come up
+    local function expectPage(this)
+        this.timer = hs.timer.doAfter(1, function() if this == open and not this.shown then openChooser() end end)
+    end
+
+    -- `late`, optional: choices to be filled in didn't come within 3 s, and
+    -- the picker has closed rather than go on swallowing keys
+    function picker.open(title, choices, fn, late)
         picker.close()
-        local this = { title = title, choices = choices, fn = fn, query = "" }
+        local this = { title = title, choices = choices or {}, loading = not choices, fn = fn, query = "" }
         open = this
         filter()
         this.tap = hs.eventtap.new({ types.keyDown, types.leftMouseDown, types.rightMouseDown }, onEvent):start()
@@ -157,7 +171,37 @@ return function(webPanel)
         else  -- it stopped answering
             panel.load()
         end
-        this.timer = hs.timer.doAfter(1, function() if this == open and not this.shown then openChooser() end end)
+        if not this.loading then
+            expectPage(this)
+        else
+            this.timer = hs.timer.doAfter(3, function()
+                if this ~= open then return end
+                picker.close()
+                if late then late() end
+            end)
+        end
+        return this
+    end
+
+    function picker.fill(this, choices)
+        if this ~= open then return false end
+        if not choices then return picker.close() end
+        this.timer:stop()
+        this.choices, this.loading = choices, false
+        filter()
+        if this.enter then
+            pick(this.enter)
+        else
+            expectPage(this)
+            draw()
+        end
+        return true
+    end
+
+    function picker.toggled(title)
+        local same = open ~= nil and open.title == title
+        picker.close()
+        return same
     end
 
     -- For the tests and `hs -c`: nil when closed

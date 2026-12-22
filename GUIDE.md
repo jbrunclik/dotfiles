@@ -524,10 +524,11 @@ p -w dot           # start Claude in a git worktree of its own
 
 - **A dot is a session running in a Ghostty tab**: green, your turn (listed
   first); blue, working. Return brings its tab to the front.
+- **`+ another` starts a second session** in a repo that has one. Use `p -w`
+  for it, or both edit the same files.
 - **The rest are repos**, most visited first (zoxide). Return goes there and
-  starts Claude; Esc does nothing. A repo with a session is in both parts, so
-  you can go to that one or start another: use `-w` for the second, or both
-  edit the same files.
+  starts Claude; Esc does nothing.
+- **Hyper+9 is the session part from any app.**
 - Sessions elsewhere (VS Code, background ones) aren't listed: `claude agents`
   shows the background ones.
 - The list is the `project-picker` script; `p` is a function in
@@ -1463,7 +1464,7 @@ brightness 200/255):
   | B W, O P — word / line jumps | orange |
   | U I — page up / down | lavender |
   | `,` `.` — previous / next tab | white |
-  | 1–7 — apps, each in its own color | Ghostty mauve (its Catppuccin accent), Dia yellow, Chrome green, Slack pink, Notion white, Zoom blue, Claude orange |
+  | 1–7, 9 — apps, each in its own color | Ghostty mauve (its Catppuccin accent), Dia yellow, Chrome green, Slack pink, Notion white, Zoom blue, Claude and its sessions orange |
   | Z X C V — layouts · ` ; Tab Q A S D E F G R, left thumb arrows — windows | mauve · blue |
   | T Messages, 8 WhatsApp · M Return — Zoom mute, join | teal · red |
   | 0 Y N — keep awake, audio setup, Slack to your DM | yellow |
@@ -1907,6 +1908,13 @@ Hammerspoon.
 | Hyper + 5 | Notion |
 | Hyper + 6 | Zoom |
 | Hyper + 7 | Claude |
+| Hyper + 9 | A Claude Code session running in Ghostty, from a list |
+
+**Hyper+9** lists the Claude Code sessions in Ghostty's tabs, as [`p`](#claude-code)
+does, from any app: a green dot is waiting for you, blue is working. The
+waiting ones come first, so Hyper+9, Return goes to the first of them; keys
+typed before the list shows (about 0.3 s) count. Again, or Esc: close. The
+first time, macOS asks whether Hammerspoon may control Ghostty.
 
 A press brings up the app's main window (launching the app if it has no
 window). Pressing it again while the app is in front does nothing — it used
@@ -1997,8 +2005,9 @@ line at the bottom.
 ### Picker (Hammerspoon)
 
 A search line and a list in the launcher's style, designed by Astra. Hyper+G
-opens it with every window, front to back, minimized ones last; Hyper+Return
-does when several Zoom meetings start at about the same time.
+opens it with every window, front to back, minimized ones last; Hyper+9
+with the Claude sessions; Hyper+Return when several Zoom meetings start at
+about the same time.
 
 | Key | Action |
 |---|---|

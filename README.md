@@ -68,7 +68,7 @@ what to watch out for.
 | IDE | [VS Code](https://code.visualstudio.com/) with Catppuccin, Ruff, Prettier | `config/vscode/` |
 | Editor | [Neovim](https://neovim.io/) with LSP, Treesitter, fzf-lua | `config/nvim/` |
 | Git | [delta](https://github.com/dandavison/delta), [lazygit](https://github.com/jesseduffield/lazygit), [gh](https://cli.github.com/), secret-scanning pre-commit hook | `gitconfig`, `config/git/hooks/`, `config/gh/` |
-| Project picker | `p`: jump to a Claude Code session running in Ghostty, or pick a repo and start one | `project-picker`, `bash_profile` |
+| Project picker | `p`: jump to a Claude Code session running in Ghostty, or pick a repo and start one | `project-picker`, `bash_profile`, Hyper+9 |
 | Claude Code | [ccstatusline](https://github.com/sirmalloc/ccstatusline) status line matching Starship | `config/ccstatusline/`, `config/claude/` |
 
 **macOS**

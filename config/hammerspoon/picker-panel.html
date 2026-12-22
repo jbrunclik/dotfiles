@@ -75,6 +75,9 @@
     height: 19px; min-width: 21px; padding: 0 6px; display: grid; place-items: center; border-radius: 6px;
     border: 1px solid var(--key-line); background: rgba(17,17,27,.25); color: var(--text); font: 550 11px/1 var(--ui);
   }
+  /* A Claude session's state, as `p` colors it: your turn, working, anything else */
+  .dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
+  .dot.green { background: #a6e3a1; } .dot.blue { background: #89b4fa; } .dot.yellow { background: #f9e2af; }
 </style>
 </head>
 <body>
@@ -109,13 +112,13 @@
     $('field').scrollLeft = query ? $('field').scrollWidth : 0;
     $('count').textContent = query ? `${rows.length} of ${total}` : total;
     const oldTop = list.scrollTop;
-    list.innerHTML = rows.map(({icon, text, sub, n}, i) => {
+    list.innerHTML = rows.map(({icon, text, sub, dot, n}, i) => {
       const src = cache[icon], mono = (title === 'Windows' ? sub : text) || text || '?';
       const picture = /^data:image\/png;base64,/i.test(src) ?
         `<img class="icon" src="${esc(src)}" alt="" decoding="sync">` :
         `<div class="mono">${esc(Array.from(mono).slice(0,2).join(''))}</div>`;
       return `<div class="row${i+1 === selected ? ' selected' : ''}" data-index="${i+1}">
-        ${picture}<div class="copy"><div class="name">${esc(text)}</div><div class="sub">${esc(sub)}</div></div>
+        ${picture}<div class="copy"><div class="name">${esc(text)}</div><div class="sub">${dot ? `<i class="dot ${esc(dot)}"></i>` : ''}${esc(sub)}</div></div>
         ${n ? `<div class="shortcut">⌘${esc(n)}</div>` : ''}</div>`;
     }).join('') || '<div class="empty">Nothing matches</div>';
     const top = (selected - 1) * rowH;

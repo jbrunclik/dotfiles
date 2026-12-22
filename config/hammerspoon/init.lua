@@ -71,7 +71,7 @@ local function bindHyperKey(key, id, desc, fn)
     hs.hotkey.bind(hyper, ansiKeys[key] or key, function()
         keyPresses = keyPresses + 1
         logUsage("Hyper+" .. key, desc, id)
-        if id ~= "pick-window" then picker.close() end  -- that key toggles it
+        if id ~= "pick-window" and id ~= "claude-sessions" then picker.close() end  -- those toggle it
         fn()
     end)
 end
@@ -595,7 +595,7 @@ end)
 -- folder and the running command, so a particular Claude session is a few
 -- keystrokes.
 bindHyper("g", "Windows", "pick-window", "Pick a window by app or title", function()
-    if picker.close() then return end
+    if picker.toggled("Windows") then return end
     local choices, seen = {}, {}
     local function add(w)
         if seen[w:id()] or not w:isStandard() then return end
@@ -758,6 +758,8 @@ for _, binding in ipairs(appKeys) do
     bindHyper(binding[1], "Apps", "app-" .. binding[2]:lower():gsub(" ", "-"), binding[3] or binding[2],
         function() focusApp(binding[2]) end)
 end
+
+bindHyper("9", "Apps", "claude-sessions", "Claude sessions (in Ghostty)", dofile(configDir .. "/claude.lua")(picker, notice))
 
 -- Zoom mute state from the call toolbar's mic button (AXIdentifier "audio"),
 -- which offers the opposite action: "Unmute my audio" means muted. Not the
