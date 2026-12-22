@@ -7,7 +7,8 @@
   The Hyper+Space launcher's panel (init.lua, "launcher"), designed by Astra
   in monitor-panel.html's language. Loaded once, hidden, when Hammerspoon
   starts: Lua sends the icons then (setIcons) and, on each Hyper+Space, which
-  apps are running and in front (render). Display only: the keys, the timeout
+  apps are running and in front (render), then the browsers' unread mail once
+  it's known (setUnread). Display only: the keys, the timeout
   and closing are Lua's, and the window never takes focus. No animation: the
   panel is often up for a fraction of a second. Catppuccin Mocha; blue means
   "in front", nothing else.
@@ -60,6 +61,12 @@
     width: 40px; height: 40px; margin: 4px 0 0 -20px; display: grid; place-items: center; border-radius: 11px;
     background: #303244; border: 1px solid rgba(180,190,254,0.22); color: var(--lavender); font-size: 15px; font-weight: 600;
   }
+  /* Unread mail, on the icon's corner as in the Dock, but neutral: it answers, it doesn't call */
+  .unread {
+    position: absolute; top: 38px; left: calc(50% + 10px); min-width: 20px; height: 20px; padding: 0 6px;
+    display: grid; place-items: center; border-radius: 10px; background: var(--text); color: var(--crust);
+    box-shadow: 0 0 0 2px #35374a; font: 650 12px/1 var(--ui); font-variant-numeric: tabular-nums;
+  }
   .name {
     position: absolute; top: 91px; left: 3px; right: 3px; line-height: 17px; font-weight: 500; letter-spacing: -.02em;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -98,7 +105,7 @@
   // Called by Lua on each Hyper+Space, with { apps, commands } in panel order
   window.render = function ({ apps, commands }) {
     $('apps').innerHTML = apps.map((a) => `
-      <div class="tile${a.front ? ' front' : ''}">
+      <div class="tile${a.front ? ' front' : ''}" data-app="${esc(a.name)}">
         <div class="key${a.key === ',' ? ' low' : ''}">${esc(a.key)}</div>
         ${a.hyper ? `<div class="hyper"><i>✦</i>${esc(a.hyper)}</div>` : ''}
         ${icons[a.name] ? `<img class="icon" src="${icons[a.name]}" alt="" decoding="sync">` : `<div class="mono">${esc(a.name.slice(0, 2))}</div>`}
@@ -107,6 +114,14 @@
       </div>`).join('');
     $('foot').innerHTML = commands.map((c) => `<span><kbd>${esc(c.key)}</kbd>${esc(c.name)}</span>`).join('')
       + '<span><kbd>⇧ Shift</kbd>+<kbd>key</kbd>Place beside this window</span><span><kbd>Esc</kbd>Close</span>';
+  };
+
+  // Called by Lua after render, once per browser; 0 shows nothing
+  window.setUnread = function (name, count) {
+    const tile = [...document.querySelectorAll('.tile')].find((t) => t.dataset.app === name);
+    if (!tile) return;
+    tile.querySelector('.unread')?.remove();
+    if (count > 0) tile.insertAdjacentHTML('beforeend', `<div class="unread">${count > 99 ? '99+' : count}</div>`);
   };
   window.webkit?.messageHandlers?.hs?.postMessage({ action: 'ready' });
 </script>

@@ -1915,6 +1915,21 @@ function launcher.data()
     return { apps = apps, commands = commands }
 end
 
+-- Unread mail on the browsers' tiles, a moment after the panel shows: private
+-- in Dia, work in Chrome. Asked for on each opening, never in the background.
+launcher.unread = dofile(configDir .. "/unread.lua")
+function launcher.showUnread()
+    for _, app in ipairs(launcherApps) do
+        local name = app[2]
+        if (name == "Dia" or name == "Google Chrome") and getApp(name) then
+            launcher.unread(BUNDLE_IDS[name], function(count)
+                if not count or not launcher.view:isVisible() then return end
+                launcher.view:evaluateJavaScript(string.format("setUnread(%q, %d)", app[3] or name, count))
+            end)
+        end
+    end
+end
+
 local launcherPanel, launcherTimer  -- the panel that's up: the page or the text one
 local function closeLauncher()
     if launcherTimer then launcherTimer:stop(); launcherTimer = nil end
@@ -1947,6 +1962,7 @@ bindHyper("space", "Launcher", "launcher", "App launcher: then one key (panel li
         launcher.render(launcher.data())
         launcher.place(890, 326)  -- the panel's size in the page's CSS
         launcherPanel = launcher.view
+        launcher.showUnread()
     else
         launcher.load()
         launcherPanel = overlayCanvas({ overlayText(

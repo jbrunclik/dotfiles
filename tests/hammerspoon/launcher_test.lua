@@ -137,3 +137,54 @@ test("Hyper+8 floats WhatsApp and hides it again; the launcher shows the key", f
     hs.press("8")
     assert(w:application():isHidden(), "a second press didn't hide it")
 end)
+
+-- Unread mail: what osascript would print for a browser's Gmail tabs, and the
+-- JavaScript the page gets for it
+local function unreadAfter(out, close)
+    setup()
+    hs.pageLoaded("launcher-panel.html")
+    hs.pressNow("space")
+    local task
+    for _, t in ipairs(hs.tasks) do
+        if t.path == "/usr/bin/osascript" then
+            assert(not task, "asked a browser that isn't running")
+            task = t
+        end
+    end
+    assert(task and task.started and task.args[2]:find("company.thebrowser.dia", 1, true), "didn't ask Dia")
+    if close then hs.typeKey("escape") end
+    task.callback(0, out, "")
+    return hs.js[#hs.js]:match("^setUnread%((.*)%)$")
+end
+local INBOX = "https://mail.google.com/mail/u/%d/#inbox\t%s - me@example.com - Example Mail\n"
+
+test("Launcher: unread mail shows on the browser's tile, in any language, each inbox once", function()
+    for _, case in ipairs({
+        { INBOX:format(0, "Inbox (3)"), '"Dia", 3' },
+        { INBOX:format(0, "Doručená pošta (2)"):rep(2), '"Dia", 2' },
+        { INBOX:format(0, "Inbox (3)") .. INBOX:format(1, "Inbox (4)"), '"Dia", 7' },
+        { INBOX:format(0, "Inbox (1,204)"), '"Dia", 1204' },
+        { INBOX:format(0, "Doručená pošta (1\u{A0}204)"), '"Dia", 1204' },
+        { INBOX:format(0, "Inbox"), '"Dia", 0' },
+    }) do
+        local got = unreadAfter(case[1])
+        assert(got == case[2], case[1] .. " gave " .. tostring(got))
+    end
+end)
+
+test("Launcher: no unread number when no tab can say, or the panel has closed", function()
+    local open = "https://mail.google.com/mail/u/0/#inbox/FMfcgz\tOffer (5) - me@example.com - Example Mail\n"
+    assert(not unreadAfter(open), "took a number from an open message's subject")
+    assert(not unreadAfter("https://mail.google.com/mail/u/0/#inbox\tGmail\n"), "a tab still loading counted as 0")
+    assert(not unreadAfter(""), "a number with no Gmail tab")
+    assert(not unreadAfter(INBOX:format(0, "Inbox (3)"), true), "wrote to a closed panel")
+end)
+
+test("Launcher: a browser that hasn't answered isn't asked again meanwhile", function()
+    setup()
+    hs.pageLoaded("launcher-panel.html")
+    for _ = 1, 3 do hs.pressNow("space") hs.typeKey("escape") end
+    local asked = 0
+    for _, t in ipairs(hs.tasks) do if t.path == "/usr/bin/osascript" then asked = asked + 1 end end
+    assert(asked == 1, "asked " .. asked .. " times")
+end)

@@ -1924,6 +1924,16 @@ line at the bottom.
   app in front**, marked "Hide" because that's what its key does. Blue means
   nothing else here.
 - **✦ is Hyper**: `✦ 4` on Slack's tile is Hyper+4, the direct key.
+- **A number on Dia or Chrome is unread mail** in that browser's Gmail, so a
+  look at the panel replaces a visit to both. It appears about 0.2 s after
+  the panel, and only there: a count always in view would ask to be checked.
+  It's read from the tab's title ("Inbox (3)"), so keep a Gmail tab on its
+  inbox in each. No number means nothing unread, or that no tab can say: with
+  a message open the title is its subject. Several accounts in one browser
+  add up. A tab the browser has put to sleep may show an old count: exclude
+  mail.google.com from tab sleeping there. macOS asks once per browser
+  whether Hammerspoon may control it (later: System Settings → Privacy &
+  Security → Automation). The code is `unread.lua`.
 
 - If the app is already in front, its key hides it instead (like Hyper+Q), so
   `Hyper+Space W` both summons and dismisses WhatsApp.
