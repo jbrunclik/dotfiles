@@ -1975,7 +1975,7 @@ does when several Zoom meetings start at about the same time.
 | Return, or a click | Pick |
 | Cmd+1–9 | Pick one of the first nine directly |
 | Option+⌫, Cmd+⌫ | Delete a word, everything |
-| Esc, a click elsewhere, any other Hyper or Cmd shortcut | Close |
+| Esc, a click elsewhere, any other Hyper or Cmd shortcut, Prog or Any | Close |
 
 - **It never takes focus**, like the launcher: an event tap reads the keys while
   it's open. So there's no pasting, and no dead keys for composing accents;

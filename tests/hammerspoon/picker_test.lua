@@ -94,6 +94,7 @@ test("Picker: a click on a row picks it; Esc, a click outside or another Hyper k
         Esc = function() hs.typeKey("escape") end,
         ["a click outside"] = function() hs.clickAt(5, 500) end,
         ["Hyper+4"] = function() hs.press("4") end,
+        ["Prog (F19)"] = function() hs.pressWith({}, "f19") end,
         ["Cmd+W"] = function() hs.typeKey("w", { cmd = true }) end,
     }) do
         open()

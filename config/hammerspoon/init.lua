@@ -89,6 +89,7 @@ local function bindPlain(key, label, section, id, desc, fn)
     hs.hotkey.bind({}, key, function()
         keyPresses = keyPresses + 1
         logUsage(key, desc, id)
+        picker.close()
         fn()
     end)
 end
