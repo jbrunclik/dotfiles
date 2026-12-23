@@ -754,6 +754,14 @@ None of this is a file the repo can link, so it's set by hand on each Mac;
   YouTube, Reddit, Hacker News, LinkedIn. They update themselves. Stylus can
   read every page, so take styles only from that list. The accent (mauve
   unless changed) is under each style's gear.
+- **iDNES.cz and HN.cz** have no official style, so the repo has its own in
+  `config/stylus/`. Install from the raw file on GitHub
+  ([iDNES](https://raw.githubusercontent.com/jbrunclik/dotfiles/main/config/stylus/idnes.user.css),
+  [HN.cz](https://raw.githubusercontent.com/jbrunclik/dotfiles/main/config/stylus/hn-cz.user.css)):
+  Stylus then updates from there, but only when `@version` in the file goes
+  up. iDNES keeps its colors in variables, and the style swaps those of its
+  dark mode. HN.cz has no dark mode, so its style repeats the site's own color
+  rules in Mocha, and a redesign will break it.
 
 Most styles only recolor a site's *own* dark mode. With the site on light you
 get the light flavor or, in Gmail, a mix of dark and white:
@@ -762,7 +770,7 @@ get the light flavor or, in Gmail, a mix of dark and white:
 |---|---|
 | Gmail | Gear → Theme → View all → the plain dark one. No Theme there on a Workspace account: an admin has to allow themes (Admin console → Gmail → User settings) |
 | GitHub | Settings → Appearance → Dark default, Increase contrast off |
-| YouTube, Reddit, LinkedIn, Google Drive | The site's own dark mode |
+| YouTube, Reddit, LinkedIn, Google Drive, iDNES | The site's own dark mode |
 
 An open email stays white: Gmail's dark theme leaves it so, and the style
 doesn't touch it. Stylus's "CSP Patching", which the Catppuccin guide asks
