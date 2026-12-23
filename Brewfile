@@ -64,6 +64,12 @@ cask "tailscale-app"
 # Keyboardio Model 100 configurator (its Hyper key is set in firmware)
 cask "chrysalis"
 cask "insta360-link-controller"
+# 3D printer slicer
+cask "bambu-studio"
+cask "garmin-express"
+# The full TeX Live (several GB) without its GUI apps; adds /Library/TeX/texbin
+# to PATH through /etc/paths.d
+cask "mactex-no-gui"
 
 # App Store (needs signing in to the App Store app first)
 brew "mas"
@@ -164,6 +170,7 @@ brew "midnight-commander"
 # 7z/.rar from the command line (The Unarchiver covers Finder)
 brew "sevenzip"
 brew "yt-dlp"
+brew "ffmpeg"
 # Per-project command runner (justfile)
 brew "just"
 # Occasional but cheap: benchmark commands, count code, find-and-replace
