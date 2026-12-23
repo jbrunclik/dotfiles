@@ -3,7 +3,7 @@
 -- battery beside it (monIcon) — a 16 pt sparkline can't be read at a
 -- glance; the graphs live in the panel. Fixed width (78 pt), laid out for
 -- "100", so it never jitters.
---   * Calm is white; colour means load. CPU turns Peach at ≥70 % and Red
+--   * Calm is Mocha's Text on Overlay 0; colour means load. CPU turns Peach at ≥70 % and Red
 --     at ≥90 %, held for 3 samples (6 s), and drops back only after 3 calmer
 --     samples, so a spike doesn't flicker it.
 --   * MEM shows % used as Activity Monitor counts it (app + wired +
@@ -119,9 +119,10 @@ return function(configDir, ansiKeys, zoom)
 
     -- The bar item, built as AlDente's battery is so it sits beside it at the
     -- same size (measured by Astra off a 2× capture): per metric a glyph (chip,
-    -- DIMM) and a 23 × 12 pt pill with no outline — a 40 % white body, the load
-    -- 90 % white from the left with a straight edge, and the number cut out of
-    -- both, so the menu bar shows through. (An outlined 21 × 13 pill with white
+    -- DIMM) and a 23 × 12 pt pill with no outline — an Overlay 0 body, the load
+    -- in Text from the left with a straight edge, and the number cut out of
+    -- both, so the menu bar shows through. The colours are Mocha's, not
+    -- AlDente's translucent white: ours follow the palette. (An outlined 21 × 13 pill with white
     -- digits over a dim fill read lighter and a size off beside AlDente; an
     -- earlier XOR cut came out half solid, half hollow where the number crossed
     -- the fill's edge, which a plain cut-out doesn't.) Under load the whole
@@ -136,8 +137,8 @@ return function(configDir, ansiKeys, zoom)
     -- either menu bar colour.
     local MON_H, PILL_W, PILL_H, GLYPH_W, MON_GAP = 22, 23, 12, 11, 6
     local MON_BLOCK = GLYPH_W + 2 + PILL_W
-    local WHITE = { white = 1, alpha = 0.85 }
-    local MON_BODY, MON_LOAD = { white = 1, alpha = 0.4 }, { white = 1, alpha = 0.9 }
+    local MON_GLYPH = { hex = "#bac2de" }                                -- Subtext 1
+    local MON_BODY, MON_LOAD = { hex = "#6c7086" }, { hex = "#cdd6f4" }  -- Overlay 0, Text
     local MON_FONT = { name = ".AppleSystemUIFontMedium", size = 10, cut = 0.85 }
 
     -- The glyphs before the pills: a chip for CPU, a DIMM for memory (its notch
@@ -147,12 +148,12 @@ return function(configDir, ansiKeys, zoom)
     local function glyph(c, kind, x, y)
         local function line(x1, y1, x2, y2, width)
             c:appendElements({ type = "segments", action = "stroke", strokeWidth = width or 1,
-                               strokeColor = WHITE, strokeCapStyle = "butt",
+                               strokeColor = MON_GLYPH, strokeCapStyle = "butt",
                                coordinates = { { x = x + x1, y = y + y1 }, { x = x + x2, y = y + y2 } } })
         end
         local function rect(rx, ry, w, h, r, fill)
             c:appendElements({ type = "rectangle", action = fill and "fill" or "stroke", strokeWidth = 1,
-                               strokeColor = WHITE, fillColor = WHITE,
+                               strokeColor = MON_GLYPH, fillColor = MON_GLYPH,
                                roundedRectRadii = { xRadius = r, yRadius = r },
                                frame = { x = x + rx, y = y + ry, w = w, h = h } })
         end
@@ -173,7 +174,7 @@ return function(configDir, ansiKeys, zoom)
     -- The call group, left of the meters: Zoom's mic and the camera, in
     -- Zoom's toolbar order, as 15 × 12 pt pills built like the meters, the glyph
     -- cut out: live (unmuted, camera on) is the loud state, solid Red like a
-    -- loaded meter; off is the meters' 40 % body with the glyph struck through
+    -- loaded meter; off is the meters' grey body with the glyph struck through
     -- (a gap kept around the strike, as macOS's mic.slash has). The mic shows
     -- only in a Zoom meeting; the camera whenever one is in use, and in a
     -- meeting when off.

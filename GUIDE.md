@@ -757,12 +757,13 @@ displays, where it blends with the wallpaper and Ghostty. No app needed — this
 A Hammerspoon menu bar item shows **CPU and memory as two small meters**,
 each behind a tiny glyph (a chip, a memory stick), built as AlDente's
 battery next to them is, at its size (23 × 12 pt): no outline, a
-translucent body, the load in white from the left, and the number cut out
-so the menu bar shows through. Click it for a panel in AlDente's style (designed by Astra):
+grey body (Overlay 0), the load in Text from the left, and the number cut out
+so the menu bar shows through. The colours are Catppuccin's, so they're a
+little bluer than AlDente's white. Click it for a panel in AlDente's style (designed by Astra):
 3-minute graphs, the memory breakdown and the top 5 apps by CPU or memory.
 No app needed: it's `resourcemonitor.lua` and one HTML file.
 
-- **Colour means load; calm is white.** Under load the whole meter turns solid
+- **Colour means load; calm is pale grey-blue.** Under load the whole meter turns solid
   Peach or Red, the number still cut out, like the US input pill. The whole
   meter, not the load's share, so the colour reads whatever the number
   (memory can be Red at 40 % used).
@@ -773,7 +774,7 @@ No app needed: it's `resourcemonitor.lua` and one HTML file.
   cached files don't count), **but its colour comes from memory pressure**:
   the kernel's warn/critical level, or free memory at ≤30 % / ≤15 %, whichever
   is worse. With 64 GB, "used" looks alarming long before anything is wrong,
-  so a high MEM number in white is fine.
+  so a high MEM number without Peach or Red is fine.
 - **A Peach dot on MEM's corner** means swap grew by 1 GB or more in the last 5
   minutes: the one sign to go and close something. It doesn't alert.
 - **Cheap to run.** It samples every 2 s from Hammerspoon's host API, without
@@ -833,7 +834,7 @@ No app needed: it's `resourcemonitor.lua` and one HTML file.
   while you're unmuted in a Zoom meeting, a red camera while any app has a
   camera on (Zoom, Teams in a browser, FaceTime; the Insta360's virtual
   camera and Desk View count as the same one), built like the meters with
-  the glyph cut out. Off shows as the meters' translucent body with the
+  the glyph cut out. Off shows as the meters' grey body with the
   glyph struck through, the mic always in a meeting and the camera only in
   one. Outside a meeting, with the camera off, neither shows. The camera
   pill appears the moment a camera turns on and goes 2 s after the last

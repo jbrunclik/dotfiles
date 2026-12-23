@@ -82,8 +82,7 @@ commit. Go through what applies:
   output, generated images) uses Catppuccin Mocha: exact palette values, never
   a hand-mixed near miss. Panels and notices are Surface 0 glass; translucent
   white and black are fine for highlights, hairlines and shadows. Exceptions:
-  the menu bar meters' white (matches AlDente beside them), the band's black
-  over the notch, the keyboard LEDs (saturated, see GUIDE), and the printed
+  the menu bar band's black over the notch, the keyboard LEDs (saturated, see GUIDE), and the printed
   cheatsheet (Latte, for white paper).
 - Hyper is Cmd+Option+Ctrl+Shift. Before binding a Hyper chord, check
   `GUIDE.md` for what's taken. macOS reserves `Hyper+,` `Hyper+.` `Hyper+/`
