@@ -223,8 +223,8 @@ test("Resource monitor: in a meeting the camera shows even when off, beside the 
     assert(kinds(layout(nil, true)) == "cam,cpu,mem", "camera on outside a call")
     assert(kinds(layout(true, false)) == "mic,cam,cpu,mem", "in a call: the call group and the meters")
     local parts, width = layout(false, true)
-    assert(parts[1].x == 0 and parts[2].x == 18 and parts[3].x == 39, "call group spacing changed")
-    assert(width == 117, "call layout should be 117 pt, got " .. width)
+    assert(parts[1].x == 3 and parts[2].x == 21 and parts[3].x == 42, "call group spacing changed")
+    assert(width == 124, "call layout should be 124 pt, got " .. width)
 end)
 
 test("Resource monitor: a click on the camera pill in a meeting starts or stops Zoom's video", function()
@@ -235,7 +235,7 @@ test("Resource monitor: a click on the camera pill in a meeting starts or stops 
     resourceMonitor.reset()
     local zoom = zoomMeeting(true)
     resourceMonitor.tick()
-    -- the camera pill (mic 0–15, camera 18–33), dim: start
+    -- the camera pill (mic 3–18, camera 21–36), dim: start
     assert(resourceMonitor.clickAt(25) == true, "the camera pill opened the panel")
     assert(zoom.video == true, "the dim camera pill didn't start the video")
     assert(zoom.muted == true, "the camera pill toggled mute")

@@ -1,7 +1,7 @@
 -- Resource monitor: CPU and memory in the menu bar, details on click.
 -- The bar shows each as a number in a small meter, styled like AlDente's
 -- battery beside it (monIcon) — a 16 pt sparkline can't be read at a
--- glance; the graphs live in the panel. Fixed width (78 pt), laid out for
+-- glance; the graphs live in the panel. Fixed width (83 pt), laid out for
 -- "100", so it never jitters.
 --   * Calm is Mocha's Text on Overlay 0; colour means load. CPU turns Peach at ≥70 % and Red
 --     at ≥90 %, held for 3 samples (6 s), and drops back only after 3 calmer
@@ -242,12 +242,16 @@ return function(configDir, ansiKeys, zoom)
     end
 
     -- `mic`: nil outside a Zoom meeting, else whether it's muted; `cam`: a
-    -- camera is in use. The meters always show, in a meeting too (117 pt with
+    -- camera is in use. The meters always show, in a meeting too (124 pt with
     -- both pills): hiding calm ones to save width was tried, and the usage was
     -- missed.
+    -- The empty margins at the ends even out the menu bar: without them the gap
+    -- to AlDente was 14 pt beside gaps of 17.5 and 18.5 (measured on a
+    -- screenshot). Left, a pill needs more than the chip, drawn 2 pt inside its box.
+    local MARGIN_PILL, MARGIN_CHIP, MARGIN_RIGHT = 3, 1, 4
     local function monLayout(mic, cam)
         local meeting = mic ~= nil
-        local parts, x = {}, 0
+        local parts, x = {}, (meeting or cam) and MARGIN_PILL or MARGIN_CHIP
         local function add(kind, w, gap)
             if #parts > 0 then x = x + gap end
             table.insert(parts, { kind = kind, x = x })
@@ -257,7 +261,7 @@ return function(configDir, ansiKeys, zoom)
         if cam or meeting then add("cam", SEG_W, SEG_GAP) end
         add("cpu", MON_BLOCK, MON_GAP)
         add("mem", MON_BLOCK, MON_GAP)
-        return parts, x
+        return parts, x + MARGIN_RIGHT
     end
 
     local function monIcon(cpu, mem, cpuLevel, memLevel, dot, mic, cam)
@@ -614,6 +618,7 @@ return function(configDir, ansiKeys, zoom)
     -- toggles mute and on the camera pill Zoom's video, and returns true;
     -- anywhere else it returns false (onClick then opens or closes the panel).
     function resourceMonitor.clickAt(x)
+        x = x - MARGIN_PILL  -- a meeting always starts with a pill
         if mon.mic ~= nil and x < SEG_W + SEG_GAP / 2 then
             zoom.toggleMute()
             return true
