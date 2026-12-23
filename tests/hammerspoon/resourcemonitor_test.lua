@@ -172,7 +172,7 @@ test("Resource monitor: a click on the mic segment toggles mute, elsewhere it do
     setup()
     local zoom = zoomMeeting(true)
     resourceMonitor.tick()
-    assert(resourceMonitor.clickAt(40) == false, "a click on the meters didn't open the panel")  -- the CPU meter
+    assert(resourceMonitor.clickAt(70) == false, "a click on the meters didn't open the panel")  -- the CPU meter
     assert(zoom.muted == true, "a click on the meters toggled mute")
     assert(resourceMonitor.clickAt(5) == true, "a click on the mic segment opened the panel")  -- the mic pill
     assert(zoom.muted == false, "a click on the mic segment didn't unmute")
@@ -223,8 +223,8 @@ test("Resource monitor: in a meeting the camera shows even when off, beside the 
     assert(kinds(layout(nil, true)) == "cam,cpu,mem", "camera on outside a call")
     assert(kinds(layout(true, false)) == "mic,cam,cpu,mem", "in a call: the call group and the meters")
     local parts, width = layout(false, true)
-    assert(parts[1].x == 3 and parts[2].x == 21 and parts[3].x == 42, "call group spacing changed")
-    assert(width == 124, "call layout should be 124 pt, got " .. width)
+    assert(parts[1].x == 3 and parts[2].x == 21 and parts[3].x == 52 and parts[4].x == 106, "call group spacing changed")
+    assert(width == 146, "call layout should be 146 pt, got " .. width)
 end)
 
 test("Resource monitor: a click on the camera pill in a meeting starts or stops Zoom's video", function()

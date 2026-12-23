@@ -800,9 +800,10 @@ No app needed: it's `resourcemonitor.lua` and one HTML file.
   shows at the legend's right when used, Peach while it's growing. That's why the top apps
   never add up to the header: wired and compressed memory belong to no app,
   and the rest is spread over hundreds of small daemons.
-- **Fixed width, 83 pt.** It's laid out for "100" so it never shifts, with
+- **Fixed width, 95 pt.** It's laid out for "100" so it never shifts, with
   empty margins that make the gaps to its neighbours match the other icons'
-  (about 18 pt; Apple's own at the right are wider and can't be changed one by one). The digits
+  (about 18 pt, between the two meters as well: AlDente's battery reads as a
+  third one in the row; Apple's own at the right are wider and can't be changed one by one). The digits
   are AlDente's: the system font, Medium, 10 pt, whose digits are all the
   same width, cut 85 % deep so they read dark grey rather than black (a
   full cut in a condensed bold came out stamped beside AlDente). The digits'
@@ -841,7 +842,7 @@ No app needed: it's `resourcemonitor.lua` and one HTML file.
   one. Outside a meeting, with the camera off, neither shows. The camera
   pill appears the moment a camera turns on and goes 2 s after the last
   one stops, so an app checking a camera for a moment doesn't flash it.
-  The meters stay beside them, so in a call the item is 124 pt (hiding calm
+  The meters stay beside them, so in a call the item is 146 pt (hiding calm
   meters during calls was tried; the usage was missed).
 - **Click a pill to act on it**: the mic pill toggles mute, like Hyper+M;
   in a meeting the camera pill starts or stops Zoom's video (through its
