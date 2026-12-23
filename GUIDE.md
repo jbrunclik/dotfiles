@@ -738,6 +738,36 @@ gradients from banding, which is also why the files are large.
   top of `wallpaper`; one that doesn't match the display exactly gets the 5K
   file, scaled.
 
+## Browsers in Catppuccin
+
+None of this is a file the repo can link, so it's set by hand on each Mac;
+`install.sh` prints the steps.
+
+- **Chrome**: the Catppuccin Mocha theme from the Web Store.
+- **Dia** ignores Chrome themes. Its own setting gets close: Settings →
+  Profiles → Edit Profile → purple, with the dial (click the color again) at
+  7. Purple, not blue: Mocha's background is a dark blue-violet, and Dia's
+  blue leans to teal.
+- **Websites**: the Stylus extension with the
+  [Catppuccin userstyles](https://userstyles.catppuccin.com), one per site
+  rather than the bundle of them all: Gmail, Google, Google Drive, GitHub,
+  YouTube, Reddit, Hacker News, LinkedIn. They update themselves. Stylus can
+  read every page, so take styles only from that list. The accent (mauve
+  unless changed) is under each style's gear.
+
+Most styles only recolor a site's *own* dark mode. With the site on light you
+get the light flavor or, in Gmail, a mix of dark and white:
+
+| Site | Set first |
+|---|---|
+| Gmail | Gear → Theme → View all → the plain dark one. No Theme there on a Workspace account: an admin has to allow themes (Admin console → Gmail → User settings) |
+| GitHub | Settings → Appearance → Dark default, Increase contrast off |
+| YouTube, Reddit, LinkedIn, Google Drive | The site's own dark mode |
+
+An open email stays white: Gmail's dark theme leaves it so, and the style
+doesn't touch it. Stylus's "CSP Patching", which the Catppuccin guide asks
+for, can't be turned on in a normal install; the styles work without it.
+
 ## Dark menu bar
 
 macOS 26's menu bar is transparent, so a bright wallpaper shows through it.
