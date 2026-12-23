@@ -132,8 +132,8 @@ return function(configDir, ansiKeys, zoom)
     -- Red: bright, not a dimmed tint (that came out tan and mauve), and whole, so
     -- it doesn't depend on the load (memory can be Red at 40 % used). The number
     -- is a plain cut-out: an XOR cut came out half solid, half hollow where it
-    -- crossed the fill's edge. The digits are AlDente's: the system font, Medium,
-    -- 10 pt (tabular, and its "100" fits), cut 85 % deep so they read dark grey
+    -- crossed the fill's edge. The digits are AlDente's: the system font, Regular,
+    -- 10 pt (matched against its pixels: Medium came out 19 % heavier; tabular, and its "100" fits), cut 85 % deep so they read dark grey
     -- rather than black. A full cut in Avenir Next Condensed Bold came out
     -- stamped beside AlDente. The swap dot is a badge on MEM's top-right corner,
     -- ringed with a transparent cut so it works on either menu bar colour.
@@ -141,7 +141,7 @@ return function(configDir, ansiKeys, zoom)
     local MON_H, PILL_W, PILL_H, MON_GAP = 22, 23, 12, 18
     local PIN = 2  -- how far the chip's pins and the stick's contacts stick out
     local MON_BODY, MON_LOAD = { hex = "#7f849c" }, { hex = "#cdd6f4" }  -- Overlay 1, Text
-    local MON_FONT = { name = ".AppleSystemUIFontMedium", size = 10, cut = 0.85 }
+    local MON_FONT = { name = ".AppleSystemUIFont", size = 10, cut = 0.85 }
 
     -- The call group, left of the meters: Zoom's mic and the camera, in Zoom's
     -- toolbar order, as Apple's own symbols: Red when live (unmuted, camera on),

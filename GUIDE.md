@@ -810,7 +810,8 @@ No app needed: it's `resourcemonitor.lua` and one HTML file.
   empty margins that make the gaps to its neighbours match the other icons'
   (about 18 pt, between the two meters as well: AlDente's battery reads as a
   third one in the row; Apple's own at the right are wider and can't be changed one by one). The digits
-  are AlDente's: the system font, Medium, 10 pt, whose digits are all the
+  are AlDente's: the system font, Regular, 10 pt (matched against its
+  pixels; Medium came out 19 % heavier), whose digits are all the
   same width, cut 85 % deep so they read dark grey rather than black (a
   full cut in a condensed bold came out stamped beside AlDente). The digits'
   vertical offset was measured on a rendered icon to sit centred in the meter. Astra measured AlDente's
