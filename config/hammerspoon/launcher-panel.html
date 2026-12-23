@@ -30,7 +30,7 @@
     width: 890px; height: 326px; padding: 14px; display: flex; flex-direction: column;
     border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 26px;
     background: linear-gradient(180deg, rgba(255,255,255,0.052), rgba(255,255,255,0.012) 38%, rgba(255,255,255,0) 70%),
-                rgba(40, 42, 56, 0.97);
+                rgba(49, 50, 68, 0.97);
     box-shadow: inset 0 1px 0 var(--hi), 0 18px 40px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.3);
     font: 13px/1.25 var(--ui); color: var(--text);
     -webkit-font-smoothing: antialiased; user-select: none; cursor: default;
@@ -59,13 +59,13 @@
   .icon, .mono { position: absolute; top: 42px; left: 50%; width: 48px; height: 48px; margin-left: -24px; }
   .mono {  /* an app with no icon (not installed) */
     width: 40px; height: 40px; margin: 4px 0 0 -20px; display: grid; place-items: center; border-radius: 11px;
-    background: #303244; border: 1px solid rgba(180,190,254,0.22); color: var(--lavender); font-size: 15px; font-weight: 600;
+    background: #313244; border: 1px solid rgba(180,190,254,0.22); color: var(--lavender); font-size: 15px; font-weight: 600;
   }
   /* Unread mail, on the icon's corner as in the Dock, but neutral: it answers, it doesn't call */
   .unread {
     position: absolute; top: 38px; left: calc(50% + 10px); min-width: 20px; height: 20px; padding: 0 6px;
     display: grid; place-items: center; border-radius: 10px; background: var(--text); color: var(--crust);
-    box-shadow: 0 0 0 2px #35374a; font: 650 12px/1 var(--ui); font-variant-numeric: tabular-nums;
+    box-shadow: 0 0 0 2px #45475a; font: 650 12px/1 var(--ui); font-variant-numeric: tabular-nums;
   }
   .name {
     position: absolute; top: 91px; left: 3px; right: 3px; line-height: 17px; font-weight: 500; letter-spacing: -.02em;
@@ -74,8 +74,8 @@
   /* Running: a dot, as in the Dock. In front: blue, and what its key will do */
   .state { position: absolute; top: 109px; left: 0; right: 0; height: 14px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--blue); }
   .state i { width: 5px; height: 5px; border-radius: 50%; background: var(--sub); }
-  .front { border-color: rgba(137,180,250,0.78); background: linear-gradient(180deg, rgba(137,180,250,0.13), rgba(137,180,250,0.05)), rgba(27,32,47,0.5); }
-  .front .key { color: var(--crust); border-color: rgba(205,214,244,0.3); background: linear-gradient(180deg, #a5c6fb, var(--blue)); }
+  .front { border-color: rgba(137,180,250,0.78); background: linear-gradient(180deg, rgba(137,180,250,0.13), rgba(137,180,250,0.05)), rgba(30,30,46,0.5); }
+  .front .key { color: var(--crust); border-color: rgba(205,214,244,0.3); background: linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0)), var(--blue); }
   .front .state i { background: var(--blue); }
   .front .name { font-weight: 600; }
 

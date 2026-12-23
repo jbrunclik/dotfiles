@@ -23,7 +23,7 @@
     width: 720px; padding: 14px; display: flex; flex-direction: column;
     border: 1px solid rgba(255,255,255,.15); border-radius: 26px;
     background: linear-gradient(180deg,rgba(255,255,255,.052),rgba(255,255,255,.012) 38%,transparent 70%),
-                rgba(40,42,56,.97);
+                rgba(49,50,68,.97);
     box-shadow: inset 0 1px 0 var(--hi), 0 18px 40px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.3);
     font: 13px/1.25 var(--ui); color: var(--text);
     -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; cursor: default;
@@ -47,7 +47,7 @@
   .icon, .mono { width: 36px; height: 36px; flex: none; }
   .mono {
     width: 32px; height: 32px; margin: 2px; display: grid; place-items: center; border-radius: 9px;
-    background: #303244; border: 1px solid rgba(180,190,254,.22); color: var(--lavender); font: 600 13px/1 var(--ui);
+    background: #313244; border: 1px solid rgba(180,190,254,.22); color: var(--lavender); font: 600 13px/1 var(--ui);
   }
   .copy { flex: 1; min-width: 0; }
   .name, .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -56,14 +56,14 @@
   .shortcut { flex: none; color: var(--sub); font: 500 12px/1 var(--ui); font-variant-numeric: tabular-nums; }
   .selected {
     border-color: rgba(137,180,250,.82);
-    background: linear-gradient(180deg,rgba(137,180,250,.22),rgba(137,180,250,.13)),rgba(27,32,47,.72);
+    background: linear-gradient(180deg,rgba(137,180,250,.22),rgba(137,180,250,.13)),rgba(30,30,46,.72);
     box-shadow: inset 0 1px 0 var(--hi);
   }
   .selected::before {
     content: ""; position: absolute; left: 5px; width: 4px; height: 28px; border-radius: 3px; background: var(--blue);
   }
-  .selected .name { font-weight: 600; color: #e2e8ff; }
-  .selected .shortcut { color: #afceff; font-weight: 600; }
+  .selected .name { font-weight: 600; }
+  .selected .shortcut { color: var(--blue); font-weight: 600; }
   .empty { height: 100%; display: grid; place-items: center; color: var(--sub); font-size: 14px; }
   .foot {
     height: 35px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line);

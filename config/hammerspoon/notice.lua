@@ -85,7 +85,7 @@ local ICONS = {
 ICONS.mic_unknown = { lavender, table.unpack(ICONS.mic, 2) }
 
 local STYLE = {
-    fillColor = { hex = "#282a38" }, strokeColor = { white = 1, alpha = 0.15 }, strokeWidth = 1,
+    fillColor = { hex = "#313244" }, strokeColor = { white = 1, alpha = 0.15 }, strokeWidth = 1,
     radius = 18, padding = 16, textFont = ".AppleSystemUIFontDemi", textSize = 19, textColor = { hex = "#cdd6f4" },
     fadeInDuration = 0, fadeOutDuration = 0.15,
 }
