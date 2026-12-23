@@ -333,3 +333,40 @@ test("Resource monitor: the panel's data: levels, call state, apps by the app's 
     assert(d.top.mem[1].value == 300 * 1024 * 1024, "memory not summed per app")
     zoom.muted = true
 end)
+
+-- The panel opened with drift.sh's report as given (nil: none), and its data
+local function panelWithDrift(report)
+    setup()
+    hs.files[".cache/dotfiles/drift.found"] = report
+    resourceMonitor.tick()
+    resourceMonitor.onClick(60)
+    local d, h = resourceMonitor.panelData(), resourceMonitor.panel.view:frame().h
+    hs.files[".cache/dotfiles/drift.found"] = nil
+    return d, h
+end
+
+test("Resource monitor: the panel lists what drift.sh found, and grows to fit", function()
+    local _, plain = panelWithDrift(nil)
+    local clean, cleanH = panelWithDrift(os.time() .. "\n")
+    assert(#clean.drift == 0 and cleanH == plain, "a clean run shows something")
+    local d, h = panelWithDrift(os.time() .. "\nDUE\tdotfiles-update\nMISSING\tbat (cat alias)\n")
+    assert(#d.drift == 2 and d.drift[1].kind == "DUE" and d.drift[2].text == "bat (cat alias)", "findings not passed on")
+    assert(h > plain and h - plain == d.height - clean.height, "the window and the page disagree on the height")
+end)
+
+test("Resource monitor: many findings end in a count; an old run says so", function()
+    local lines = {}
+    for i = 1, 7 do lines[i] = "MISSING\ttool" .. i end
+    local d = panelWithDrift(os.time() .. "\n" .. table.concat(lines, "\n") .. "\n")
+    assert(#d.drift == 4 and d.drift[3].text == "tool3" and d.drift[4].kind == "+4", "7 findings should be 3 and +4")
+    d = panelWithDrift(os.time() - 11 * 86400 .. "\n")
+    assert(#d.drift == 1 and d.drift[1].kind == "STALE", "an 11-day-old run isn't reported")
+end)
+
+test("Resource monitor: a click on the findings reruns drift.sh in Ghostty", function()
+    panelWithDrift(os.time() .. "\nDUE\tdotfiles-update\n")
+    hs.panelMessage("drift")
+    assert(not panelOpen(), "the panel stayed open")
+    local task = hs.tasks[#hs.tasks]
+    assert(task.path == "/usr/bin/open" and task.started, "nothing was opened")
+end)

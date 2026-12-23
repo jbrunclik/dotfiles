@@ -19,7 +19,7 @@ hostnames, or employer-specific detail in tracked files.
   It takes no options (`--help` just prints usage) and is safe to rerun.
 - `thaw-layout` — the menu bar layout in `config/thaw/layout`, compared with
   and applied to Thaw.
-- `brew-autoupdate` (weekly, launchd: `config/launchd/`) and `dotfiles-update`
+- `brew-autoupdate` (weekly, launchd: `config/launchd/`; `drift.sh` runs after it) and `dotfiles-update`
   (on demand: Neovim plugins with rollback, mise, App Store, casks).
 - `Formula/` — this repo as a Homebrew tap (`jbrunclik/dotfiles`, tapped
   from its local path): patched formulae, now borders. Homebrew sees a

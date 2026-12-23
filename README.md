@@ -200,7 +200,8 @@ scripts keep it in the repo (quit Chrysalis first — it holds the port):
 - `hyper-stats` — how often each Hammerspoon shortcut is pressed, and which
   never are, from a local usage log that stays out of the repo.
 - Updates: a launchd agent upgrades Homebrew formulae (and Claude Code)
-  every Monday; `dotfiles-update` does the rest — Neovim plugins with a
+  every Monday, then runs `drift.sh`, whose findings show in the resource
+  monitor's panel; `dotfiles-update` does the rest — Neovim plugins with a
   check and automatic rollback, mise, App Store, casks, a note when a patched
   formula falls behind upstream — and `drift.sh` says
   when it's due.

@@ -758,6 +758,12 @@ No app needed: it's `resourcemonitor.lua` and one HTML file.
   yourself. btop opens in a Ghostty window of its own: Ghostty has no
   "new window" command on macOS, so this starts a separate Ghostty that quits
   when btop does.
+- **What `drift.sh` found, above the buttons:** a due `dotfiles-update`, a
+  setting macOS reset, a missing tool; nothing when all is well. It's the last
+  full run's result ([weekly](#updates), or yours), so fix it and rerun, and
+  it's gone. A click reruns `drift.sh` in a Ghostty window. Four lines at
+  most, then a count. A last run over 10 days old shows as STALE, as a check
+  that quietly stopped would look like good news.
 - **Mic and camera pills, left of the meters.** Red means live: a red mic
   while you're unmuted in a Zoom meeting, a red camera while any app has a
   camera on (Zoom, Teams in a browser, FaceTime; the Insta360's virtual
@@ -968,7 +974,8 @@ with a reminder.
 | What | How | When |
 |---|---|---|
 | Homebrew formulae, and claude-code | `brew-autoupdate`, a launchd agent | Mondays 9:30 (missed: at the next wake) |
-| Neovim plugins, parsers, Mason servers · mise runtimes · App Store · other casks · a note on the patched formulae | `dotfiles-update` | when `drift.sh` says it's due (14 days) |
+| What needs you: `drift.sh`, shown in the [monitor panel](#resource-monitor-menu-bar) | the same agent, right after | Mondays |
+| Neovim plugins, parsers, Mason servers · mise runtimes · App Store · other casks · a note on the patched formulae | `dotfiles-update` | when the panel or `drift.sh` says it's due (14 days) |
 
 - **Unattended:** `brew update`, every outdated formula, and the casks in
   `AUTO_CASKS` (claude-code). The log is `~/Library/Logs/brew-autoupdate.log`;
@@ -994,6 +1001,12 @@ with a reminder.
   or straight away, naming what failed, when the last run had problems. Each
   script keeps two stamps in `~/.cache/dotfiles/`: the last attempt with its
   result, and the last success.
+- **It runs weekly too,** from the same launchd agent as `brew-autoupdate` and
+  after it: with an agent each, a run missed while asleep would start both at
+  the same wake, and `drift.sh` would call Homebrew overdue while it updates.
+  Every full run (not `--quick`) leaves its findings in
+  `~/.cache/dotfiles/drift.found` for the monitor panel; the weekly one's whole
+  output is `~/Library/Logs/drift.log`. `dotfiles-update` reruns it at the end.
 - A formula that builds from source can fail where bottles don't: proxmark3's
   tap detects Python 3.15 but declares 3.14, so its upgrade fails until the
   tap is fixed — and with it the weekly run's success, which `drift.sh` will
@@ -1285,6 +1298,11 @@ Not an `export` at shell start: a lookup costs ~35 ms, which would turn an
 keeps the token out of every other process. Claude Code's own children
 (its Bash tool, the curl calls) still inherit it. Claude Code started some
 other way (an IDE extension, the desktop app) doesn't get it.
+
+A token that doesn't matter (an experiment) can go on a list instead:
+`~/.config/dotfiles/known-secrets.local`, one location per line as `drift.sh`
+prints it, without gitleaks' `line N: `. It stays out of the repo, as locations
+name projects. One line covers one finding, so a second token still shows.
 
 Store or replace one with `security add-generic-password -U -s FOO -a "$USER" -w`
 (it prompts for the value, so the secret stays out of shell history).

@@ -7,6 +7,8 @@ set -euo pipefail
 # Each line says OK, a kind of drift (MISSING, CHANGED, …), SKIP, or ERROR
 # when the check itself couldn't run (a tool failed): that's reported and the
 # rest goes on, rather than aborting. Exit 1 on any drift or error.
+# A full run also leaves what it found in ~/.cache/dotfiles/drift.found, which
+# the monitor panel shows; launchd does one weekly, after brew-autoupdate.
 if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then
     echo "drift.sh needs Bash 4+ (this is $BASH_VERSION, macOS's own): run ./install.sh," >&2
     echo "or /opt/homebrew/bin/bash ./drift.sh" >&2
@@ -16,7 +18,7 @@ QUICK=0
 case "${1:-}" in
     --quick) QUICK=1 ;;
     "") ;;
-    -h|--help) sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '3,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "usage: drift.sh [--quick]" >&2; exit 2 ;;
 esac
 
@@ -35,6 +37,16 @@ if [[ -t 1 ]]; then
     BLUE='\033[0;34m' BOLD='\033[1m' RESET='\033[0m'
 else
     RED='' GREEN='' YELLOW='' BLUE='' BOLD='' RESET=''
+fi
+
+# A full run's output is also kept, for the report written at the end. After
+# the colours: stdout is a pipe from here on.
+REPORT="$HOME/.cache/dotfiles/drift.found"
+if [ "$QUICK" -eq 0 ]; then
+    OUTPUT="$(mktemp)"
+    trap 'rm -f "$OUTPUT"' EXIT
+    exec 3>&1 > >(tee "$OUTPUT")
+    TEE=$!
 fi
 
 header() { echo -e "${BOLD}${BLUE}$1${RESET}"; }
@@ -292,6 +304,10 @@ fi
 # mcpServers block or settings env (catches tokens of any format), then
 # gitleaks for known token formats anywhere else in the files (a token pasted
 # into a prompt). Only locations are printed, never values.
+# KNOWN_SECRETS lists locations to leave out, as printed but without
+# gitleaks' "line N: ", which moves. A line covers one finding, so a second
+# token of the same kind still shows.
+KNOWN_SECRETS="$HOME/.config/dotfiles/known-secrets.local"
 echo ""
 check_secrets() {
     CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
@@ -319,7 +335,7 @@ check_secrets() {
             ] | unique[] | map(tostring) | join(".")' "$f" 2>/dev/null)" \
             || found="(could not parse)"
         while IFS= read -r loc; do
-            [ -n "$loc" ] && SECRETS+="${f/#$HOME/~}: $loc"$'\n'
+            [ -n "$loc" ] && SECRETS+="${f/#$HOME/\~}: $loc"$'\n'
         done <<< "$found"
     done
     if command -v gitleaks &>/dev/null && [ ${#SECRET_FILES[@]} -gt 0 ]; then
@@ -327,19 +343,35 @@ check_secrets() {
         for f in "${SECRET_FILES[@]}"; do
             gitleaks dir "$f" --no-banner --redact -f json -r "$report" >/dev/null 2>&1 || true
             while IFS= read -r rule; do
-                [ -n "$rule" ] && SECRETS+="${f/#$HOME/~}: $rule (gitleaks)"$'\n'
+                [ -n "$rule" ] && SECRETS+="${f/#$HOME/\~}: $rule (gitleaks)"$'\n'
             done < <(jq -r '.[] | "line \(.StartLine): \(.RuleID)"' "$report" 2>/dev/null)
         done
         rm -f "$report"
     fi
-    if [ -n "$SECRETS" ]; then
-        while IFS= read -r s; do
-            [ -n "$s" ] && echo -e "  ${RED}SECRET${RESET}   $s"
-        done <<< "$SECRETS"
+    declare -A known=()
+    if [ -f "$KNOWN_SECRETS" ]; then
+        while IFS= read -r loc || [ -n "$loc" ]; do
+            [[ -z "$loc" || "$loc" == \#* ]] || known[$loc]=$(( ${known[$loc]:-0} + 1 ))
+        done < "$KNOWN_SECRETS"
+    fi
+    NEW_SECRETS=()
+    skipped=0
+    while IFS= read -r s; do
+        [ -z "$s" ] && continue
+        loc="$(sed -E 's/: line [0-9]+: /: /' <<< "$s")"
+        if [ "${known[$loc]:-0}" -gt 0 ]; then
+            known[$loc]=$(( known[$loc] - 1 ))
+            skipped=$((skipped + 1))
+        else
+            NEW_SECRETS+=("$s")
+        fi
+    done <<< "$SECRETS"
+    if [ "${#NEW_SECRETS[@]}" -gt 0 ]; then
+        for s in "${NEW_SECRETS[@]}"; do echo -e "  ${RED}SECRET${RESET}   $s"; done
         echo -e "           move it to the Keychain and reference it as \${VAR} (GUIDE: Secrets in the shell)"
         DRIFTED=1
     else
-        echo -e "  ${GREEN}OK${RESET}       no literal credentials in ${#SECRET_FILES[@]} files"
+        echo -e "  ${GREEN}OK${RESET}       no literal credentials in ${#SECRET_FILES[@]} files$([ "$skipped" -gt 0 ] && echo " ($skipped known, in ${KNOWN_SECRETS/#$HOME/\~})")"
     fi
 }
 header "Secrets in Claude Code config:"
@@ -472,7 +504,7 @@ check_thaw() {
         if THAW_OUT="$("$DOTFILES/thaw-layout" 2>&1)"; then
             echo -e "  ${GREEN}OK${RESET}       $(head -1 <<< "$THAW_OUT")"
         else
-            echo -e "  ${YELLOW}CHANGED${RESET}  run ./thaw-layout for details:"
+            echo -e "  ${YELLOW}CHANGED${RESET}  Thaw's menu bar layout; run ./thaw-layout for details:"
             while IFS= read -r line; do echo "           $line"; done <<< "$THAW_OUT"
             DRIFTED=1
         fi
@@ -541,5 +573,22 @@ if [ "$DRIFTED" -eq 0 ]; then
     [ "$ERRORS" -eq 0 ] && echo -e "${BOLD}${GREEN}No drift detected. Everything matches.${RESET}"
 else
     echo -e "${BOLD}${RED}Drift detected!${RESET} Run ${BOLD}./install.sh${RESET} to re-sync, or update the repo."
+fi
+
+# The report: the time, then "<kind><tab><text>" per finding (OUTDATED, NOTE
+# and SKIP aren't: they need nothing done). Moved into place, never half read.
+if [ "$QUICK" -eq 0 ]; then
+    exec >&3 3>&-
+    wait "$TEE" || true
+    mkdir -p "${REPORT%/*}"
+    {
+        date +%s
+        sed -E $'s/\x1b\\[[0-9;]*m//g' "$OUTPUT" | perl -ne '
+            s/^  (?:✗|\?)  /  CHANGED  default app /;  # set-default-apps marks its own
+            next unless /^  (BROKEN|MISSING|LINK|CHANGED|NOT LINKED|SECRET|DUE|EXTRA|ERROR) +(.+)/;
+            my ($kind, $text) = ($1, $2);
+            $text =~ s/\Q$ENV{HOME}\E/~/g;
+            print "$kind\t$text\n"'
+    } > "$REPORT.tmp" && mv "$REPORT.tmp" "$REPORT"
 fi
 [ "$DRIFTED" -eq 0 ] && [ "$ERRORS" -eq 0 ]

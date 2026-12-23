@@ -109,7 +109,14 @@
   .mini b { display: block; height: 100%; border-radius: 2px; background: var(--load); opacity: .85; }
   .val { text-align: right; font: 600 14px var(--digits); font-variant-numeric: tabular-nums; color: var(--load); }
 
-  /* 5. Actions */
+  /* 5. What drift.sh found (hidden when nothing): a click reruns it in Ghostty */
+  .drift { flex: none; padding: 7px 12px; transition: background .12s; }
+  .drift[hidden] { display: none; }
+  .drift:hover { background: rgba(255,255,255,0.10); }
+  .drift div { height: 20px; line-height: 20px; font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drift b { font-size: 10.5px; font-weight: 600; letter-spacing: .04em; color: var(--peach); margin-right: 7px; }
+
+  /* 6. Actions */
   .actions { display: grid; grid-template-columns: 1.55fr 1fr 1fr; gap: 8px; height: 36px; flex: none; }
   .act {
     all: unset; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 13px;
@@ -159,6 +166,8 @@
     </div>
     <div id="rows"></div>
   </div>
+
+  <div class="tile drift" id="drift" data-act="drift" title="Found by drift.sh. Click to rerun it in Ghostty" hidden></div>
 
   <div class="actions">
     <button class="act" data-act="activity">Activity Monitor <kbd>A</kbd></button>
@@ -241,6 +250,12 @@
       <span><i style="background: var(--mauve)"></i>wired ${gb(mem.wired)}</span>
       <span><i style="background: var(--overlay)"></i>compressed ${gb(mem.compressed)} GB</span>
       ${mem.swap > 0 ? `<span class="swap ${mem.swapGrowing ? 'growing' : ''}">swap ${gb(mem.swap)} GB</span>` : ''}`;
+
+    // The panel grows by the tile's height, which Lua sized the window for
+    const drift = list(d.drift);
+    document.querySelector('.panel').style.height = d.height + 'px';
+    $('drift').hidden = !drift.length;
+    $('drift').innerHTML = drift.map((f) => `<div><b>${esc(f.kind)}</b>${esc(f.text)}</div>`).join('');
 
     // In a Zoom call (mic is muted: true/false), the camera also outside one while in use
     const inCall = typeof d.mic === 'boolean';

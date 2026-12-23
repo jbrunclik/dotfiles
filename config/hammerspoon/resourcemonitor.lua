@@ -359,6 +359,42 @@ return function(configDir, ansiKeys, zoom)
             "--quit-after-last-window-closed=true", "-e", "/opt/homebrew/bin/btop" }):start()
     end
 
+    -- drift.sh in a Ghostty window of its own, as btop above; it stays until a
+    -- key is pressed. Bash's login shell brings the PATH drift.sh needs.
+    local function openDrift()
+        hs.task.new("/usr/bin/open", nil, { "-na", "Ghostty.app", "--args",
+            "--quit-after-last-window-closed=true", "-e", "/opt/homebrew/bin/bash", "-lc",
+            "'" .. configDir .. "/../../drift.sh'; read -rsn1 -p 'Any key closes this. '" }):start()
+    end
+
+    -- What the last full drift.sh run found, for the panel: a list of
+    -- { kind, text }, at most DRIFT_ROWS long (the last then says how many
+    -- more). Empty when all was well, or it never ran. The file: the run's
+    -- time, then "<kind><tab><text>" lines. A weekly job that stopped running
+    -- would look like good news, so a run older than 10 days is a finding too.
+    local DRIFT_FILE = os.getenv("HOME") .. "/.cache/dotfiles/drift.found"
+    local DRIFT_ROWS, DRIFT_ROW_H = 4, 20
+    local function readDrift()
+        local f = io.open(DRIFT_FILE, "r")
+        if not f then return {} end
+        local text = f:read("a")
+        f:close()
+        local found = {}
+        local days = math.floor((os.time() - (tonumber(text:match("^%d+")) or 0)) / 86400)
+        if days > 10 then
+            table.insert(found, { kind = "STALE", text = "drift.sh last ran " .. days .. " days ago" })
+        end
+        for kind, what in text:gmatch("([^\n\t]+)\t([^\n]+)") do
+            table.insert(found, { kind = kind, text = what })
+        end
+        if #found > DRIFT_ROWS then
+            local more = #found - DRIFT_ROWS + 1
+            while #found >= DRIFT_ROWS do table.remove(found) end
+            table.insert(found, { kind = "+" .. more, text = "more" })
+        end
+        return found
+    end
+
     -- The panel a click on the item opens: AlDente's panel language (designed
     -- by Astra), drawn by monitor-panel.html in a borderless, transparent
     -- webview under the item. A native menu can't look like that: it takes rows
@@ -366,11 +402,15 @@ return function(configDir, ansiKeys, zoom)
     -- while it's open (and one `ps` with it, async); it sends clicks back.
     -- It never takes focus, like a menu: Esc, A and B come from an event tap,
     -- and a click anywhere else closes it.
-    local PANEL_W, PANEL_H = 392, 522
+    local PANEL_W, PANEL_H = 392, 522  -- PANEL_H: without the drift tile
     -- The window is larger than the panel by the panel's CSS shadow (the window
     -- has none of its own); a click in that margin counts as outside
     local PANEL_SIDE, PANEL_TOP, PANEL_BOTTOM = 24, 8, 48
-    local panel = { shown = false, ready = false }
+    local panel = { shown = false, ready = false, drift = {} }
+    -- The drift tile adds its rows, its padding and border, and the gap above
+    local function panelHeight()
+        return PANEL_H + (#panel.drift > 0 and #panel.drift * DRIFT_ROW_H + 16 + 10 or 0)
+    end
 
     local function readPS(text) mon.procs = parsePS(text) end
 
@@ -412,6 +452,7 @@ return function(configDir, ansiKeys, zoom)
                     compressed = parts.compressed, swap = mon.swapUsed, swapGrowing = swapGrowing() },
             mic = mon.mic,  -- nil outside a Zoom meeting, else whether it's muted
             cam = mon.cam == true,
+            drift = panel.drift, height = panelHeight(),
             top = { cpu = panelTop("cpu", apps), mem = panelTop("mem", apps) },
         }
     end
@@ -436,6 +477,7 @@ return function(configDir, ansiKeys, zoom)
         activity = function() closePanel(); openActivityMonitor() end,
         btop = function() closePanel(); openBtop() end,
         console = function() closePanel(); hs.openConsole() end,
+        drift = function() closePanel(); openDrift() end,
         mic = function() if mon.mic ~= nil then zoom.toggleMute() end end,
         camera = function() if mon.mic ~= nil then zoom.setVideo(mon.cam == true) end end,
     }
@@ -485,7 +527,8 @@ return function(configDir, ansiKeys, zoom)
         end
         -- Centred under the item, kept on screen, just below the menu bar
         local item, screen = resourceMonitor.item:frame(), hs.screen.mainScreen():frame()
-        local w, h = PANEL_W + 2 * PANEL_SIDE, PANEL_H + PANEL_TOP + PANEL_BOTTOM
+        panel.drift = readDrift()  -- once per opening: the window is sized for it
+        local w, h = PANEL_W + 2 * PANEL_SIDE, panelHeight() + PANEL_TOP + PANEL_BOTTOM
         local x = item.x + item.w / 2 - w / 2
         x = math.max(screen.x - PANEL_SIDE + 6, math.min(x, screen.x + screen.w - w + PANEL_SIDE - 6))
         readPS(hs.execute("/bin/ps -Aceo pid=,ppid=,pcpu=,rss=,comm="))

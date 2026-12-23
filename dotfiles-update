@@ -142,6 +142,7 @@ fi
 mkdir -p "$STAMP_DIR"
 echo "$(date +%s) ${failed[*]:-ok}" > "$STAMP_DIR/dotfiles-update.last"
 [ "${#failed[@]}" -eq 0 ] && date +%s > "$STAMP_DIR/dotfiles-update.ok"
+"$DOTFILES/drift.sh" > /dev/null 2>&1 || true  # the monitor panel shows what it finds
 if [ "${#failed[@]}" -gt 0 ]; then
     echo -e "\n${BOLD}${RED}Done, with problems:${RESET} ${failed[*]}"
     exit 1
