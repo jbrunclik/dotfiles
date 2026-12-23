@@ -32,6 +32,9 @@ LINKS=(
     "config/claude/skills/second-opinion|$HOME/.claude/skills/second-opinion"
     "config/bat/config|$HOME/.config/bat/config"
     "config/bat/themes/CatppuccinMocha.tmTheme|$HOME/.config/bat/themes/CatppuccinMocha.tmTheme"
+    # Not ~/.config/eza, whatever its man page says: on macOS eza reads only this
+    "config/eza/theme.yml|$HOME/Library/Application Support/eza/theme.yml"
+    "config/glamour/catppuccin-mocha.json|$HOME/.config/glamour/catppuccin-mocha.json"
     "config/mc/skins/catppuccin-mocha.ini|$HOME/.local/share/mc/skins/catppuccin-mocha.ini"
     "config/vscode/settings.json|$HOME/Library/Application Support/Code/User/settings.json"
     "config/lazygit/config.yml|$HOME/Library/Application Support/lazygit/config.yml"

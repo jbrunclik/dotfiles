@@ -122,6 +122,13 @@ _cached_init() {
     fi
 }
 
+# Rendered Markdown in Catppuccin Mocha: glow reads GLOW_STYLE, gh (pr view,
+# issue view, repo view) GLAMOUR_STYLE. Both fail on a missing file.
+if [ -f "$HOME/.config/glamour/catppuccin-mocha.json" ]; then
+    export GLAMOUR_STYLE="$HOME/.config/glamour/catppuccin-mocha.json"
+    export GLOW_STYLE="$GLAMOUR_STYLE"
+fi
+
 # Catppuccin Mocha FZF colors (matches Ghostty theme)
 export FZF_DEFAULT_OPTS='--color=fg:#cdd6f4,bg:#1e1e2e,hl:#f38ba8 --color=fg+:#cdd6f4,bg+:#313244,hl+:#f38ba8 --color=info:#cba6f7,prompt:#a6e3a1,pointer:#f5e0dc --color=marker:#b4befe,spinner:#f5e0dc,header:#94e2d5'
 # Walk with fd instead of find: faster, includes dotfiles, and skips .git plus

@@ -224,6 +224,13 @@ hyperfine 'cmd1' 'cmd2'  # benchmark: many runs, mean ± spread, which is faster
 pv dump.sql.gz | gunzip | psql mydb   # progress bar, speed and ETA for a pipe
 ```
 
+`ls`, `ll` and `lt` use Catppuccin Mocha with a blue accent
+(`config/eza/theme.yml`). It's linked into `~/Library/Application Support/eza`:
+eza's man page says `~/.config/eza`, but on macOS it doesn't look there.
+Rendered Markdown is Mocha too, in glow and in `gh pr view`, `issue view` and
+`repo view` (`config/glamour/`). glow needs `GLOW_STYLE` and gh
+`GLAMOUR_STYLE`, both set in `bash_profile`; piped output stays plain.
+
 **`pv` goes wherever a pipe would leave you guessing.** Put it first, in place
 of `cat`, and it knows the file's size, so it can show an ETA:
 
@@ -1143,6 +1150,10 @@ git add -p && git absorb --and-rebase   # fold your fixes into the commits they 
   show as changes, and moved code reads as moved. Use it when a refactor's
   `git diff` is a wall of red and green. delta stays the pager for `git diff`,
   `log` and `show` — difftastic is the second opinion, not the default.
+- **delta's colors** are Catppuccin's own Mocha set (`[delta
+  "catppuccin-mocha"]` in `gitconfig`): the code through bat's theme, plus
+  the red and green line backgrounds, line numbers and headers. The changed
+  words within a line get a stronger shade.
 - **`git absorb`** answers PR review the clean way: fix the comments, stage
   the fixes, then `git absorb --and-rebase` works out which earlier commit each changed hunk
   belongs to, makes `fixup!` commits for them and squashes them in. With
