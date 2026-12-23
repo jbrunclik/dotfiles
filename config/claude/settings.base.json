@@ -1,6 +1,5 @@
 {
   "alwaysThinkingEnabled": true,
-  "effortLevel": "high",
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
   "remoteControlAtStartup": true,
@@ -17,5 +16,18 @@
     "command": "ccstatusline",
     "padding": 0,
     "refreshInterval": 10
+  },
+  "cleanupPeriodDays": 120,
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$CLAUDE_ENV_FILE\" ] && echo \"set -o pipefail\" >> \"$CLAUDE_ENV_FILE\"; exit 0"
+          }
+        ]
+      }
+    ]
   }
 }

@@ -554,6 +554,19 @@ p -w dot           # start Claude in a git worktree of its own
   through Claude Code's plugin it isn't loaded, and Neovim's lua_ls asks
   first (both tested); only `lua-language-server --check` runs it unasked, so
   don't use that on a repo you don't trust.
+- **A failed check stops what follows it, even through a pipe.** A
+  SessionStart hook in `settings.base.json` turns on `pipefail` for Claude's
+  shell commands (through `CLAUDE_ENV_FILE`). Without it, `make test | tail
+  && git push` pushes after a failed test, as the pipe returns `tail`'s
+  status. It doesn't cover `;`. The side effect: `big-output | head` now
+  returns 141, since `head` closes the pipe early. Your own shell is
+  unchanged.
+- **Effort isn't in the settings:** current models ignore `effortLevel` in
+  `~/.claude/settings.json` and start at medium. `/effort high` raises it, per
+  model.
+- **Transcripts are kept for 120 days** (`cleanupPeriodDays`; Claude Code
+  deletes them after 30 by default), so past sessions can be reviewed. They
+  hold everything a session saw, secrets included.
 - **No Bash sandbox** (`sandbox.enabled`). It confines Claude's shell commands
   to writes in the project and `$TMPDIR`, and network to allowed hosts. Here
   it would break most of what Claude runs — git over SSH, `gh`/`glab`,
