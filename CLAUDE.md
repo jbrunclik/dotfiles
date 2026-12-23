@@ -153,6 +153,9 @@ A PostToolUse hook (`.claude/hooks/check-config.sh`) validates each edited file
   or GUIDE.md; the hook doesn't, as it never executes repo code. A
   window-key change gets a test; check a new one fails without the change
   (`HS_CONFIG` etc. point it at a broken copy).
+- `python3 tests/second_opinion_test.py` — the `/second-opinion` skill's
+  `ask.py` against fake providers: what it redacts, refuses and spends
+  (`ASK_PY` points it at a broken copy). Run it after changing the script.
 - CI (`.github/workflows/ci.yml`) runs gitleaks over the whole history, shellcheck, Python/Lua/JSON/YAML/TOML
   syntax, the Hammerspoon tests and the Brewfile ↔ `REQUIRED_BINS` check on
   every push; its macOS job links into an empty `$HOME` twice and typechecks

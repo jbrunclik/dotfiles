@@ -557,6 +557,16 @@ p -w dot           # start Claude in a git worktree of its own
   `mattpocock-skills` (official marketplace) is the leaner alternative; they
   overlap almost entirely, so one, not both. Built in already:
   `/code-review`, `/simplify`, `/security-review`.
+- **`/second-opinion [fable|neon|astra] [what]`** has another model review a
+  diff, plan or document, then checks its findings. Fable, the default, runs
+  inside Claude; Neon (Google) and Astra (Microsoft Foundry) only when you name
+  them, as the material goes to them. Before that it shows the files, what it
+  redacted (gitleaks plus its own patterns: most credentials, not all, and no
+  names or figures) and the highest cost, and asks above $5. The keys are in
+  the [Keychain](#secrets-in-the-shell-the-keychain-not-a-file):
+  `GEMINI_API_KEY`, `FOUNDRY_ENDPOINT` and `FOUNDRY_API_KEY`. Model names and
+  prices are at the top of `config/claude/skills/second-opinion/ask.py`; update
+  both when a model changes.
 - **LSP plugins** (`pyright-lsp`, `typescript-lsp`, `lua-lsp`) give Claude
   diagnostics after each edit, go-to-definition and references. They launch
   `pyright-langserver`, `typescript-language-server` and

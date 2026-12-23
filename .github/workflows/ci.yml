@@ -37,9 +37,12 @@ jobs:
 
       - name: Python syntax
         run: |
-          for f in keyboardio-backup keyboardio-layers thaw-layout hyper-stats lib/kaleidoscope_focus.py; do
+          for f in keyboardio-backup keyboardio-layers thaw-layout hyper-stats lib/kaleidoscope_focus.py config/claude/skills/second-opinion/ask.py tests/second_opinion_test.py; do
               python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read())" "$f"
           done
+
+      - name: Second opinion script
+        run: python3 -W ignore::ResourceWarning tests/second_opinion_test.py
 
       # Hammerspoon embeds Lua 5.4, Neovim LuaJIT (5.1 plus extensions): each
       # is parsed by the Lua that will run it. LuaJIT parses with loadfile, not
