@@ -14,6 +14,31 @@ export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 export MANROFFOPT="-c"
 export PATH="${HOME}/.local/bin:${PATH}"
 
+# Homebrew (ARM: /opt/homebrew, Intel: /usr/local). What `brew shellenv`
+# prints, written out: running it cost ~20 ms per shell.
+for HOMEBREW_PREFIX in /opt/homebrew /usr/local ""; do
+    [ -x "$HOMEBREW_PREFIX/bin/brew" ] && break
+done
+if [ -n "$HOMEBREW_PREFIX" ]; then
+    export HOMEBREW_PREFIX HOMEBREW_CELLAR="$HOMEBREW_PREFIX/Cellar" HOMEBREW_REPOSITORY="$HOMEBREW_PREFIX"
+    [ "$HOMEBREW_PREFIX" = /usr/local ] && HOMEBREW_REPOSITORY=/usr/local/Homebrew
+    export PATH="$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin${PATH+:$PATH}"
+    export INFOPATH="$HOMEBREW_PREFIX/share/info:${INFOPATH:-}"
+else
+    unset HOMEBREW_PREFIX
+fi
+
+# Scripts, `bash -lc` and tools that run commands for you stop here, with PATH,
+# the runtimes and the machine-local variables. The rest is for typing: an
+# aliased `ls` or zoxide's `cd` breaks commands written for the real ones.
+# Interactive shells do these two further down instead, as order matters there.
+if [[ $- != *i* ]]; then
+    eval "$(mise activate bash)"
+    # shellcheck source=/dev/null
+    [[ -r "${HOME}/.bash_profile.local" ]] && . "${HOME}/.bash_profile.local"
+    return 0
+fi
+
 # History
 HISTSIZE=50000
 HISTFILESIZE=100000
@@ -36,20 +61,6 @@ shopt -s checkwinsize
 # directory still wins — and unlike ".", it doesn't make cd print the path.
 # Not exported: scripts that cd would start searching it too.
 CDPATH=:~:~/src
-
-# Homebrew (ARM: /opt/homebrew, Intel: /usr/local). What `brew shellenv`
-# prints, written out: running it cost ~20 ms per shell.
-for HOMEBREW_PREFIX in /opt/homebrew /usr/local ""; do
-    [ -x "$HOMEBREW_PREFIX/bin/brew" ] && break
-done
-if [ -n "$HOMEBREW_PREFIX" ]; then
-    export HOMEBREW_PREFIX HOMEBREW_CELLAR="$HOMEBREW_PREFIX/Cellar" HOMEBREW_REPOSITORY="$HOMEBREW_PREFIX"
-    [ "$HOMEBREW_PREFIX" = /usr/local ] && HOMEBREW_REPOSITORY=/usr/local/Homebrew
-    export PATH="$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin${PATH+:$PATH}"
-    export INFOPATH="$HOMEBREW_PREFIX/share/info:${INFOPATH:-}"
-else
-    unset HOMEBREW_PREFIX
-fi
 
 # Completions, on demand. bash-completion sources every file in Homebrew's
 # etc/bash_completion.d at startup (~50 files, ~70 ms); pointed at nothing, it
@@ -152,16 +163,15 @@ _cached_init starship init bash --print-full-init
 _cached_init zoxide init bash --cmd=cd
 
 # Aliases — modern CLI replacements.
-# Deliberately not aliasing `find` to `fd`: they take incompatible arguments,
-# so `find . -name '*.py'` would misbehave rather than fail loudly. Use `fd`.
+# Deliberately not aliasing `find` to `fd`, `diff` to `delta` or `du` to `dust`:
+# they take incompatible arguments, so `find . -name '*.py'`, `diff -qr` or
+# `du -sh *` would misbehave or fail. Use `fd`, `delta` and `dust`.
 alias cat='bat --paging=never'
 alias ls='eza --icons --group-directories-first'
 # ll adds a git column: -- unchanged, -M modified, -N new, -I ignored
 alias ll='eza --icons --group-directories-first -la --git'
 alias lt='eza --icons --group-directories-first --tree --level=2'
-alias du='dust'
 alias top='btop'
-alias diff='delta'
 alias vim='nvim'
 # gm is GraphicsMagick. Pin it to the Homebrew binary so a `gm` alias or
 # function from elsewhere can't shadow it — oh-my-bash's git aliases made it `git merge`.

@@ -142,6 +142,14 @@ A new tab's shell starts in ~70 ms (it was ~185; measure with
   was made with.
 - **`brew shellenv` is written out** rather than run.
 
+**Non-interactive shells get only the first part of `bash_profile`**: PATH,
+the mise runtimes and `~/.bash_profile.local`, no aliases, completions, prompt
+or zoxide. That covers `bash -lc '…'` and Claude Code's Bash tool, where an
+aliased `ls` or a `cd` that guesses breaks commands written for the real ones.
+So an alias of yours doesn't exist there. Something they need goes above the
+`$-` check. A Claude session keeps the shell it started with: restart it to
+pick up a change.
+
 ### Prompt (Starship)
 
 Left to right: user and host, directory, git branch and status, language and
@@ -192,15 +200,11 @@ that matches the fragments. A
 directory in the current one always wins, and `CDPATH` isn't exported, so
 scripts' `cd` is unaffected.
 
-Claude Code sets `_ZO_DOCTOR=0` (`settings.base.json`). Its Bash tool keeps
-your shell functions, zoxide's `cd` included, but not `PROMPT_COMMAND`. So
-zoxide's check never finds its hook there and prints a "configuration issue"
-warning on every command. Terminals still run the check, so a real
-misconfiguration still shows up.
-
 ### Modern CLI tools
 
-Most are aliased over the defaults. Use them as you normally would:
+`cat`, `ls`, `top` and `vim` are aliased to the modern versions; the rest go by
+their own names. `diff` and `du` are the real ones: delta and dust don't take
+their options (`diff -qr`, `du -sh *`).
 
 ```bash
 cat file.py        # syntax-highlighted output (bat)
@@ -209,9 +213,9 @@ ll                 # detailed listing, with a git status column
 lt                 # tree view (2 levels)
 fd .json           # find files matching pattern — not aliased over find (different arguments)
 rg "TODO"          # search file contents (ripgrep) — not aliased, use rg directly
-du                 # visual disk usage (dust)
+dust               # visual disk usage — not aliased over du
 top                # process monitor (btop)
-diff a.txt b.txt   # syntax-highlighted diff (delta)
+delta a.txt b.txt  # syntax-highlighted diff — not aliased over diff (still Git's pager)
 glow README.md     # render markdown in terminal
 tldr tar           # the handful of invocations you actually need (tlrc)
 man rsync          # man pages are highlighted by bat (MANPAGER)
