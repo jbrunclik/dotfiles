@@ -3,6 +3,7 @@ anthropic.claude-code
 catppuccin.catppuccin-vsc
 catppuccin.catppuccin-vsc-icons
 charliermarsh.ruff
+dbaeumer.vscode-eslint
 esbenp.prettier-vscode
 github.vscode-github-actions
 mkhl.shfmt

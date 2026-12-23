@@ -65,7 +65,7 @@ what to watch out for.
 
 | Component | Tool | Config |
 |---|---|---|
-| IDE | [VS Code](https://code.visualstudio.com/) with Catppuccin, Ruff, Prettier | `config/vscode/` |
+| IDE | [VS Code](https://code.visualstudio.com/) with Catppuccin, Ruff, ESLint, Prettier | `config/vscode/` |
 | Editor | [Neovim](https://neovim.io/) with LSP, Treesitter, fzf-lua | `config/nvim/` |
 | Git | [delta](https://github.com/dandavison/delta), [lazygit](https://github.com/jesseduffield/lazygit), [gh](https://cli.github.com/), secret-scanning pre-commit hook | `gitconfig`, `config/git/hooks/`, `config/gh/` |
 | Project picker | `p`: jump to a Claude Code session running in Ghostty, or pick a repo and start one | `project-picker`, `bash_profile`, Hyper+F |

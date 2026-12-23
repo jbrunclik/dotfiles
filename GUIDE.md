@@ -504,6 +504,9 @@ Settings are symlinked from the dotfiles repo. Key features:
   save) + mypy where the project uses it
 - **TypeScript/JS/YAML/JSON/Markdown**: Prettier (format on save); YAML also
   validated against its schema (GitHub Actions, compose, Kubernetes)
+- **ESLint** shows problems in TS/JS as you type, with the project's own ESLint
+  and rules, so nothing appears until `npm install` has run there. It only
+  reports: no fixes on save, and Prettier stays the formatter
 - **Shell**: ShellCheck as you type, shfmt on save (4 spaces, `-ci`, as in
   Neovim); **TOML**: Taplo (even-better-toml) on save
 - **Makefiles**, **SQLite** files and **containers** (Container Tools,
