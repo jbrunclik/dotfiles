@@ -838,21 +838,23 @@ No app needed: it's `resourcemonitor.lua` and one HTML file.
   it's gone. A click reruns `drift.sh` in a Ghostty window. Four lines at
   most, then a count. A last run over 10 days old shows as STALE, as a check
   that quietly stopped would look like good news.
-- **Mic and camera pills, left of the meters.** Red means live: a red mic
+- **Mic and camera, left of the meters**, as Apple's own symbols. Red means live: a red mic
   while you're unmuted in a Zoom meeting, a red camera while any app has a
   camera on (Zoom, Teams in a browser, FaceTime; the Insta360's virtual
-  camera and Desk View count as the same one), built like the meters with
-  the glyph cut out. Off shows as the meters' grey body with the
-  glyph struck through, the mic always in a meeting and the camera only in
-  one. Outside a meeting, with the camera off, neither shows. The camera
-  pill appears the moment a camera turns on and goes 2 s after the last
+  camera and Desk View count as the same one). Off shows in grey, struck
+  through, the mic always in a meeting and the camera only in
+  one. Outside a meeting, with the camera off, neither shows. macOS draws
+  the symbols when Hammerspoon loads (`symbols.lua`: SF Symbols, which
+  Hammerspoon can't load itself), so none of Apple's artwork is in this repo.
+  Cut out of pills, as they were first, they shrank to specks. The camera
+  appears the moment a camera turns on and goes 2 s after the last
   one stops, so an app checking a camera for a moment doesn't flash it.
-  The meters stay beside them, so in a call the item is 126 pt (hiding calm
+  The meters stay beside them, so in a call the item is 142 pt (hiding calm
   meters during calls was tried; the usage was missed).
-- **Click a pill to act on it**: the mic pill toggles mute, like Hyper+M;
-  in a meeting the camera pill starts or stops Zoom's video (through its
-  Meeting menu, like mute). A red pill only ever stops and a dim one only
-  starts: red means *any* app has a camera on, so a red pill while Zoom's
+- **Click one to act on it**: the mic toggles mute, like Hyper+M;
+  in a meeting the camera starts or stops Zoom's video (through its
+  Meeting menu, like mute). A red one only ever stops and a grey one only
+  starts: red means *any* app has a camera on, so a red camera while Zoom's
   own video is off says so rather than starting Zoom's camera. A click
   anywhere else opens the panel, whose header has the same two as round
   buttons, red when live.
@@ -862,9 +864,9 @@ No app needed: it's `resourcemonitor.lua` and one HTML file.
   `system-override` command from macOS Recovery.
 - **The mic state is read from Zoom's toolbar** every 2 s, and again as soon
   as a Hyper+M toggle shows. Zoom itself shows a toggle ~1.2 s late, so a
-  click on the mic pill can take up to ~3 s to recolour it. The item has
-  no menu, only a click callback: where the click lands decides (a pill
-  acts, anywhere else opens or closes the panel).
+  click on the mic can take up to ~3 s to recolour it. The item has
+  no menu, only a click callback: where the click lands decides (the mic
+  and camera act, anywhere else opens or closes the panel).
 - **It replaces Hammerspoon's hammer icon** (`hs.menuIcon(false)`): Thaw
   keeps an app's menu bar items together, so the monitor couldn't be Visible
   with the hammer hidden. The hammer's one use, the Console, is a button in
@@ -2175,7 +2177,7 @@ has to show even when a page hasn't loaded.
 | Hyper + Return | Start / join the meeting about to begin |
 
 While you're in a meeting, the menu bar monitor shows the mic and camera:
-red means live. Click a pill to toggle it (see Resource monitor).
+red means live. Click one to toggle it (see Resource monitor).
 
 **The mute alert comes about a second after the key.** It reads the state
 back from Zoom's toolbar mic button, which (like the Meeting menu) only

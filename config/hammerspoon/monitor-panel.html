@@ -64,6 +64,9 @@
   .round:hover { background: rgba(255,255,255,0.14); }
   .round[hidden] { display: none; }
   .round svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  /* Apple's symbols, once Lua has sent them (setSymbols); the drawings above stand in until then */
+  .round i { width: 18px; height: 17px; background: currentColor; -webkit-mask: var(--on) center / contain no-repeat; }
+  .round.off i { -webkit-mask-image: var(--off); }
   .round .slash { display: none; }
   .round.off .slash { display: inline; }
   /* Live (mic open, camera on) is Red, as in the menu bar pills; off is plain, slashed */
@@ -221,6 +224,17 @@
         <div class="val">${cpu ? (r.value < 9.95 ? r.value.toFixed(1) : Math.round(r.value)) + ' %' : gb(r.value) + ' GB'}</div></div>`;
     }).join('');
   }
+
+  // Called by Lua once the page has loaded: symbol name → PNG data URL
+  window.setSymbols = function (urls) {
+    for (const [id, name] of [['mic', 'mic'], ['cam', 'video']]) {
+      const on = urls[name + '.fill'], off = urls[name + '.slash.fill'];
+      if (!on || !off) continue;
+      $(id).innerHTML = '<i></i>';
+      $(id).style.setProperty('--on', `url(${on})`);
+      $(id).style.setProperty('--off', `url(${off})`);
+    }
+  };
 
   // Called by Lua every 2 s while the panel is open
   window.update = function (d) {

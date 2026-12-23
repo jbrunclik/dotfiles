@@ -172,7 +172,7 @@ test("Resource monitor: a click on the mic segment toggles mute, elsewhere it do
     setup()
     local zoom = zoomMeeting(true)
     resourceMonitor.tick()
-    assert(resourceMonitor.clickAt(70) == false, "a click on the meters didn't open the panel")  -- the CPU meter
+    assert(resourceMonitor.clickAt(80) == false, "a click on the meters didn't open the panel")  -- the CPU meter
     assert(zoom.muted == true, "a click on the meters toggled mute")
     assert(resourceMonitor.clickAt(5) == true, "a click on the mic segment opened the panel")  -- the mic pill
     assert(zoom.muted == false, "a click on the mic segment didn't unmute")
@@ -223,8 +223,8 @@ test("Resource monitor: in a meeting the camera shows even when off, beside the 
     assert(kinds(layout(nil, true)) == "cam,cpu,mem", "camera on outside a call")
     assert(kinds(layout(true, false)) == "mic,cam,cpu,mem", "in a call: the call group and the meters")
     local parts, width = layout(false, true)
-    assert(parts[1].x == 3 and parts[2].x == 21 and parts[3].x == 54 and parts[4].x == 99, "call group spacing changed")
-    assert(width == 126, "call layout should be 126 pt, got " .. width)
+    assert(parts[1].x == 3 and parts[2].x == 34 and parts[3].x == 70 and parts[4].x == 115, "call group spacing changed")
+    assert(width == 142, "call layout should be 142 pt, got " .. width)
 end)
 
 test("Resource monitor: a click on the camera pill in a meeting starts or stops Zoom's video", function()
@@ -235,13 +235,13 @@ test("Resource monitor: a click on the camera pill in a meeting starts or stops 
     resourceMonitor.reset()
     local zoom = zoomMeeting(true)
     resourceMonitor.tick()
-    -- the camera pill (mic 3–18, camera 21–36), dim: start
-    assert(resourceMonitor.clickAt(25) == true, "the camera pill opened the panel")
+    -- the camera pill (mic 3–16, camera 34–52), grey: start
+    assert(resourceMonitor.clickAt(43) == true, "the camera pill opened the panel")
     assert(zoom.video == true, "the dim camera pill didn't start the video")
     assert(zoom.muted == true, "the camera pill toggled mute")
     cam.inUse = true
     hs.cameraChanged(cam)
-    resourceMonitor.clickAt(25)  -- red: stop
+    resourceMonitor.clickAt(43)  -- red: stop
     assert(zoom.video == false, "the red camera pill didn't stop the video")
 end)
 
@@ -256,7 +256,7 @@ test("Resource monitor: a red camera pill never starts Zoom's video", function()
     cam.inUse = true
     resourceMonitor.tick()
     assert(resourceMonitor.state().cam, "camera pill not red with a camera in use")
-    resourceMonitor.clickAt(25)
+    resourceMonitor.clickAt(43)
     assert(not zoom.video, "a click on the red pill started Zoom's video")
 end)
 
@@ -322,7 +322,7 @@ test("Resource monitor: the panel's data: levels, call state, apps by the app's 
     _G.hs.execute = function()
         return "  500     1  120.0 102400 ghostty\n  501   500  300.0 204800 zsh\n  600     1  20.0 51200 WindowServer\n", true
     end
-    resourceMonitor.onClick(60)
+    resourceMonitor.onClick(80)  -- the CPU meter, right of the mic and camera
     local d = resourceMonitor.panelData()
     assert(d.mem.level == 1, "memory pressure warn not passed on")
     assert(d.mic == false and d.cam == false, "call state wrong")

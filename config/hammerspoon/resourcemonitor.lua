@@ -143,79 +143,31 @@ return function(configDir, ansiKeys, zoom)
     local CHIP_RIM, CHIP_GLOW = { hex = "#89b4fa" }, { { hex = "#89dceb" }, { hex = "#89b4fa" } }  -- Blue; Sky to Blue
     local MON_FONT = { name = ".AppleSystemUIFontMedium", size = 10, cut = 0.85 }
 
-    -- The call group, left of the meters: Zoom's mic and the camera, in
-    -- Zoom's toolbar order, as 15 × 12 pt pills built like the meters, the glyph
-    -- cut out: live (unmuted, camera on) is the loud state, solid Red like a
-    -- loaded meter; off is the meters' grey body with the glyph struck through
-    -- (a gap kept around the strike, as macOS's mic.slash has). The mic shows
-    -- only in a Zoom meeting; the camera whenever one is in use, and in a
-    -- meeting when off.
-    local SEG_W, SEG_GAP = 15, 3
-    local CUT = { white = 1 }  -- the glyph's ink: cut out of the pill (destinationOut)
-    local function segment(c, ox, live, drawGlyph, slash)
-        local top = (MON_H - PILL_H) / 2
-        c:appendElements({
-            type = "rectangle", action = "fill", roundedRectRadii = { xRadius = 3.5, yRadius = 3.5 },
-            fillColor = live and { hex = MON.colors[2] } or MON_BODY,
-            frame = { x = ox, y = top, w = SEG_W, h = PILL_H },
-        })
-        local gx, gy = drawGlyph(top)
-        local function p(px, py) return { x = ox + gx + px, y = gy + py } end
-        if not live then  -- the body put back along the strike, then the strike cut out
-            local line = { p(slash[1], slash[2]), p(slash[3], slash[4]) }
-            c:appendElements({ type = "rectangle", action = "clip", roundedRectRadii = { xRadius = 3.5, yRadius = 3.5 },
-                               frame = { x = ox, y = top, w = SEG_W, h = PILL_H } },
-                             { type = "segments", action = "stroke", strokeWidth = 2.5, compositeRule = "copy",
-                               strokeColor = MON_BODY, coordinates = line },
-                             { type = "resetClip" },
-                             { type = "segments", action = "stroke", strokeWidth = 1, compositeRule = "destinationOut",
-                               strokeColor = CUT, strokeCapStyle = "butt", coordinates = line })
+    -- The call group, left of the meters: Zoom's mic and the camera, in Zoom's
+    -- toolbar order, as Apple's own symbols: Red when live (unmuted, camera on),
+    -- struck through in the meters' grey when off. They stand alone, as the chip
+    -- and the stick do; cut out of pills, as they were, they shrank to specks.
+    -- The mic shows only in a Zoom meeting; the camera whenever one is in use,
+    -- and in a meeting when off.
+    local MIC_W, CAM_W = 13, 18  -- the symbols' widths at 12 pt, the wider of on and off
+    local SYMBOLS = dofile(configDir .. "/symbols.lua")(
+        { "mic.fill", "mic.slash.fill", "video.fill", "video.slash.fill" }, 12)
+    local function callSymbol(c, x, w, name, live)
+        local symbol, colour = SYMBOLS[name .. (live and ".fill" or ".slash.fill")], live and { hex = MON.colors[2] } or MON_BODY
+        if not symbol then  -- macOS couldn't draw it: at least the state shows
+            c:appendElements({ type = "circle", action = "fill", fillColor = colour, radius = 5,
+                               center = { x = x + w / 2, y = MON_H / 2 } })
+            return
         end
-    end
-
-    local function micSegment(c, ox, muted)
-        segment(c, ox, not muted, function(top)
-            local x, y = 3, top + 0.5  -- the 9 × 11 glyph box, centred in the pill
-            local function p(px, py) return { x = ox + x + px, y = y + py } end
-            local cut = "destinationOut"
-            c:appendElements({
-                type = "rectangle", action = muted and "stroke" or "fill", strokeWidth = 1, compositeRule = cut,
-                strokeColor = CUT, fillColor = CUT, roundedRectRadii = { xRadius = 1.5, yRadius = 1.5 },
-                frame = { x = ox + x + 3, y = y + 0.5, w = 3, h = 6 },
-            }, {
-                type = "arc", action = "stroke", strokeWidth = 1, strokeColor = CUT, arcRadii = false,
-                compositeRule = cut, center = p(4.5, 4.5), radius = 3, startAngle = 90, endAngle = 270,
-            }, {
-                type = "segments", action = "stroke", strokeWidth = 1, strokeColor = CUT, compositeRule = cut,
-                strokeCapStyle = "butt", coordinates = { p(4.5, 7.5), p(4.5, 9.5) },
-            }, {
-                type = "segments", action = "stroke", strokeWidth = 1, strokeColor = CUT, compositeRule = cut,
-                strokeCapStyle = "butt", coordinates = { p(2.5, 10), p(6.5, 10) },
-            })
-            return x, y
-        end, { 1, 1, 8, 10.5 })
-    end
-
-    local function camSegment(c, ox, on)
-        segment(c, ox, on, function(top)
-            local x, y = 2, top + 2  -- the 11 × 8 glyph box, centred in the pill
-            local function p(px, py) return { x = ox + x + px, y = y + py } end
-            c:appendElements({
-                type = "rectangle", action = on and "fill" or "stroke", strokeWidth = 1,
-                compositeRule = "destinationOut", strokeColor = CUT, fillColor = CUT,
-                roundedRectRadii = { xRadius = 1.5, yRadius = 1.5 },
-                frame = { x = ox + x + 0.5, y = y + 1, w = 7, h = 6 },
-            }, {
-                type = "segments", action = "fill", closed = true, fillColor = CUT, compositeRule = "destinationOut",
-                coordinates = { p(8.5, 3.25), p(10.5, 1.75), p(10.5, 6.25), p(8.5, 4.75) },
-            })
-            return x, y
-        end, { 0.5, 0, 10.5, 8 })
+        c:appendElements({ type = "image", image = symbol.image, imageScaling = "scaleToFit",
+                           frame = { x = x + (w - symbol.w) / 2, y = (MON_H - symbol.h) / 2, w = symbol.w, h = symbol.h } },
+                         { type = "rectangle", action = "fill", fillColor = colour, compositeRule = "sourceAtop",  -- tints it
+                           frame = { x = x, y = 0, w = w, h = MON_H } })
     end
 
     -- `mic`: nil outside a Zoom meeting, else whether it's muted; `cam`: a
-    -- camera is in use. The meters always show, in a meeting too (126 pt with
-    -- both pills): hiding calm ones to save width was tried, and the usage was
+    -- camera is in use. The meters always show, in a meeting too (142 pt with
+    -- both symbols): hiding calm ones to save width was tried, and the usage was
     -- missed.
     -- The empty margins at the ends even out the menu bar: without them the gap
     -- to AlDente was 14 pt beside gaps of 17.5 and 18.5 (measured on a
@@ -231,8 +183,8 @@ return function(configDir, ansiKeys, zoom)
             table.insert(parts, { kind = kind, x = x })
             x = x + w
         end
-        if meeting then add("mic", SEG_W, SEG_GAP) end
-        if cam or meeting then add("cam", SEG_W, SEG_GAP) end
+        if meeting then add("mic", MIC_W, MON_GAP) end
+        if cam or meeting then add("cam", CAM_W, MON_GAP) end
         add("cpu", PILL_W + 2 * RIM, MON_GAP)
         add("mem", PILL_W, MON_GAP)
         return parts, x + MARGIN_RIGHT
@@ -286,8 +238,8 @@ return function(configDir, ansiKeys, zoom)
         end
         local right
         for _, part in ipairs(parts) do
-            if part.kind == "mic" then micSegment(c, part.x, mic)
-            elseif part.kind == "cam" then camSegment(c, part.x, cam)
+            if part.kind == "mic" then callSymbol(c, part.x, MIC_W, "mic", not mic)
+            elseif part.kind == "cam" then callSymbol(c, part.x, CAM_W, "video", cam)
             elseif part.kind == "cpu" then block(part.x + RIM, "cpu", cpu, cpuLevel)
             else right = block(part.x, "mem", mem, memLevel) end
         end
@@ -471,7 +423,15 @@ return function(configDir, ansiKeys, zoom)
     -- What the panel's buttons send. The mic and camera act only in a meeting
     -- (outside one the camera button just says a camera is in use)
     local PANEL_ACTIONS = {
-        ready = function() panel.ready = true; pushPanel() end,
+        ready = function()
+            panel.ready = true
+            if next(SYMBOLS) then
+                local urls = {}
+                for name, symbol in pairs(SYMBOLS) do urls[name] = symbol.url end
+                panel.view:evaluateJavaScript("setSymbols(" .. hs.json.encode(urls) .. ")")
+            end
+            pushPanel()
+        end,
         close = closePanel,
         activity = function() closePanel(); openActivityMonitor() end,
         btop = function() closePanel(); openBtop() end,
@@ -604,17 +564,17 @@ return function(configDir, ansiKeys, zoom)
         end
     end
 
-    -- A click at `x` points into the icon: in a meeting, on the mic pill it
-    -- toggles mute and on the camera pill Zoom's video, and returns true;
+    -- A click at `x` points into the icon: in a meeting, on the mic it
+    -- toggles mute and on the camera Zoom's video, and returns true;
     -- anywhere else it returns false (onClick then opens or closes the panel).
     function resourceMonitor.clickAt(x)
         x = x - MARGIN_LEFT
-        if mon.mic ~= nil and x < SEG_W + SEG_GAP / 2 then
+        if mon.mic ~= nil and x < MIC_W + MON_GAP / 2 then
             zoom.toggleMute()
             return true
         end
-        if mon.mic ~= nil and x < 2 * SEG_W + 2 * SEG_GAP then
-            zoom.setVideo(mon.cam == true)  -- red pill: stop; dim pill: start
+        if mon.mic ~= nil and x < MIC_W + CAM_W + MON_GAP * 1.5 then
+            zoom.setVideo(mon.cam == true)  -- red: stop; grey: start
             return true
         end
         return false
@@ -648,7 +608,7 @@ return function(configDir, ansiKeys, zoom)
     -- Console, is a button in the panel.
     hs.menuIcon(false)
     resourceMonitor.item = hs.menubar.new(true, "resource-monitor")
-    -- No menu: a click callback, so a pill can act and anywhere else opens the
+    -- No menu: a click callback, so the mic and camera can act and anywhere else opens the
     -- panel. The icon is centred in the item's frame: the click's x within the icon.
     resourceMonitor.item:setClickCallback(function()
         local f, icon = resourceMonitor.item:frame(), resourceMonitor.item:icon()
