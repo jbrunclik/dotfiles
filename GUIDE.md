@@ -528,7 +528,7 @@ p -w dot           # start Claude in a git worktree of its own
   for it, or both edit the same files.
 - **The rest are repos**, most visited first (zoxide). Return goes there and
   starts Claude; Esc does nothing.
-- **Hyper+9 is the session part from any app.**
+- **Hyper+F is the session part from any app.**
 - Sessions elsewhere (VS Code, background ones) aren't listed: `claude agents`
   shows the background ones.
 - The list is the `project-picker` script; `p` is a function in
@@ -954,7 +954,7 @@ Key repeat needs a logout; Finder picks up the extension setting on restart
 Spaces aren't used on purpose: Hammerspoon layouts (Hyper+Z/X/C/V) and app
 focus (Hyper+1–7) already switch context in one key, and Hammerspoon's window
 queries only see the current Space, so layouts can't pull windows from another
-one. Native fullscreen (Hyper+F) is the only thing that creates a Space.
+one. Native fullscreen (Hyper+=) is the only thing that creates a Space.
 
 Deliberately left on: smart quotes and dashes. Mail and other prose apps get
 real typography; terminals and editors ignore the setting. Just don't draft
@@ -1464,8 +1464,8 @@ brightness 200/255):
   | B W, O P — word / line jumps | orange |
   | U I — page up / down | lavender |
   | `,` `.` — previous / next tab | white |
-  | 1–7, 9 — apps, each in its own color | Ghostty mauve (its Catppuccin accent), Dia yellow, Chrome green, Slack pink, Notion white, Zoom blue, Claude and its sessions orange |
-  | Z X C V — layouts · ` ; Tab Q A S D E F G R, left thumb arrows — windows | mauve · blue |
+  | 1–7, F — apps, each in its own color | Ghostty mauve (its Catppuccin accent), Dia yellow, Chrome green, Slack pink, Notion white, Zoom blue, Claude and its sessions orange |
+  | Z X C V — layouts · ` ; Tab Q A S D E G R =, left thumb arrows — windows | mauve · blue |
   | T Messages, 8 WhatsApp · M Return — Zoom mute, join | teal · red |
   | 0 Y N — keep awake, audio setup, Slack to your DM | yellow |
   | Space — launcher | green (like the app keys) |
@@ -1728,7 +1728,7 @@ sysdiagnose.
 | Hyper + S | Maximize window (no fullscreen); again: back where it was |
 | Hyper + D | Tile window right, at the screen's split; again: ½, ⅔, ⅓ |
 | Hyper + R | Move the split: 50 → 67 → 33 % (left side's share); every docked window follows. MacBook: 50 → 60 → 40 |
-| Hyper + F | Toggle native fullscreen |
+| Hyper + = | Toggle native fullscreen |
 | Hyper + E | Swap the two sides, each keeping its width (the focused window keeps focus) |
 | Hyper + Up | Reading frame: centered, ⅔ wide, full height; again: maximize. On the MacBook's screen: maximize (Model 100: left thumb Cmd) |
 | Hyper + Down | Undo the last move — every window it moved (both halves of a layout); again: redo (Model 100: left thumb Shift) |
@@ -1908,11 +1908,11 @@ Hammerspoon.
 | Hyper + 5 | Notion |
 | Hyper + 6 | Zoom |
 | Hyper + 7 | Claude |
-| Hyper + 9 | A Claude Code session running in Ghostty, from a list |
+| Hyper + F | A Claude Code session running in Ghostty, from a list |
 
-**Hyper+9** lists the Claude Code sessions in Ghostty's tabs, as [`p`](#claude-code)
+**Hyper+F** lists the Claude Code sessions in Ghostty's tabs, as [`p`](#claude-code)
 does, from any app: a green dot is waiting for you, blue is working. The
-waiting ones come first, so Hyper+9, Return goes to the first of them; keys
+waiting ones come first, so Hyper+F, Return goes to the first of them; keys
 typed before the list shows (about 0.3 s) count. Again, or Esc: close. The
 first time, macOS asks whether Hammerspoon may control Ghostty.
 
@@ -2005,7 +2005,7 @@ line at the bottom.
 ### Picker (Hammerspoon)
 
 A search line and a list in the launcher's style, designed by Astra. Hyper+G
-opens it with every window, front to back, minimized ones last; Hyper+9
+opens it with every window, front to back, minimized ones last; Hyper+F
 with the Claude sessions; Hyper+Return when several Zoom meetings start at
 about the same time.
 

@@ -1,4 +1,4 @@
--- Hyper+9, the Claude sessions in Ghostty: the real claude.lua and picker.lua
+-- Hyper+F, the Claude sessions in Ghostty: the real claude.lua and picker.lua
 -- under the fake hs in mock.lua, with project-picker's output made up. Run
 -- from the repo root: lua tests/hammerspoon/run.lua
 
@@ -27,9 +27,9 @@ end
 local function last() local r = runs() return r[#r] end
 local function alert() return hs.alerts[#hs.alerts] end
 
-test("Claude sessions: Hyper+9 lists them once they're known; Return goes to the tab", function()
+test("Claude sessions: Hyper+F lists them once they're known; Return goes to the tab", function()
     setup()
-    hs.pressNow("9")
+    hs.pressNow("f")
     hs.pageLoaded(PAGE)
     assert(picker.state() and not picker.state().shown, "an empty list was shown")
     assert(last().started and last().args[1] == "--sessions", "didn't ask project-picker")
@@ -44,7 +44,7 @@ end)
 
 test("Claude sessions: keys pressed before the list is there count", function()
     setup()
-    hs.pressNow("9")
+    hs.pressNow("f")
     for c in ("foot"):gmatch(".") do hs.typeKey(c, nil, 0.05) end
     hs.typeKey("enter", nil, 0.05)
     assert(#runs() == 1, "went somewhere without a list")
@@ -55,13 +55,13 @@ end)
 test("Claude sessions: none, a failure, or no answer says so and gives the keys back", function()
     for _, case in ipairs({ { 0, "No Claude sessions in Ghostty" }, { 1, "Couldn't list the Claude sessions" } }) do
         setup()
-        hs.pressNow("9")
+        hs.pressNow("f")
         last().callback(case[1], "", "")
         assert(not picker.state(), "keys still swallowed")
         assert(alert() == case[2], "said " .. tostring(alert()))
     end
     setup()
-    hs.pressNow("9")
+    hs.pressNow("f")
     hs.advance(4)
     assert(not picker.state(), "keys still swallowed after 3 s without an answer")
     assert(alert() == "Claude sessions: no answer yet", "said " .. tostring(alert()))
@@ -69,13 +69,13 @@ test("Claude sessions: none, a failure, or no answer says so and gives the keys 
     assert(not picker.state(), "opened by itself when the answer came late")
 end)
 
-test("Claude sessions: Hyper+9 again closes the list, and replaces Hyper+G's", function()
+test("Claude sessions: Hyper+F again closes the list, and replaces Hyper+G's", function()
     setup()
     hs.pressNow("g")
-    hs.pressNow("9")
+    hs.pressNow("f")
     hs.pageLoaded(PAGE)
     last().callback(0, OUT, "")
     assert(picker.state().rows[1] == "notes", "the windows stayed")
-    hs.pressNow("9")
+    hs.pressNow("f")
     assert(not picker.state(), "the second press left it open")
 end)

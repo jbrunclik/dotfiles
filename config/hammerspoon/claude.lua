@@ -1,4 +1,4 @@
--- Hyper+9: the Claude Code sessions running in Ghostty, those waiting for you
+-- Hyper+F: the Claude Code sessions running in Ghostty, those waiting for you
 -- first; picking one brings its tab to the front. The list and the switching
 -- are the project-picker script's, the same as `p` in the shell.
 

@@ -1,6 +1,6 @@
 -- A search line and a list in the launcher's style (picker-panel.html,
 -- designed by Astra): Hyper+G's windows, and the meetings when two start at
--- once, and Hyper+9's Claude sessions. Type to filter, arrows or Ctrl+N/P move, Return or a click picks,
+-- once, and Hyper+F's Claude sessions. Type to filter, arrows or Ctrl+N/P move, Return or a click picks,
 -- Cmd+1–9 pick directly, Esc or a click elsewhere closes.
 --
 -- The page only draws; the query, the filter and the selection are here. The

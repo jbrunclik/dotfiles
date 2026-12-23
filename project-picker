@@ -7,7 +7,7 @@ set -euo pipefail
 # starts Claude (a script can't change its shell's directory).
 #
 # Usage: project-picker [query]     # a query that fits one row picks it
-#        project-picker --sessions  # just the sessions, for Hyper+9 (claude.lua)
+#        project-picker --sessions  # just the sessions, for Hyper+F (claude.lua)
 #        project-picker --go <id>   # to a session's tab
 #
 # A session is matched to its tab by terminal device: `claude agents --json`
