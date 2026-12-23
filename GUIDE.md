@@ -578,6 +578,16 @@ p -w dot           # start Claude in a git worktree of its own
   `GEMINI_API_KEY`, `FOUNDRY_ENDPOINT` and `FOUNDRY_API_KEY`. Model names and
   prices are at the top of `config/claude/skills/second-opinion/ask.py`; update
   both when a model changes.
+- **`/handoff [what's next]`** ends a long session cheaply: it writes a page
+  on the goal, state, decisions, approvals and dead ends to
+  `~/.claude/handoffs/`, and gives a line to paste after `/clear`. Every turn
+  resends the whole conversation, so a full one costs more and follows
+  instructions less well. Use it when the topic changes or a piece of work is
+  done, not only when the status line's context percentage is high. Unlike
+  `/compact`, which summarizes everything and stays in the session, it keeps
+  only what the next job needs, in a file you can read and correct first. Only
+  you can start it, so it takes no context until then. Handoffs aren't in any
+  repo and nothing deletes them. The idea is Matt Pocock's.
 - **LSP plugins** (`pyright-lsp`, `typescript-lsp`, `lua-lsp`) give Claude
   diagnostics after each edit, go-to-definition and references. They launch
   `pyright-langserver`, `typescript-language-server` and

@@ -28,6 +28,7 @@ LINKS=(
     "config/mise/config.toml|$HOME/.config/mise/config.toml"
     "config/ccstatusline/settings.json|$HOME/.config/ccstatusline/settings.json"
     "config/claude/CLAUDE.md|$HOME/.claude/CLAUDE.md"
+    "config/claude/skills/handoff|$HOME/.claude/skills/handoff"
     "config/claude/skills/second-opinion|$HOME/.claude/skills/second-opinion"
     "config/bat/config|$HOME/.config/bat/config"
     "config/bat/themes/CatppuccinMocha.tmTheme|$HOME/.config/bat/themes/CatppuccinMocha.tmTheme"
