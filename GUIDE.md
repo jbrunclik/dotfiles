@@ -694,21 +694,21 @@ To add a type, append `<bundle id>  .<ext>` to the list. Find a bundle id with
 
 ## Wallpaper
 
-`wallpaper` generates an abstract Catppuccin Mocha wallpaper — **Low-poly**: a
-faceted triangle mesh in blue, sapphire and teal, dark and calm at the top and
-richer toward the bottom — at each screen's exact pixel size, and sets the Mac's:
+`wallpaper` generates an abstract Catppuccin Mocha wallpaper — **Silk**: a sheet
+of blue silk folding over itself in the dark, its edge glowing teal — at each
+screen's exact pixel size, and sets the Mac's:
 
 | File (in `~/Pictures/Wallpapers/`) | For |
 |---|---|
-| `lowpoly-5120x2880.png` | 5K external display |
-| `lowpoly-3024x1964.png` | 14" MacBook Pro |
-| `lowpoly-1206x2622.png` | iPhone 17 Pro lock screen — save to Photos, then Settings → Wallpaper |
-| `lowpoly-home-1206x2622.png` | iPhone 17 Pro home screen — the same facets, lower and dimmer, so icons read clearly |
-| `lowpoly-2420x2420.png` / `lowpoly-home-2420x2420.png` | iPad Pro 11" (2024) lock / home screen. Square, the screen's long side (2420 × 1668): iPadOS turns the wallpaper with the device, so it has to fill portrait and landscape |
+| `silk-5120x2880.png` | 5K external display |
+| `silk-3024x1986.png` | 14" MacBook Pro (2026) |
+| `silk-1206x2622.png` | iPhone 17 Pro lock screen — save to Photos, then Settings → Wallpaper |
+| `silk-home-1206x2622.png` | iPhone 17 Pro home screen — the same fold, dimmer and softer, so icons read clearly |
+| `silk-2420x2420.png` / `silk-home-2420x2420.png` | iPad Pro 11" (2024) lock / home screen. Square, the screen's long side (2420 × 1668): iPadOS turns the wallpaper with the device, so it has to fill portrait and landscape |
 
 In iOS, add the lock screen image, then choose **Customize Home Screen → Photos**
 and pick the home version, so the pair stays together. Leave both unzoomed and
-turn Perspective Zoom off: the files are the screen's exact size. The phone version is composed for the tall screen (pattern lower, more dark sky
+turn Perspective Zoom off: the files are the screen's exact size. The phone version is composed for the tall screen (one broad fold, dark space
 for the clock), not cropped from the desktop one. Fine grain keeps the dark
 gradients from banding, which is also why the files are large.
 
@@ -717,12 +717,16 @@ gradients from banding, which is also why the files are large.
   per display and per Space, with no defaults key), so on a fresh Mac, before
   Hammerspoon runs, install.sh says so: run `wallpaper` afterwards.
 - `wallpaper --preview [variant…]` — a comparison sheet on the Desktop.
-  Variants: `lowpoly` (default), `crystal`, `lattice`, `blocks`, `peaks`,
+  Variants: `silk` (default), `arete` (a faceted mountain, one ridge lit),
+  `lowpoly` (the previous default), `crystal`, `lattice`, `blocks`, `peaks`,
   `tide`, `contours`, `ripples`, `ridges`, `bokeh`, `hex`, `shards`,
   `halftone`, and warmer `aurora`, `ember`.
 - `wallpaper <variant>` — render and set another one.
-- The design lives in `config/wallpaper/generate.swift` (deterministic — same
-  variant and size, same image). Screen sizes are at the top of `wallpaper`.
+- The designs live in `config/wallpaper/`: `silk` and `arete`, shaded per pixel
+  and designed by GPT Astra, in `scenes.swift`, the rest in `generate.swift`
+  (deterministic — same variant and size, same image). Screen sizes are at the
+  top of `wallpaper`; one that doesn't match the display exactly gets the 5K
+  file, scaled.
 
 ## Black menu bar
 

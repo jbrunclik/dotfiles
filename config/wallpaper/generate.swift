@@ -4,9 +4,12 @@
 // the Mac and a portrait one for the phone, so neither is a crop of the other.
 // Deterministic: the same variant and size always give the same image.
 //
-// Usage (via the `wallpapers` script):
+// The ray-shaded designs (silk, arete) are in scenes.swift.
+//
+// Usage (via the `wallpaper` script):
 //   generate <variant> <width> <height> <out.png>
-//   generate --sheet <out.png> [variant…]   one preview image of the variants
+//   generate --sheet <out.png> <tiles> [variant…]   one preview image of the
+//       variants; <tiles> is a directory with the scenes' <name>-<w>x<h>.png
 
 import AppKit
 import CoreGraphics
@@ -682,19 +685,35 @@ func writePNG(_ image: CGImage, to path: String) {
 }
 
 let args = CommandLine.arguments
-if args.count >= 3 && args[1] == "--sheet" {
-    // One row per variant (all, or the ones named): a 16:9 desktop and a phone side by side
-    let names = args.count > 3 ? Array(args[3...]) : order
-    for name in names where variants[name] == nil { fail("no variant \(name)") }
+if args.count >= 4 && args[1] == "--sheet" {
+    // One row per variant (the scenes in <tiles> and all of these, or the ones
+    // named): a 16:9 desktop and a phone side by side
     let dw = 1280, dh = 720, pw = 331, ph = 720, gap = 24
+    func tile(_ name: String, _ w: Int, _ h: Int) -> CGImage? {
+        let url = URL(fileURLWithPath: "\(args[3])/\(name)-\(w)x\(h).png") as CFURL
+        return CGImageSourceCreateWithURL(url, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+    }
+    let suffix = "-\(dw)x\(dh).png"
+    let scenes = ((try? FileManager.default.contentsOfDirectory(atPath: args[3])) ?? [])
+        .filter { $0.hasSuffix(suffix) }.map { String($0.dropLast(suffix.count)) }.sorted()
+    let names = args.count > 4 ? Array(args[4...]) : scenes + order
+    for name in names where variants[name] == nil && !scenes.contains(name) { fail("no variant \(name)") }
     let sheetW = gap + dw + gap + pw + gap, sheetH = gap + names.count * (dh + gap)
     let image = render(width: sheetW, height: sheetH) { ctx in
         ctx.setFillColor(cg(crust, 1))
         ctx.fill(CGRect(x: 0, y: 0, width: sheetW, height: sheetH))
         for (row, name) in names.enumerated() {
             let y = sheetH - gap - (row + 1) * (dh + gap) + gap
-            paint(variants[name]!, in: ctx, rect: CGRect(x: gap, y: y, width: dw, height: dh))
-            paint(variants[name]!, in: ctx, rect: CGRect(x: gap + dw + gap, y: y, width: pw, height: ph))
+            for (x, w, h) in [(gap, dw, dh), (gap + dw + gap, pw, ph)] {
+                let rect = CGRect(x: x, y: y, width: w, height: h)
+                if let variant = variants[name] {
+                    paint(variant, in: ctx, rect: rect)
+                } else if let image = tile(name, w, h) {
+                    ctx.draw(image, in: rect)
+                } else {
+                    fail("no \(w)x\(h) tile of \(name)")
+                }
+            }
         }
     }
     writePNG(image, to: args[2])
@@ -702,5 +721,5 @@ if args.count >= 3 && args[1] == "--sheet" {
     writePNG(render(width: w, height: h) { paint(v, in: $0, rect: CGRect(x: 0, y: 0, width: w, height: h)) },
              to: args[4])
 } else {
-    fail("usage: generate <\(order.joined(separator: "|"))> <width> <height> <out.png> | --sheet <out.png>")
+    fail("usage: generate <\(order.joined(separator: "|"))> <width> <height> <out.png> | --sheet <out.png> <tiles> [variant…]")
 }

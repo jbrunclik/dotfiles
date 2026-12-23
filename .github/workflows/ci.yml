@@ -193,7 +193,7 @@ jobs:
       # macOS SDK change shows up in CI first
       - name: Swift helpers typecheck
         run: |
-          for f in config/wallpaper/generate.swift config/finder/set-default-apps.swift config/hammerspoon/cheatsheet-pdf.swift; do
+          for f in config/wallpaper/generate.swift config/wallpaper/scenes.swift config/finder/set-default-apps.swift config/hammerspoon/cheatsheet-pdf.swift; do
               swiftc -typecheck "$f"
           done
 

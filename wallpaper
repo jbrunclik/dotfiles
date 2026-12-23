@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Generate the abstract Catppuccin Mocha wallpapers (config/wallpaper/generate.swift)
-# at the exact pixel sizes of each screen, and set the Mac's.
+# Generate the abstract Catppuccin Mocha wallpapers (config/wallpaper/: silk and
+# arete in scenes.swift, the rest in generate.swift) at the exact pixel sizes of
+# each screen, and set the Mac's.
 #
 # Usage:
 #   wallpaper                          # render the default variant and set it
@@ -13,31 +14,48 @@ set -euo pipefail
 # Hammerspoon black menu bar redraws its band from whichever one is set, and
 # picks the file matching each screen's size, so nothing is cropped.
 
-VARIANT_DEFAULT="lowpoly"
+VARIANT_DEFAULT="silk"
 # Pixel sizes: external 5K display, 14" MacBook Pro, iPhone 17 Pro, and the
 # 11" iPad Pro (2024, 2420x1668) as a square of its long side — iPadOS turns
 # the wallpaper with the device, so it has to cover portrait and landscape
-SIZES=("5120x2880" "3024x1964" "1206x2622" "2420x2420")
+SIZES=("5120x2880" "3024x1986" "1206x2622" "2420x2420")
 OUT_DIR="$HOME/Pictures/Wallpapers"
 
 DOTFILES="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 command -v swiftc >/dev/null || { echo "swiftc not found (install Xcode Command Line Tools)" >&2; exit 1; }
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-swiftc -O -o "$TMP/generate" "$DOTFILES/config/wallpaper/generate.swift" 2>/dev/null \
-    || { echo "failed to compile generate.swift" >&2; exit 1; }
+compile() {
+    swiftc -O -o "$TMP/$1" "$DOTFILES/config/wallpaper/$1.swift" 2>/dev/null \
+        || { echo "failed to compile $1.swift" >&2; exit 1; }
+}
+compile scenes
+SCENES="$("$TMP/scenes" --list)"
 
 if [ "${1:-}" = "--preview" ]; then
     shift
-    "$TMP/generate" --sheet "$HOME/Desktop/wallpaper-preview.png" "$@"
+    compile generate
+    mkdir "$TMP/tiles"
+    for scene in $SCENES; do
+        for size in 1280x720 331x720; do
+            "$TMP/scenes" "$scene" "${size%x*}" "${size#*x}" "$TMP/tiles/$scene-$size.png"
+        done
+    done
+    "$TMP/generate" --sheet "$HOME/Desktop/wallpaper-preview.png" "$TMP/tiles" "$@"
     echo "Wrote ~/Desktop/wallpaper-preview.png"
     exit 0
 fi
 
 VARIANT="${1:-$VARIANT_DEFAULT}"
+if grep -qxF -- "$VARIANT" <<< "$SCENES"; then
+    RENDER="$TMP/scenes"
+else
+    compile generate
+    RENDER="$TMP/generate"
+fi
 mkdir -p "$OUT_DIR"
 for size in "${SIZES[@]}"; do
-    "$TMP/generate" "$VARIANT" "${size%x*}" "${size#*x}" "$OUT_DIR/$VARIANT-$size.png"
+    "$RENDER" "$VARIANT" "${size%x*}" "${size#*x}" "$OUT_DIR/$VARIANT-$size.png"
     echo "Wrote $OUT_DIR/$VARIANT-$size.png"
 done
 
@@ -45,7 +63,7 @@ done
 # (<variant>-home): calmer, so icons read over it. Pair each with its lock
 # screen in iOS / iPadOS.
 for size in "${SIZES[2]}" "${SIZES[3]}"; do
-    if "$TMP/generate" "$VARIANT-home" "${size%x*}" "${size#*x}" "$OUT_DIR/$VARIANT-home-$size.png" 2>/dev/null; then
+    if "$RENDER" "$VARIANT-home" "${size%x*}" "${size#*x}" "$OUT_DIR/$VARIANT-home-$size.png" 2>/dev/null; then
         echo "Wrote $OUT_DIR/$VARIANT-home-$size.png"
     fi
 done
