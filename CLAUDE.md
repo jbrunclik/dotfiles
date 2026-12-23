@@ -84,6 +84,9 @@ commit. Go through what applies:
   white and black are fine for highlights, hairlines and shadows. Exceptions:
   the menu bar band's black over the notch, the keyboard LEDs (saturated, see GUIDE), and the printed
   cheatsheet (Latte, for white paper).
+- Text in a key cap, badge or bar is centred by what's drawn, not by its line
+  box: in a panel's page call `centerCaps` (`keycaps.js`) after rendering, and
+  measure a screenshot rather than judge by eye.
 - Hyper is Cmd+Option+Ctrl+Shift. Before binding a Hyper chord, check
   `GUIDE.md` for what's taken. macOS reserves `Hyper+,` `Hyper+.` `Hyper+/`
   (sysdiagnose); only Karabiner can use them.

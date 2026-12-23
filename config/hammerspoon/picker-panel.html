@@ -95,6 +95,7 @@
     <span><kbd>⌘ 1–9</kbd>Pick directly</span><span><kbd>Esc</kbd>Close</span>
   </div>
 </div>
+<script src="keycaps.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -121,6 +122,7 @@
         ${picture}<div class="copy"><div class="name">${esc(text)}</div><div class="sub">${dot ? `<i class="dot ${esc(dot)}"></i>` : ''}${esc(sub)}</div></div>
         ${n ? `<div class="shortcut">⌘${esc(n)}</div>` : ''}</div>`;
     }).join('') || '<div class="empty">Nothing matches</div>';
+    centerCaps(list.querySelectorAll('.mono'));
     const top = (selected - 1) * rowH;
     list.scrollTop = rows.length ? Math.max(0, top + rowH - slots * rowH, Math.min(oldTop, top)) : 0;
     return {w: panel.offsetWidth, h: panel.offsetHeight};
@@ -129,6 +131,7 @@
     const row = e.target.closest('.row');
     if (row) post({action:'pick', index:Number(row.dataset.index)});
   };
+  centerCaps(document.querySelectorAll('kbd'));
   post({action:'ready'});
 </script>
 </body>

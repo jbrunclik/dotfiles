@@ -57,7 +57,7 @@
     font: 650 14px/1 var(--ui); white-space: nowrap;
   }
   kbd.word { font-size: 13px; }
-  kbd.low { font-size: 17px; padding-bottom: 4px; }
+  kbd.low { font-size: 17px; }
   .join { color: var(--sub); font-size: 13px; }
   .desc { font-weight: 500; letter-spacing: -.012em; overflow-wrap: anywhere; }
   .aside { color: var(--sub); font-size: 13px; font-weight: 400; letter-spacing: 0; }
@@ -72,6 +72,7 @@
 </head>
 <body>
 <div class="panel" id="panel"></div>
+<script src="keycaps.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -126,6 +127,7 @@
       }));
       if (panel.offsetHeight <= 790) break;
     }
+    centerCaps(panel.querySelectorAll('kbd'));
     const {width,height} = panel.getBoundingClientRect();
     return {w: Math.ceil(width), h: Math.ceil(height)};
   };

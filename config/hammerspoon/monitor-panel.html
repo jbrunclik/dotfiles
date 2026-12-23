@@ -177,6 +177,7 @@
   </div>
 </div>
 
+<script src="keycaps.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const send = (msg) => window.webkit?.messageHandlers?.hs?.postMessage(msg);
@@ -246,6 +247,7 @@
       const share = 100 * v / mem.total;
       return `<div class="seg ${cls}" style="width: ${share.toFixed(2)}%">${share >= 11 ? gb(v) : ''}</div>`;
     }).join('');
+    centerCaps(document.querySelectorAll('.seg'));
     $('legend').innerHTML = `
       <span><i style="background: var(--lavender)"></i>apps ${gb(mem.app)}</span>
       <span><i style="background: var(--mauve)"></i>wired ${gb(mem.wired)}</span>
@@ -279,6 +281,7 @@
     const el = e.target.closest('[data-act]');
     if (el) send({ action: el.dataset.act });
   });
+  centerCaps(document.querySelectorAll('kbd, .seg-ctl button, .act:not(:has(kbd))'));
   send({ action: 'ready' });
 </script>
 </body>
