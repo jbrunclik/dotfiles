@@ -18,16 +18,12 @@ everything at once.
 | Jump to previous / next prompt | `Cmd+Up` / `Cmd+Down` |
 | Clear screen and scrollback | `Cmd+K` |
 | Open a URL | `Cmd`+click |
-| Quick terminal (global) | `` Ctrl+` `` |
 | Find in scrollback | `Cmd+F` |
 | Command palette (every action, searchable) | `Cmd+Shift+P` |
 | Edit config | `Cmd+,` |
 | Reload config | `Cmd+Shift+,` |
 | Previous / next tab | `Hyper+,` / `Hyper+.` (Karabiner; Model 100: also `Fn+,` / `Fn+.`), `Ctrl+Shift+Tab` / `Ctrl+Tab`, or `Cmd+Shift+[` / `]` (U.S. layout only) |
 | Move tab left / right | `Ctrl+,` / `Ctrl+.` (the `<` `>` keys) |
-
-The quick terminal is a system-wide dropdown terminal — press
-`` Ctrl+` `` from any app to toggle it.
 
 Prompt jumping (`Cmd+Up/Down`) needs shell integration, which is on: it scrolls
 straight to the start of each command's output — the fastest way back through

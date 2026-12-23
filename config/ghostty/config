@@ -44,11 +44,6 @@ clipboard-read = ask
 clipboard-write = allow
 copy-on-select = clipboard
 
-# --- Quick Terminal (global hotkey) ---
-keybind = global:ctrl+grave_accent=toggle_quick_terminal
-quick-terminal-position = top
-quick-terminal-animation-duration = 0.15
-
 # --- Splits on the home row ---
 # Alt+H/J/K/L moves between Ghostty splits, Ctrl+H/J/K/L between Neovim
 # windows (keymaps.lua), so both stay on the home row without colliding. Ctrl
