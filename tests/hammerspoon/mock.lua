@@ -699,7 +699,7 @@ hs.camera = setmetatable({
 hs.host = setmetatable({
     cpuUsageTicks = function()
         local t = M.cpuTicks
-        return { overall = { user = t.user, system = t.system, nice = t.nice, idle = t.idle } }
+        return { overall = { user = t.user, system = t.system, nice = t.nice, idle = t.idle }, n = 10 }
     end,
     vmStat = function() local v = {} for k, x in pairs(M.vm) do v[k] = x end return v end,
 }, stubMeta)

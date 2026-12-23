@@ -790,8 +790,12 @@ No app needed: it's `resourcemonitor.lua` and one HTML file.
   would be closer, but it takes ~0.8 s, too slow to run every 2 s). Names
   and icons are the app's own (Ghostty, not `ghostty`); a process that
   isn't an app keeps its process name and gets the generic program icon.
-- **The memory bar adds up to the total:** app memory (Lavender), wired
-  (Mauve: the kernel's, owned by no process) and compressed (grey); swap
+  CPU is a share of the whole Mac, like the number above the list, so it
+  tops out at 100 %. Activity Monitor and `ps` count 100 % per core, so
+  their numbers are higher: one core kept busy is 5.6 % here on 18 cores.
+- **The memory bar's full width is all the memory:** app memory (Lavender), wired
+  (Mauve: the kernel's, owned by no process) and compressed (grey), with the
+  rest empty (free or cached files); swap
   shows at the legend's right when used, Peach while it's growing. That's why the top apps
   never add up to the header: wired and compressed memory belong to no app,
   and the rest is spread over hundreds of small daemons.

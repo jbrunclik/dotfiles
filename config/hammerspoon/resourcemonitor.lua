@@ -444,6 +444,10 @@ return function(configDir, ansiKeys, zoom)
         local apps = {}
         for _, app in ipairs(hs.application.runningApplications()) do apps[app:pid()] = app end
         local parts = mon.memParts or { app = 0, wired = 0, compressed = 0 }
+        -- ps counts 100 % per core, so an app's processes add up past 1000 %:
+        -- shown as a share of the whole Mac, like the CPU number above the list
+        local topCPU, cores = panelTop("cpu", apps), hs.host.cpuUsageTicks().n
+        for _, app in ipairs(topCPU) do app.value = app.value / cores end
         return {
             cpu = { pct = mon.cpu[#mon.cpu] or 0, user = mon.cpuUser or 0, sys = mon.cpuSystem or 0,
                     level = mon.cpuLevel, history = mon.cpu },
@@ -453,7 +457,7 @@ return function(configDir, ansiKeys, zoom)
             mic = mon.mic,  -- nil outside a Zoom meeting, else whether it's muted
             cam = mon.cam == true,
             drift = panel.drift, height = panelHeight(),
-            top = { cpu = panelTop("cpu", apps), mem = panelTop("mem", apps) },
+            top = { cpu = topCPU, mem = panelTop("mem", apps) },
         }
     end
 

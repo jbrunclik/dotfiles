@@ -320,7 +320,7 @@ test("Resource monitor: the panel's data: levels, call state, apps by the app's 
     local zoom = zoomMeeting(false)
     resourceMonitor.tick()
     _G.hs.execute = function()
-        return "  500     1  12.0 102400 ghostty\n  501   500  30.0 204800 zsh\n  600     1  20.0 51200 WindowServer\n", true
+        return "  500     1  120.0 102400 ghostty\n  501   500  300.0 204800 zsh\n  600     1  20.0 51200 WindowServer\n", true
     end
     resourceMonitor.onClick(60)
     local d = resourceMonitor.panelData()
@@ -328,7 +328,7 @@ test("Resource monitor: the panel's data: levels, call state, apps by the app's 
     assert(d.mic == false and d.cam == false, "call state wrong")
     local top = d.top.cpu[1]
     assert(top.name == "Ghostty" and top.count == 2 and top.value == 42,
-        "top CPU app should be Ghostty ×2 at 42, got " .. top.name .. " " .. top.count .. " " .. top.value)
+        "top CPU app should be Ghostty ×2 at 42 % of the Mac (420 % of a core, 10 cores), got " .. top.name .. " " .. top.count .. " " .. top.value)
     assert(d.top.cpu[2].name == "WindowServer", "a process that isn't an app keeps its process name")
     assert(d.top.mem[1].value == 300 * 1024 * 1024, "memory not summed per app")
     zoom.muted = true
