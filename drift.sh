@@ -496,6 +496,40 @@ else
     echo -e "  ${GREEN}OK${RESET}       dotfiles-update (last clean run ${days} days ago)"
 fi
 
+# Time Machine: macOS says little when a network backup stops, so remind after
+# 7 days without a completed one. `defaults` and `destinationinfo` because
+# they also work from launchd: the plist itself and `tmutil latestbackup` need
+# Full Disk Access. SnapshotDates holds completed backups only, unlike
+# LastBackupActivity.
+echo ""
+check_backups() {
+    local dest last days
+    if ! dest="$(tmutil destinationinfo 2>/dev/null)"; then
+        error "couldn't ask Time Machine for its disk ('tmutil destinationinfo' failed)"
+        return 0
+    elif ! grep -q '^Name' <<< "$dest"; then
+        echo -e "  ${YELLOW}NOTE${RESET}     no backup disk set (GUIDE: Backups)"
+        return 0
+    fi
+    if ! last="$(defaults export /Library/Preferences/com.apple.TimeMachine - 2>/dev/null | python3 -c '
+import calendar, plistlib, sys
+dates = [d for x in plistlib.loads(sys.stdin.buffer.read())["Destinations"] for d in x.get("SnapshotDates", [])]
+print(calendar.timegm(max(dates).utctimetuple()) if dates else 0)' 2>/dev/null)"; then
+        error "couldn't read Time Machine's backup dates"
+        return 0
+    fi
+    days=$(( (now - last) / 86400 ))
+    if [ "$last" -eq 0 ]; then
+        echo -e "  ${YELLOW}DUE${RESET}      Time Machine hasn't completed a backup yet"
+    elif [ "$days" -ge 7 ]; then
+        echo -e "  ${YELLOW}DUE${RESET}      Time Machine's last backup was ${days} days ago — is its disk reachable? (GUIDE: Backups)"
+    else
+        echo -e "  ${GREEN}OK${RESET}       last completed ${days} days ago"
+    fi
+}
+header "Backups (Time Machine):"
+check_backups
+
 # Thaw menu bar layout (config/thaw/layout). On the MacBook's own display
 # thaw-layout doesn't judge — that display has its own Thaw profile.
 echo ""

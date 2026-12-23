@@ -1069,6 +1069,33 @@ with a reminder.
   tap is fixed — and with it the weekly run's success, which `drift.sh` will
   flag.
 
+## Backups (Time Machine)
+
+Everything on the Mac, hourly, to an encrypted Time Machine disk on the home
+NAS. It covers what is in neither a repo nor a cloud. Away from home it waits
+and catches up on return; it runs on battery too.
+
+- **Setting it up** is by hand, `install.sh` doesn't: in Finder, Cmd+K and
+  `smb://<user>@<nas>/<share>`, then System Settings → General → Time Machine →
+  Add Backup Disk, with **Encrypt Backup** on. If the NAS doesn't announce
+  itself on the network, the disk shows up there only once mounted this way.
+- **The encryption password belongs in 1Password.** This Mac's keychain has a
+  copy, but that's gone with the Mac, and without the password so is the backup.
+- **Restoring a file:** open its folder in Finder, then Browse Time Machine
+  Backups from the menu bar icon, and pick a date. Restore puts it back in
+  place, over the current one; right-click → **Restore to…** puts a copy
+  elsewhere.
+- **Docker's disk image is left out:** one huge file that changes all the time,
+  so every backup would copy much of it again. Images can be pulled again, but
+  **volumes aren't backed up**: dump a database worth keeping. On a new Mac:
+  `tmutil addexclusion ~/Library/Containers/com.docker.docker/Data/vms`
+  (`tmutil isexcluded <path>` checks).
+- **When backups stop,** macOS says little. `drift.sh` calls them due after 7
+  days without a completed one, so the monitor panel shows it after Monday's
+  run. A long trip triggers it too.
+- `tmutil status` shows a running backup's progress, `tmutil latestbackup` the
+  last completed one.
+
 ## Git
 
 ### Delta pager

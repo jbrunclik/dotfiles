@@ -194,7 +194,8 @@ scripts keep it in the repo (quit Chrysalis first — it holds the port):
   copy where a link belongs all count as drift), packages (missing is drift, merely outdated is a
   note), required binaries, local files, macOS settings, mise runtimes, Claude
   Code settings, literal secrets in Claude Code's config, Neovim parsers, VS
-  Code extensions, Touch ID for `sudo`. Non-zero exit on drift. A check whose
+  Code extensions, Touch ID for `sudo`; a reminder when Time Machine hasn't
+  finished a backup in a week. Non-zero exit on drift. A check whose
   tool fails (brew, mas, mise, code) says ERROR and the rest still run.
   `./drift.sh --quick` skips the slow ones (packages, secrets scan, Finder
   default apps, Thaw, VS Code: ~0.5 s instead of ~2.5 s) while iterating.
