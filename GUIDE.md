@@ -536,14 +536,18 @@ p -w dot           # start Claude in a git worktree of its own
   matched by terminal device, not title, which takes Ghostty 1.4 or later.
   macOS may ask once whether the app you run it from may control Ghostty.
 
-- **Plugins, kept lean:** superpowers (the workflow: brainstorm, plan, TDD,
-  debugging, review), frontend-design, context7, claude-md-management,
+- **Plugins, kept lean:** frontend-design, context7, claude-md-management,
   security-guidance and three LSP plugins. Every skill Claude can trigger
   costs context on each turn, and overlapping ones make it pick the wrong
-  one — so feature-dev and commit-commands, which duplicated superpowers, are
-  out. Matt Pocock's `mattpocock-skills` (official marketplace) is the leaner
-  alternative to superpowers; they overlap almost entirely, so one, not both.
-  Built in already: `/code-review`, `/simplify`, `/security-review`.
+  one.
+- **No workflow plugin, on trial since 2026-12-23:** superpowers (brainstorm,
+  plan, TDD, debugging, review) is off, as it adds its process to every
+  session, small ones too. It stays installed: `claude plugin enable
+  superpowers@claude-plugins-official` brings it back. A repo command that
+  calls a `superpowers:` skill finds nothing meanwhile. Matt Pocock's
+  `mattpocock-skills` (official marketplace) is the leaner alternative; they
+  overlap almost entirely, so one, not both. Built in already:
+  `/code-review`, `/simplify`, `/security-review`.
 - **LSP plugins** (`pyright-lsp`, `typescript-lsp`, `lua-lsp`) give Claude
   diagnostics after each edit, go-to-definition and references. They launch
   `pyright-langserver`, `typescript-language-server` and

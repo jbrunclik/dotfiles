@@ -41,12 +41,10 @@ echo "  ✓ merged generic prefs into $SETTINGS"
 # 2. Install the GENERIC personal plugin set (no work plugins), all from
 # claude-plugins-official, the marketplace Claude Code ships with.
 # Lean on purpose: every model-invocable skill costs context each turn, and
-# overlapping ones make Claude pick the wrong one. superpowers carries the
-# workflow (brainstorm, plan, TDD, debugging, review), so feature-dev and
-# commit-commands, which duplicated parts of it, are gone. The *-lsp plugins
+# overlapping ones make Claude pick the wrong one. No workflow plugin
+# (superpowers, feature-dev, commit-commands): see GUIDE.md. The *-lsp plugins
 # launch their servers from PATH (Brewfile).
 PLUGINS=(
-    superpowers
     frontend-design
     context7
     claude-md-management
