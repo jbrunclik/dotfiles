@@ -1,9 +1,9 @@
 -- Resource monitor: CPU and memory in the menu bar, details on click.
--- The bar shows each as a number in a small meter, styled like AlDente's
--- battery beside it (monIcon) — a 16 pt sparkline can't be read at a
--- glance; the graphs live in the panel. Fixed width (95 pt), laid out for
+-- The bar shows each as a number in a small meter shaped like the thing it
+-- measures, as AlDente's battery beside it is (monIcon) — a 16 pt sparkline can't be read at a
+-- glance; the graphs live in the panel. Fixed width (75 pt), laid out for
 -- "100", so it never jitters.
---   * Calm is Mocha's Text on Overlay 1; colour means load. CPU turns Peach at ≥70 % and Red
+--   * Calm is blue (CPU) or Text (MEM) on Overlay 1; Peach and Red mean load. CPU turns Peach at ≥70 % and Red
 --     at ≥90 %, held for 3 samples (6 s), and drops back only after 3 calmer
 --     samples, so a spike doesn't flicker it.
 --   * MEM shows % used as Activity Monitor counts it (app + wired +
@@ -118,60 +118,31 @@ return function(configDir, ansiKeys, zoom)
     local function levelColor(level) return MON.colors[level] or MON.colors.calm end
 
     -- The bar item, built as AlDente's battery is so it sits beside it at the
-    -- same size (measured by Astra off a 2× capture): per metric a glyph (chip,
-    -- DIMM) and a 23 × 12 pt pill with no outline — an Overlay 1 body (on
-    -- Overlay 0 the digits were harder to read, and CPU's are mostly on it), the load
-    -- in Text from the left with a straight edge, and the number cut out of
-    -- both, so the menu bar shows through. The colours are Mocha's, not
-    -- AlDente's translucent white: ours follow the palette. (An outlined 21 × 13 pill with white
-    -- digits over a dim fill read lighter and a size off beside AlDente; an
-    -- earlier XOR cut came out half solid, half hollow where the number crossed
-    -- the fill's edge, which a plain cut-out doesn't.) Under load the whole
-    -- body turns solid Peach or Red, the number still cut out, like the US pill:
-    -- bright, not a dimmed tint (that came out tan and mauve), and whole, so it
-    -- doesn't depend on the load (memory can be Red at 40 % used). The digits
-    -- are AlDente's: the system font, Medium, 10 pt (tabular, and with no
-    -- outline its "100" fits), cut 85 % deep so they read dark grey rather
-    -- than black. A full cut in Avenir Next Condensed Bold came out stamped
-    -- beside AlDente. The swap dot is a badge on
-    -- MEM's top-right corner, ringed with a transparent cut so it works on
-    -- either menu bar colour.
-    local MON_H, PILL_W, PILL_H, GLYPH_W, MON_GAP = 22, 23, 12, 11, 18
-    local MON_BLOCK = GLYPH_W + 2 + PILL_W
-    local MON_GLYPH = { hex = "#bac2de" }                                -- Subtext 1
+    -- same size (measured by Astra off a 2× capture): each meter is a 23 × 12 pt
+    -- body shaped as the thing it measures, the load filling it from the left
+    -- with a straight edge, and the number cut out, so the menu bar shows
+    -- through. CPU is Apple's picture of the M5 Pro: a sharp-cornered tile in a
+    -- thin bright rim, lit blue from the bottom left, and that glow is the load.
+    -- (No pins: the real one has none, and 16 of them read as fuzz.) MEM is a
+    -- memory stick: latch notches at the ends, contacts below with the gap
+    -- off-centre. Before, a small chip and stick stood beside two plain pills.
+    -- The body is Overlay 1 (on Overlay 0 the digits were harder to read, and
+    -- CPU's are mostly on it). Under load the whole shape turns solid Peach or
+    -- Red: bright, not a dimmed tint (that came out tan and mauve), and whole, so
+    -- it doesn't depend on the load (memory can be Red at 40 % used). The number
+    -- is a plain cut-out: an XOR cut came out half solid, half hollow where it
+    -- crossed the fill's edge. The digits are AlDente's: the system font, Medium,
+    -- 10 pt (tabular, and its "100" fits), cut 85 % deep so they read dark grey
+    -- rather than black. A full cut in Avenir Next Condensed Bold came out
+    -- stamped beside AlDente. The swap dot is a badge on MEM's top-right corner,
+    -- ringed with a transparent cut so it works on either menu bar colour.
+    -- Everything is on whole and half points, to stay crisp at 2×.
+    local MON_H, PILL_W, PILL_H, MON_GAP = 22, 23, 12, 18
+    local RIM = 2  -- the chip's rim: a 0.5 pt line, 1.5 pt off the body
     local MON_BODY, MON_LOAD = { hex = "#7f849c" }, { hex = "#cdd6f4" }  -- Overlay 1, Text
+    local CHIP_RIM, CHIP_GLOW = { hex = "#89b4fa" }, { { hex = "#89dceb" }, { hex = "#89b4fa" } }  -- Blue; Sky to Blue
     local MON_FONT = { name = ".AppleSystemUIFontMedium", size = 10, cut = 0.85 }
 
-    -- The glyphs before the pills: a chip for CPU, a DIMM for memory (its notch
-    -- off-centre, as on a real stick: that's what keeps it from reading as a
-    -- battery). Hammerspoon can't load SF Symbols, so they're drawn here, on
-    -- whole and half points to stay crisp at 2×. `x`, `y`: the box's top left.
-    local function glyph(c, kind, x, y)
-        local function line(x1, y1, x2, y2, width)
-            c:appendElements({ type = "segments", action = "stroke", strokeWidth = width or 1,
-                               strokeColor = MON_GLYPH, strokeCapStyle = "butt",
-                               coordinates = { { x = x + x1, y = y + y1 }, { x = x + x2, y = y + y2 } } })
-        end
-        local function rect(rx, ry, w, h, r, fill)
-            c:appendElements({ type = "rectangle", action = fill and "fill" or "stroke", strokeWidth = 1,
-                               strokeColor = MON_GLYPH, fillColor = MON_GLYPH,
-                               roundedRectRadii = { xRadius = r, yRadius = r },
-                               frame = { x = x + rx, y = y + ry, w = w, h = h } })
-        end
-        if kind == "cpu" then  -- 10 × 10
-            rect(2.5, 2.5, 5, 5, 1)
-            rect(4, 4, 2, 2, 0.5, true)
-            for _, p in ipairs({ 4, 6 }) do
-                line(p, 0.5, p, 2); line(p, 8, p, 9.5)
-                line(0.5, p, 2, p); line(8, p, 9.5, p)
-            end
-        else  -- 11 × 10
-            rect(0.5, 1.5, 10, 6, 1)
-            rect(2, 3, 2.5, 3, 0.5, true)
-            rect(6.5, 3, 2.5, 3, 0.5, true)
-            for _, cx in ipairs({ 1.75, 3, 4.25, 7, 8.25, 9.5 }) do line(cx, 8, cx, 9.5, 0.75) end
-        end
-    end
     -- The call group, left of the meters: Zoom's mic and the camera, in
     -- Zoom's toolbar order, as 15 × 12 pt pills built like the meters, the glyph
     -- cut out: live (unmuted, camera on) is the loud state, solid Red like a
@@ -243,19 +214,18 @@ return function(configDir, ansiKeys, zoom)
     end
 
     -- `mic`: nil outside a Zoom meeting, else whether it's muted; `cam`: a
-    -- camera is in use. The meters always show, in a meeting too (146 pt with
+    -- camera is in use. The meters always show, in a meeting too (126 pt with
     -- both pills): hiding calm ones to save width was tried, and the usage was
     -- missed.
     -- The empty margins at the ends even out the menu bar: without them the gap
     -- to AlDente was 14 pt beside gaps of 17.5 and 18.5 (measured on a
-    -- screenshot). Left, a pill needs more than the chip, drawn 2 pt inside its box.
+    -- screenshot).
     -- The meters are as far apart as the menu bar's icons (MON_GAP): AlDente's
     -- battery reads as a third one in the row, so 6 pt between them looked off.
-    local MARGIN_PILL, MARGIN_CHIP, MARGIN_RIGHT = 3, 1, 4
-    local CALL_GAP = MON_GAP - 2  -- before the chip: its 2 pt inside the box
+    local MARGIN_LEFT, MARGIN_RIGHT = 3, 4
     local function monLayout(mic, cam)
         local meeting = mic ~= nil
-        local parts, x = {}, (meeting or cam) and MARGIN_PILL or MARGIN_CHIP
+        local parts, x = {}, MARGIN_LEFT
         local function add(kind, w, gap)
             if #parts > 0 then x = x + gap end
             table.insert(parts, { kind = kind, x = x })
@@ -263,8 +233,8 @@ return function(configDir, ansiKeys, zoom)
         end
         if meeting then add("mic", SEG_W, SEG_GAP) end
         if cam or meeting then add("cam", SEG_W, SEG_GAP) end
-        add("cpu", MON_BLOCK, CALL_GAP)
-        add("mem", MON_BLOCK, MON_GAP)
+        add("cpu", PILL_W + 2 * RIM, MON_GAP)
+        add("mem", PILL_W, MON_GAP)
         return parts, x + MARGIN_RIGHT
     end
 
@@ -272,20 +242,36 @@ return function(configDir, ansiKeys, zoom)
         local parts, width = monLayout(mic, cam)
         local c = hs.canvas.new({ x = 0, y = 0, w = width, h = MON_H })
         local top = (MON_H - PILL_H) / 2
-        local function block(x, kind, value, level)
-            local px = x + GLYPH_W + 2
-            local pill = { x = px, y = top, w = PILL_W, h = PILL_H }
-            local round = { xRadius = 3.5, yRadius = 3.5 }
-            glyph(c, kind, kind == "cpu" and x + 1.5 or x, (MON_H - 10) / 2)  -- both 2 pt from the pill
-            c:appendElements({
-                type = "rectangle", action = "fill", roundedRectRadii = round, frame = pill,
-                fillColor = level > 0 and { hex = MON.colors[level] } or MON_BODY,
-            })
-            if level == 0 then  -- the load, clipped to the body: a straight edge
-                c:appendElements({ type = "rectangle", action = "clip", roundedRectRadii = round, frame = pill },
+        local function block(px, kind, value, level)
+            local chip, hot = kind == "cpu", level > 0 and { hex = MON.colors[level] }
+            local body = { x = px, y = top, w = PILL_W, h = PILL_H }
+            local radius = chip and 1 or 1.5
+            local round = { xRadius = radius, yRadius = radius }
+            local load = math.max(1, PILL_W * math.min(value, 100) / 100)
+            c:appendElements({ type = "rectangle", action = "fill", roundedRectRadii = round, frame = body,
+                               fillColor = hot or MON_BODY })
+            if not hot then  -- the load, clipped to the body: a straight edge
+                c:appendElements({ type = "rectangle", action = "clip", roundedRectRadii = round, frame = body },
                     { type = "rectangle", action = "fill", fillColor = MON_LOAD,
-                      frame = { x = px, y = top, h = PILL_H, w = math.max(1, PILL_W * math.min(value, 100) / 100) } },
+                      fillGradient = chip and "linear" or "none", fillGradientColors = CHIP_GLOW, fillGradientAngle = 315,
+                      frame = { x = px, y = top, w = load, h = PILL_H } },
                     { type = "resetClip" })
+            end
+            if chip then
+                local off = RIM - 0.25  -- to the middle of the line
+                c:appendElements({ type = "rectangle", action = "stroke", strokeWidth = 0.5, strokeColor = hot or CHIP_RIM,
+                                   roundedRectRadii = { xRadius = 1.5, yRadius = 1.5 },
+                                   frame = { x = px - off, y = top - off, w = PILL_W + 2 * off, h = PILL_H + 2 * off } })
+            else
+                for _, i in ipairs({ 0, 1, 3, 4, 5, 6 }) do  -- the contacts; the 3rd is the gap
+                    local at = 1.5 + 3 * i
+                    c:appendElements({ type = "rectangle", action = "fill", frame = { x = px + at, y = top + PILL_H, w = 2, h = 2 },
+                                       fillColor = hot or (at + 1 <= load and MON_LOAD or MON_BODY) })
+                end
+                for _, x in ipairs({ px, px + PILL_W }) do  -- the latch notches
+                    c:appendElements({ type = "circle", action = "fill", compositeRule = "clear", radius = 1.5,
+                                       center = { x = x, y = top + PILL_H / 2 }, fillColor = { white = 0 } })
+                end
             end
             c:appendElements({
                 type = "text", compositeRule = "destinationOut",  -- cut out: the menu bar shows through
@@ -302,7 +288,7 @@ return function(configDir, ansiKeys, zoom)
         for _, part in ipairs(parts) do
             if part.kind == "mic" then micSegment(c, part.x, mic)
             elseif part.kind == "cam" then camSegment(c, part.x, cam)
-            elseif part.kind == "cpu" then block(part.x, "cpu", cpu, cpuLevel)
+            elseif part.kind == "cpu" then block(part.x + RIM, "cpu", cpu, cpuLevel)
             else right = block(part.x, "mem", mem, memLevel) end
         end
         if dot and right then
@@ -622,7 +608,7 @@ return function(configDir, ansiKeys, zoom)
     -- toggles mute and on the camera pill Zoom's video, and returns true;
     -- anywhere else it returns false (onClick then opens or closes the panel).
     function resourceMonitor.clickAt(x)
-        x = x - MARGIN_PILL  -- a meeting always starts with a pill
+        x = x - MARGIN_LEFT
         if mon.mic ~= nil and x < SEG_W + SEG_GAP / 2 then
             zoom.toggleMute()
             return true
