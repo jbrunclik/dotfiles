@@ -64,8 +64,9 @@
     difftool = true
 
 [absorb]
-    # With nothing staged, `git absorb` takes every change in the working tree
-    autoStageIfNothingStaged = true
+    # With nothing staged, do nothing: true takes every change in the working
+    # tree, including edits that belong to other work
+    autoStageIfNothingStaged = false
 
 [alias]
     dft = difftool

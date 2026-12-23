@@ -124,7 +124,8 @@
     // === Git ===
     "git.autofetch": true,
     "git.confirmSync": false,
-    "git.enableSmartCommit": true,
+    // Nothing staged: ask, don't commit every changed file
+    "git.enableSmartCommit": false,
 
     // === Workbench ===
     "workbench.startupEditor": "none",

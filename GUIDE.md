@@ -1029,7 +1029,7 @@ All git diffs are syntax-highlighted with line numbers. Navigation:
 ```bash
 git dft              # structural diff of the working tree (difftastic)
 git dft main         # … against a branch; any `git diff` arguments work
-git absorb --and-rebase   # fold your fixes into the commits they belong to
+git add -p && git absorb --and-rebase   # fold your fixes into the commits they belong to
 ```
 
 - **`git dft`** is `git difftool` with **difftastic**, which compares syntax
@@ -1037,10 +1037,14 @@ git absorb --and-rebase   # fold your fixes into the commits they belong to
   show as changes, and moved code reads as moved. Use it when a refactor's
   `git diff` is a wall of red and green. delta stays the pager for `git diff`,
   `log` and `show` — difftastic is the second opinion, not the default.
-- **`git absorb`** answers PR review the clean way: fix the comments, then
-  `git absorb --and-rebase` works out which earlier commit each changed hunk
+- **`git absorb`** answers PR review the clean way: fix the comments, stage
+  the fixes, then `git absorb --and-rebase` works out which earlier commit each changed hunk
   belongs to, makes `fixup!` commits for them and squashes them in. With
-  nothing staged it takes every change in the working tree. Hunks it can't
+  nothing staged it does nothing: taking the whole working tree
+  (`autoStageIfNothingStaged`) also swept in edits from other work, such as
+  another Claude session's. VS Code's Commit asks first for the same reason
+  (`git.enableSmartCommit` off); don't answer "Always", which turns it back
+  on. Hunks it can't
   place unambiguously stay as uncommitted changes, so check `git status`.
   Its commits skip the pre-commit secret scan (it doesn't run `git commit`);
   the global pre-push hook scans them before they leave the machine.
