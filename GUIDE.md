@@ -1929,6 +1929,16 @@ notification is missed. A brief flash of the border as Mission Control
 opens is the remaining delay. `hs.spaces.closeMissionControl()` doesn't
 close it on macOS 27, so don't rely on it when testing.
 
+The patch also fits the border to macOS 27's window corners. A window's
+corner is 16 pt round, but one close to the MacBook screen's own corner gets
+rounder to match it: 27 pt at the 8 pt gap, so on the bottom of a maximized
+window and on the outer bottom corner of a tiled one. For those windows macOS
+reports a radius of 0, and borders drew 9 pt all round, leaving gaps that
+showed the desktop (black over a dark wallpaper). The patch works each corner
+out from its distance to the screen's edge, 35 pt minus that distance, on the
+built-in display only. Those numbers were measured on the 14" MacBook Pro:
+if gaps come back on another Mac, change `DISPLAY_RADIUS` in the patch.
+
 The patch is why the Brewfile takes borders from this repo instead of
 felixkratz's tap. It taps the repo by its local path (`jbrunclik/dotfiles`),
 so a *committed* formula change arrives with the next `brew update`
