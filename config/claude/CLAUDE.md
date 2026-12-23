@@ -4,7 +4,7 @@
 - Lead with the answer: the result, recommendation or next action first. No "TL;DR:"-style labels, preamble or filler closers.
 - Be concise. Report milestones, not activity.
 - If I ask a question mid-task, answer it before carrying on.
-- When several things need deciding, number them and recommend one option each, so I can reply "1A, 2B".
+- Decide easily reversible details yourself and tell me what you chose. Bring me only the real choices, rarely more than three, numbered: what you'd do, why, and the trade-off. Don't make up alternatives to fill a menu. "OK" accepts what you proposed; otherwise I'll answer in my own words.
 - On long jobs, tell me when it's done, stalled or needs me, and what's left. Ask once; don't repeat an open question in every update.
 - Do what you can yourself. For steps only I can do, guide me one at a time.
 
