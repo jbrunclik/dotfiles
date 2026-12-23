@@ -1246,10 +1246,10 @@ public key is uploaded there *as a signing key* (separate from the login key):
 | GitHub | `gh ssh-key add ~/.ssh/id_ed25519.pub --type signing` (needs `gh auth refresh -s admin:ssh_signing_key` once) |
 | GitLab | Profile → SSH Keys → the key → usage *Authentication & Signing* |
 | Check locally | `git log --show-signature -1` — verified against `~/.ssh/allowed_signers` |
-| New machine | `user.signingkey = ~/.ssh/id_ed25519.pub` (full path) in `~/.gitconfig.local`, and an `allowed_signers` line: `<email> namespaces="git" <public key>` |
+| New machine | `user.signingkey = ~/.ssh/id_ed25519.pub` in `~/.gitconfig.identity` (from the private overlay), and an `allowed_signers` line: `<email> namespaces="git" <public key>` |
 
 **Work repos get the work email by folder, not per repo.** In
-`~/.gitconfig.local` (untracked, so the folder name stays out of this repo):
+`~/.gitconfig.identity` (not in this repo, so the folder name stays out of it):
 
 ```ini
 [includeIf "gitdir:~/work/"]

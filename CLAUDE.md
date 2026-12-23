@@ -75,7 +75,8 @@ commit. Go through what applies:
   them on this machine too.
 - `~/.gitconfig` is a symlink to the tracked `gitconfig`, so
   `git config --global` and `git maintenance start` write into the repo.
-  Machine-local git config goes in `~/.gitconfig.local`; check `gitconfig`
+  Machine-local git config goes in `~/.gitconfig.local`, name, email and
+  signing key in `~/.gitconfig.identity` (private overlay); check `gitconfig`
   diffs for absolute `/Users/...` paths before committing.
 - Hyper is Cmd+Option+Ctrl+Shift. Before binding a Hyper chord, check
   `GUIDE.md` for what's taken. macOS reserves `Hyper+,` `Hyper+.` `Hyper+/`

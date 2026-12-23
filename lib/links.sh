@@ -104,7 +104,7 @@ REQUIRED_BINS=(
 
 # Files that must exist locally but are deliberately not in the repo.
 LOCAL_FILES=(
-    "$HOME/.gitconfig.local"
+    "$HOME/.gitconfig.identity"
     "$HOME/.ssh/config.local"
 )
 

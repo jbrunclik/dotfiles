@@ -1,4 +1,7 @@
+# identity: name, email, signing key (private overlay, same on every machine).
+# local: this machine's own. Git skips either when it's missing.
 [include]
+    path = ~/.gitconfig.identity
     path = ~/.gitconfig.local
 
 [core]

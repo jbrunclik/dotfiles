@@ -138,7 +138,8 @@ created by hand:
 |---|---|
 | `~/.bash_profile.local` | Machine-local env vars and `PATH` entries, wrappers that pass a Keychain token to the one command needing it; sourced last |
 | `~/Brewfile.local` | Work tools and this-machine-only apps; the `Brewfile` loads it if present |
-| `~/.gitconfig.local` | `[user]` name and email, `[filter "lfs"]` |
+| `~/.gitconfig.identity` | `[user]` name, email and signing key, `[filter "lfs"]` |
+| `~/.gitconfig.local` | Git settings for this machine only: the repos `git maintenance` looks after |
 | `~/.ssh/config.local` | Host entries |
 | `~/.ssh/id_ed25519`, `.pub` | SSH key |
 
@@ -159,7 +160,7 @@ too: a private repo is still a git history on every clone.
 <summary>Examples</summary>
 
 ```gitconfig
-# ~/.gitconfig.local
+# ~/.gitconfig.identity
 [user]
     name = Your Name
     email = you@example.com
