@@ -717,14 +717,17 @@ gradients from banding, which is also why the files are large.
   per display and per Space, with no defaults key), so on a fresh Mac, before
   Hammerspoon runs, install.sh says so: run `wallpaper` afterwards.
 - `wallpaper --preview [variant…]` — a comparison sheet on the Desktop.
-  Variants: `silk` (default), `arete` (a faceted mountain, one ridge lit),
-  `lowpoly` (the previous default), `crystal`, `lattice`, `blocks`, `peaks`,
-  `tide`, `contours`, `ripples`, `ridges`, `bokeh`, `hex`, `shards`,
+  Variants: `silk` (default), `apex` (the racing line through a corner, as a
+  ribbon of light), `paint` (light along a car's shoulder line, metallic flake
+  included), `arete` (a faceted mountain, one ridge lit), `lowpoly` (the
+  previous default), `crystal`, `lattice`, `blocks`, `peaks`, `tide`,
+  `contours`, `ripples`, `ridges`, `bokeh`, `hex`, `shards`,
   `halftone`, and warmer `aurora`, `ember`.
-- `wallpaper <variant>` — render and set another one.
-- The designs live in `config/wallpaper/`: `silk` and `arete`, shaded per pixel
-  and designed by GPT Astra, in `scenes.swift`, the rest in `generate.swift`
-  (deterministic — same variant and size, same image). Screen sizes are at the
+- `wallpaper <variant>` — render and set another one. `drift.sh` then reports
+  the wallpaper as changed, and `install.sh` sets the default again.
+- The designs live in `config/wallpaper/`: `silk`, `apex`, `paint` and `arete`,
+  shaded per pixel and designed by GPT Astra, in `scenes.swift`, the rest in
+  `generate.swift` (deterministic — same variant and size, same image). Screen sizes are at the
   top of `wallpaper`; one that doesn't match the display exactly gets the 5K
   file, scaled.
 
@@ -755,15 +758,16 @@ displays, where it blends with the wallpaper and Ghostty. No app needed — this
 ## Resource monitor (menu bar)
 
 A Hammerspoon menu bar item shows **CPU and memory as two small meters**,
-each behind a tiny glyph (a chip, a memory stick), built as AlDente's
-battery next to them is, at its size (23 × 12 pt): no outline, a
-grey body (Overlay 1), the load in Text from the left, and the number cut out
-so the menu bar shows through. The colours are Catppuccin's, so they're a
-little bluer than AlDente's white. Click it for a panel in AlDente's style (designed by Astra):
+each shaped like the thing it measures, as AlDente's battery next to them is,
+at its size (23 × 12 pt): a grey body (Overlay 1), the load filling it from the
+left, and the number cut out so the menu bar shows through. CPU is the M5 Pro
+as Apple pictures it: a sharp-cornered tile in a thin bright rim, whose blue
+glow is the load. MEM is a memory stick, with its latch notches and contacts.
+Click it for a panel in AlDente's style (designed by Astra):
 3-minute graphs, the memory breakdown and the top 5 apps by CPU or memory.
 No app needed: it's `resourcemonitor.lua` and one HTML file.
 
-- **Colour means load; calm is pale grey-blue.** Under load the whole meter turns solid
+- **Peach and Red mean load; calm is blue (CPU) or pale (MEM).** Under load the whole meter turns solid
   Peach or Red, the number still cut out, like the US input pill. The whole
   meter, not the load's share, so the colour reads whatever the number
   (memory can be Red at 40 % used).
@@ -800,7 +804,7 @@ No app needed: it's `resourcemonitor.lua` and one HTML file.
   shows at the legend's right when used, Peach while it's growing. That's why the top apps
   never add up to the header: wired and compressed memory belong to no app,
   and the rest is spread over hundreds of small daemons.
-- **Fixed width, 95 pt.** It's laid out for "100" so it never shifts, with
+- **Fixed width, 75 pt.** It's laid out for "100" so it never shifts, with
   empty margins that make the gaps to its neighbours match the other icons'
   (about 18 pt, between the two meters as well: AlDente's battery reads as a
   third one in the row; Apple's own at the right are wider and can't be changed one by one). The digits
@@ -811,8 +815,9 @@ No app needed: it's `resourcemonitor.lua` and one HTML file.
   battery off a 2× capture: an earlier outlined 21 × 13 pill with white
   digits over a dim fill read lighter and a size off beside it. (An earlier
   cut-out, done as XOR, came out half hollow where the number crossed the
-  load's edge; a plain cut-out doesn't.) The glyphs are drawn in `resourcemonitor.lua` (`glyph`):
-  Hammerspoon can't load SF Symbols.
+  load's edge; a plain cut-out doesn't.) The shapes are drawn in `resourcemonitor.lua`
+  (`monIcon`). The chip has no pins, as the real one has none; drawn with
+  them it read as fuzz.
 - **The panel is a web page** (`config/hammerspoon/monitor-panel.html`) in
   a borderless window under the item: a native menu takes only rows of text
   and small images. Lua sends it the numbers every 2 s while it's open. Its
@@ -842,7 +847,7 @@ No app needed: it's `resourcemonitor.lua` and one HTML file.
   one. Outside a meeting, with the camera off, neither shows. The camera
   pill appears the moment a camera turns on and goes 2 s after the last
   one stops, so an app checking a camera for a moment doesn't flash it.
-  The meters stay beside them, so in a call the item is 146 pt (hiding calm
+  The meters stay beside them, so in a call the item is 126 pt (hiding calm
   meters during calls was tried; the usage was missed).
 - **Click a pill to act on it**: the mic pill toggles mute, like Hyper+M;
   in a meeting the camera pill starts or stops Zoom's video (through its

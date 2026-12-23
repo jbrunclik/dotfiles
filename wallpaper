@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Generate the abstract Catppuccin Mocha wallpapers (config/wallpaper/: silk and
-# arete in scenes.swift, the rest in generate.swift) at the exact pixel sizes of
-# each screen, and set the Mac's.
+# Generate the abstract Catppuccin Mocha wallpapers (config/wallpaper/: silk,
+# apex, paint and arete in scenes.swift, the rest in generate.swift) at the exact
+# pixel sizes of each screen, and set the Mac's.
 #
 # Usage:
 #   wallpaper                          # render the default variant and set it

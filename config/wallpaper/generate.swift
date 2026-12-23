@@ -4,7 +4,7 @@
 // the Mac and a portrait one for the phone, so neither is a crop of the other.
 // Deterministic: the same variant and size always give the same image.
 //
-// The ray-shaded designs (silk, arete) are in scenes.swift.
+// The ray-shaded designs (silk, apex, paint, arete) are in scenes.swift.
 //
 // Usage (via the `wallpaper` script):
 //   generate <variant> <width> <height> <out.png>

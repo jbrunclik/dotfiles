@@ -1,6 +1,7 @@
 // Generates the ray-shaded Catppuccin Mocha wallpapers, designed and written by
-// GPT Astra: silk (a sheet of blue silk folding over itself) and arete (a faceted
-// mountain, one ridge lit). The flat, layered designs are in generate.swift.
+// GPT Astra: silk (a sheet of blue silk folding over itself), arete (a faceted
+// mountain, one ridge lit), and two about driving: apex (the racing line as a
+// ribbon of light) and paint (light along a car's shoulder line). The flat, layered designs are in generate.swift.
 // Each format (desktop, phone, tablet) has a composition of its own, so none is a
 // crop of another; "-home" is the dimmer, softer version for home screens.
 // Shaded per pixel in linear light. Deterministic and resolution independent: a
@@ -1672,6 +1673,1189 @@ func renderArete(_ canvas: Canvas) -> FloatImage {
     return output
 }
 
+// MARK: - Paint
+//
+// A rolled, clear-coated metal surface. The transverse normal turns
+// slowly across the crown, rapidly through the pressed shoulder,
+// then opens into a larger radius on the flank.
+//
+// The studio is described in reflected half-angle coordinates.
+// The lights therefore change width and separation with the metal.
+
+struct PaintLayout: Sendable {
+    let canvas: Canvas
+
+    let turn: Float
+    let span: Float
+    let middle: Float
+    let lift: Float
+    let rake: Float
+    let recovery: Float
+
+    let focus: Float
+    let focusWidth: Float
+    let upperScale: Float
+    let lowerScale: Float
+    let roundingScale: Float
+
+    let textureX: Float
+    let textureY: Float
+    let mediumDetail: Float
+    let fineDetail: Float
+
+    init(_ canvas: Canvas) {
+        self.canvas = canvas
+
+        let short = Float(min(canvas.width, canvas.height))
+
+        textureX = Float(canvas.width) / short
+        textureY = Float(canvas.height) / short
+        mediumDetail = smooth(430.0, 1420.0, short)
+        fineDetail = smooth(1190.0, 2840.0, short)
+
+        switch canvas.format {
+        case .wide:
+            turn = 0.490
+            span = 0.176
+            middle = 0.493
+            lift = 0.215
+            rake = 0.112
+            recovery = 0.218
+
+            focus = 0.584
+            focusWidth = 0.202
+            upperScale = 1.000
+            lowerScale = 1.000
+            roundingScale = 1.000
+
+        case .laptop:
+            turn = 0.477
+            span = 0.190
+            middle = 0.501
+            lift = 0.215
+            rake = 0.098
+            recovery = 0.203
+
+            focus = 0.575
+            focusWidth = 0.219
+            upperScale = 0.970
+            lowerScale = 0.982
+            roundingScale = 0.950
+
+        case .tablet:
+            // Place the turning point and the principal bank
+            // inside the common area of both centered crops.
+            turn = 0.451
+            span = 0.235
+            middle = 0.531
+            lift = 0.201
+            rake = 0.066
+            recovery = 0.167
+
+            focus = 0.552
+            focusWidth = 0.248
+            upperScale = 0.904
+            lowerScale = 0.942
+            roundingScale = 0.858
+
+        case .phone:
+            // The ceiling ends below the clock. A longer return
+            // reflection carries the lower sweep toward the dock.
+            turn = 0.463
+            span = 0.354
+            middle = 0.647
+            lift = 0.185
+            rake = 0.024
+            recovery = 0.069
+
+            focus = 0.597
+            focusWidth = 0.307
+            upperScale = 0.673
+            lowerScale = 0.921
+            roundingScale = 0.670
+        }
+    }
+}
+
+struct PaintSection: Sendable {
+    let edge: Float
+    let pixel: Float
+
+    let upperRadius: Float
+    let lowerRadius: Float
+
+    let pressure: Float
+    let rounding: Float
+
+    let key: Float
+    let crown: Float
+    let haunch: Float
+
+    let ceilingHeight: Float
+    let ceilingPower: Float
+
+    let horizon: Float
+    let returnPower: Float
+    let returnCenter: Float
+    let returnWidth: Float
+
+    let upperTint: RGB
+    let lipTint: RGB
+    let lowerTint: RGB
+
+    init(_ x: Float, _ layout: PaintLayout) {
+        let canvas = layout.canvas
+
+        let u = x - layout.turn
+        let bend = tanhf(u / layout.span)
+
+        let line = layout.middle - layout.lift * bend
+        edge = line + layout.rake * u + layout.recovery * u * u
+
+        let tangent = (1.0 - bend * bend) / layout.span
+        let slope = layout.rake + 2.0 * layout.recovery * u
+            - layout.lift * tangent
+
+        // A diagonal edge traverses more of a pixel than a
+        // horizontal edge. All sharp reflections use this footprint.
+        let dx = canvas.iw * slope
+        pixel = sqrtf(canvas.ih * canvas.ih + dx * dx)
+
+        let phone = canvas.format == .phone
+
+        let fx = (x - layout.focus) / layout.focusWidth
+        let main = gaussian(fx)
+
+        let crownCenter = layout.focus - 0.042
+        let crownWidth: Float = phone ? 0.352 : 0.235
+        let high = gaussian((x - crownCenter) / crownWidth)
+
+        let rearCenter = layout.focus + 0.155
+        let rearWidth: Float = phone ? 0.453 : 0.309
+        let rear = gaussian((x - rearCenter) / rearWidth)
+
+        let front = gaussian((x - 0.122) / 0.251)
+        let reach = gaussian((x - 0.373) / 0.472)
+
+        crown = high
+        haunch = rear
+
+        // Different radii on either side of the shoulder are
+        // essential: the two reflected banks must not be parallel.
+        let top = 0.413 + 0.296 * high + 0.154 * front
+        let side = 0.364 + 0.424 * rear + 0.051 * front
+
+        upperRadius = top * layout.upperScale
+        lowerRadius = side * layout.lowerScale
+
+        pressure = 0.074 - 0.025 * main
+        rounding = (0.0067 + 0.0065 * high) * layout.roundingScale
+
+        key = 0.105 + 0.236 * reach + 0.704 * main
+
+        // A second, much wider overhead diffuser turns away from
+        // the key. Its reflected upper edge crosses the crown.
+        let roofTurn = smooth(0.084, 0.622, x)
+        ceilingHeight = 0.810 - 0.451 * roofTurn
+
+        let roofCenter: Float = phone ? 0.266 : 0.184
+        let roofWidth: Float = phone ? 0.397 : 0.296
+
+        ceilingPower = gaussian((x - roofCenter) / roofWidth)
+
+        // A black studio flag separates the overhead and floor
+        // banks. It becomes wider as the haunch rolls away.
+        let fan = smooth(0.301, 0.914, x)
+
+        horizon = 0.121 + 0.043 * fan - 0.012 * main
+
+        let left = gaussian((x - 0.275) / 0.304)
+        returnPower = 0.318 + 0.537 * left + 0.535 * rear
+
+        returnCenter = 0.102 + 0.145 * fan
+        returnWidth = 0.116 + 0.121 * fan
+
+        let mint = gaussian((x - layout.focus - 0.031) / 0.216)
+
+        upperTint = blend(M.blue, M.sapphire, 0.19 + 0.69 * main)
+        lipTint = blend(M.sky, M.teal, 0.23 + 0.74 * mint)
+        lowerTint = blend(M.bluePearl, M.sapphire, 0.51 * rear)
+    }
+}
+
+struct PaintScene: Sendable {
+    let layout: PaintLayout
+    let sections: [PaintSection]
+
+    // A second pass through the blue pigment deepens the blue
+    // without introducing an unrelated hue into the palette.
+    let enamel: RGB
+    let midnight: RGB
+
+    init(_ canvas: Canvas) {
+        let design = PaintLayout(canvas)
+        layout = design
+
+        enamel = blend(M.blue * M.blue, M.blue, 0.217)
+        midnight = blend(M.crust, M.mantle, 0.385)
+
+        var table = [PaintSection]()
+        table.reserveCapacity(canvas.width)
+
+        for i in 0..<canvas.width {
+            let x = (Float(i) + 0.5) * canvas.iw
+            table.append(PaintSection(x, design))
+        }
+
+        sections = table
+    }
+
+    @inline(__always)
+    func filtered(
+        _ distance: Float,
+        _ width: Float,
+        _ footprint: Float
+    ) -> Float {
+        let w = sqrtf(width * width + footprint * footprint)
+        return gaussian(distance / w) * (width / w)
+    }
+
+    @inline(__always)
+    func sample(
+        _ s: PaintSection,
+        _ x: Float,
+        _ y: Float
+    ) -> RGB {
+        let d = y - s.edge
+
+        let e = s.rounding
+        let root = sqrtf(d * d + e * e)
+        let invRoot = 1.0 / root
+
+        let radius: Float = d < 0.0 ? s.upperRadius : s.lowerRadius
+
+        // The transverse slope of a quadratic crown with a
+        // rounded press line. For an orthographic view this is
+        // tan(half the reflected elevation).
+        let rolled = s.pressure * d * invRoot
+        let slope = d / radius + rolled
+
+        let curvature = s.pressure * e * e
+            * invRoot * invRoot * invRoot
+
+        let angularRate = 1.0 / radius + curvature
+        let angularAA = 0.408 * s.pixel * angularRate
+        let spatialAA = 0.408 * s.pixel
+
+        // The cut between the studio ceiling and its black flag.
+        // Small but finite roughness keeps the clear coat polished
+        // rather than producing a mathematically hard silhouette.
+        let edgeSoft = 0.00110 * layout.roundingScale
+        let edgeWidth = sqrtf(square(edgeSoft) + square(0.73 * s.pixel))
+
+        let overhead = 1.0 - smooth(-edgeWidth, edgeWidth, d)
+        let below = 1.0 - overhead
+
+        var color = midnight
+        var flakeLight: Float = 0.0
+
+        if overhead > 0.0 {
+            let u = max(0.0, -slope)
+
+            // Deep blue pigment remains visible between the
+            // reflected sources, including the broad upper plane.
+            let wash = gaussian((u - 0.209) / 0.446)
+            let washPower = 0.012 + 0.084 * wash
+                * (0.665 + 0.335 * s.crown)
+
+            var upper = enamel * washPower
+
+            // The long ceiling bank has a relatively clean far
+            // edge and a generous feather toward the shoulder.
+            let roof = s.ceilingHeight - u
+            let roofSoft = 0.065 + 0.55 * angularAA
+
+            let roofEdge = smooth(-roofSoft, 1.35 * roofSoft, roof)
+            let roofBody = gaussian((roof - 0.127) / 0.306)
+
+            let roofPower = 0.105 * s.ceilingPower * roofEdge * roofBody
+
+            upper += M.bluePearl * roofPower
+
+            // The finite end of the key turns back across the crown
+            // at higher elevations. This prevents a constant-width
+            // band following the shoulder.
+            let shear = x + 0.226 * u
+            let lateral = gaussian((shear - layout.focus) / 0.365)
+
+            let key = s.key * (0.694 + 0.306 * lateral)
+
+            // One large luminous diffuser, its satin face and a
+            // cooler opal lip. Their widths are angular, not pixels.
+            let body = filtered(u - 0.064, 0.224, angularAA)
+            let face = filtered(u - 0.045, 0.116, angularAA)
+            let opal = filtered(u - 0.020, 0.055, angularAA)
+
+            let bodyGain = 0.214 * body * key
+            let faceGain = 0.252 * face * key
+            let opalGain = 0.253 * opal * key
+
+            upper += s.upperTint * bodyGain
+            upper += M.sapphire * faceGain
+            upper += s.lipTint * opalGain
+
+            // Very small polished bevel. The resolved face of
+            // the diffuser, not this glint, carries most of the light.
+            let bevelWidth = 0.0039 * layout.roundingScale
+            let bevelOffset = 0.0028 * layout.roundingScale
+
+            let bevel = filtered(d + bevelOffset, bevelWidth, spatialAA)
+            let pearl = blend(s.lipTint, M.text, 0.542)
+
+            upper += pearl * (0.157 * bevel * key)
+
+            color += upper * overhead
+
+            let lit = bodyGain + 0.67 * faceGain + roofPower
+            flakeLight += overhead * lit
+        }
+
+        if below > 0.0 {
+            let v = max(0.0, slope)
+            let a = v - s.horizon
+
+            // A dark horizon in the reflected environment. A little
+            // residual blue survives in the paint underneath it.
+            let flag = gaussian((v - 0.083) / 0.055)
+            let pigment = 0.012 + 0.012 * (1.0 - flag)
+
+            var side = enamel * pigment
+
+            let rolledEdge = gaussian((v - 0.022) / 0.043)
+            side += M.azure * (0.018 * rolledEdge * s.key)
+
+            // The upper cut of the low studio bank is crisp.
+            // Its illuminated face is much broader and opens
+            // progressively as the lower radius increases.
+            let edgeBlur = 0.012 + 0.005 * s.haunch
+            let cutoff = sqrtf(square(edgeBlur) + square(1.55 * angularAA))
+
+            let bankEdge = smooth(-cutoff, cutoff, a)
+
+            let floorWash = gaussian((a - 0.171) / 0.378)
+            let floorOpen = smooth(-0.040, 0.156, a)
+
+            let floorPower = (0.046 + 0.048 * s.haunch)
+                * floorWash * floorOpen
+
+            side += enamel * floorPower
+
+            let bank = filtered(
+                a - s.returnCenter,
+                s.returnWidth,
+                angularAA
+            )
+
+            let skirt = filtered(a - 0.045, 0.291, angularAA)
+            let lip = filtered(a - 0.023, 0.055, angularAA)
+
+            let gain = s.returnPower * bankEdge
+
+            let bluePower = gain * (0.112 * bank + 0.039 * skirt)
+            let lipPower = gain * (0.027 * lip)
+
+            side += s.lowerTint * bluePower
+            side += M.azure * lipPower
+
+            // A very broad, oblique reflection from the end wall.
+            // It reaches farther down the haunch than the floor bank.
+            let endWall = gaussian((x - 0.807) / 0.286)
+            let wallHeight = 0.682 - 0.226 * (x - 0.680)
+            let wall = gaussian((v - wallHeight) / 0.221)
+
+            let wallPower = 0.049 * wall * endWall * floorOpen
+            side += M.blue * wallPower
+
+            color += side * below
+
+            let lit = bluePower + floorPower * 0.64 + wallPower
+            flakeLight += below * lit
+        }
+
+        // Sparse pearl in the pigment, behind the clear coat.
+        // Coordinates belong to the surface, not the pixel raster.
+        // Neither octave is allowed to alias at preview resolution.
+        let presence = smooth(0.031, 0.144, flakeLight)
+
+        if presence > 0.0 && layout.mediumDetail > 0.0 {
+            let sx = x * layout.textureX
+            let sy = y * layout.textureY
+
+            let gx = sx + 0.027 * d
+            let gy = sy + 0.051 * d * d
+
+            let grain = noise(gx * 648.0, gy * 673.0, 0x60c15123)
+
+            var variation = 0.044 * layout.mediumDetail * grain
+
+            if layout.fineDetail > 0.0 {
+                let fine = noise(
+                    gx * 1489.0,
+                    gy * 1531.0,
+                    0x84df2a97
+                )
+
+                let fleck = smooth(0.455, 0.892, fine)
+                let metal = 0.067 * fine + 0.148 * fleck
+
+                variation += layout.fineDetail * metal
+            }
+
+            let sparkle = flakeLight * presence * variation
+            color += M.azure * sparkle
+        }
+
+        // Keep the lower return dimensional rather than letting
+        // the bottom become a uniform region of illuminated blue.
+        let bottom = smooth(0.826, 1.115, y)
+        color = blend(color, M.ink, 0.465 * bottom)
+
+        let opening: Float
+
+        switch layout.canvas.format {
+        case .phone:
+            opening = smooth(0.298, 0.476, y)
+
+        case .tablet:
+            opening = smooth(0.044, 0.235, y)
+
+        case .wide, .laptop:
+            opening = smooth(0.040, 0.232, y)
+        }
+
+        return blend(M.crust, color, 0.083 + 0.917 * opening)
+    }
+
+    func drawRow(
+        _ row: Int,
+        _ destination: UnsafeMutablePointer<RGB>
+    ) {
+        let canvas = layout.canvas
+        let y = (Float(row) + 0.5) * canvas.ih
+
+        for i in 0..<canvas.width {
+            let x = (Float(i) + 0.5) * canvas.iw
+            let color = sample(sections[i], x, y)
+
+            destination[i] = canvas.finish(color, x, y)
+        }
+    }
+}
+
+func renderPaint(_ canvas: Canvas) -> FloatImage {
+    let scene = PaintScene(canvas)
+    let output = FloatImage(canvas.width, canvas.height, RGB.zero)
+
+    DispatchQueue.concurrentPerform(iterations: canvas.height) { row in
+        scene.drawRow(row, output.row(row))
+    }
+
+    return output
+}
+
+// MARK: - Apex
+//
+// The original trajectory in each format, evaluated continuously.
+// A coarse nearest-parameter table seeds a local analytic projection.
+// The center, tangent, width and fine striation are all evaluated
+// on the cubic itself rather than on a polygonal approximation.
+
+struct ApexCurve: Sendable {
+    let a: V2
+    let b: V2
+    let c: V2
+    let d: V2
+
+    init(_ p0: V2, _ p1: V2, _ p2: V2, _ p3: V2) {
+        let first = p1 - p0
+        let second = p2 - p1
+        let third = p3 - p2
+
+        a = p0
+        b = first * 3.0
+        c = (second - first) * 3.0
+        d = third - second * 2.0 + first
+    }
+
+    @inline(__always)
+    func point(_ t: Float) -> V2 {
+        return a + (b + (c + d * t) * t) * t
+    }
+
+    @inline(__always)
+    func velocity(_ t: Float) -> V2 {
+        return b + (c * 2.0 + d * (3.0 * t)) * t
+    }
+
+    @inline(__always)
+    func acceleration(_ t: Float) -> V2 {
+        return c * 2.0 + d * (6.0 * t)
+    }
+}
+
+struct ApexLayout: Sendable {
+    let canvas: Canvas
+    let aspect: Float
+    let scale: Float
+
+    let entry: ApexCurve
+    let exit: ApexCurve
+
+    let horizon: Float
+    let vanishingX: Float
+    let focalLength: Float
+    let widthScale: Float
+    let focus: V2
+
+    init(_ canvas: Canvas) {
+        self.canvas = canvas
+
+        let a = Float(canvas.width) * canvas.ih
+        aspect = a
+        scale = min(1.0, a)
+
+        let start: V2
+        let e1: V2
+        let e2: V2
+        let tip: V2
+        let x1: V2
+        let x2: V2
+        let end: V2
+
+        switch canvas.format {
+        case .wide:
+            start = V2(-0.077, 1.178)
+            e1 = V2(0.061, 0.683)
+            e2 = V2(0.680, 0.692)
+            tip = V2(0.680, 0.455)
+
+            x1 = V2(0.680, 0.254)
+            x2 = V2(0.172, 0.383)
+            end = V2(-0.087, 0.192)
+
+            horizon = 0.145
+            vanishingX = 0.414 * a
+            focalLength = 0.871
+            widthScale = 1.000
+
+        case .laptop:
+            start = V2(-0.066, 1.159)
+            e1 = V2(0.035, 0.705)
+            e2 = V2(0.692, 0.700)
+            tip = V2(0.692, 0.458)
+
+            x1 = V2(0.692, 0.250)
+            x2 = V2(0.202, 0.375)
+            end = V2(-0.092, 0.181)
+
+            horizon = 0.144
+            vanishingX = 0.422 * a
+            focalLength = 0.828
+            widthScale = 0.968
+
+        case .tablet:
+            start = V2(-0.035, 1.167)
+            e1 = V2(0.013, 0.753)
+            e2 = V2(0.719, 0.718)
+            tip = V2(0.719, 0.480)
+
+            x1 = V2(0.719, 0.273)
+            x2 = V2(0.173, 0.376)
+            end = V2(-0.089, 0.194)
+
+            horizon = 0.143
+            vanishingX = 0.445 * a
+            focalLength = 0.767
+            widthScale = 0.902
+
+        case .phone:
+            start = V2(0.141, 1.157)
+            e1 = V2(-0.054, 0.787)
+            e2 = V2(0.792, 0.766)
+            tip = V2(0.792, 0.584)
+
+            x1 = V2(0.792, 0.421)
+            x2 = V2(0.167, 0.495)
+            end = V2(-0.157, 0.328)
+
+            horizon = 0.277
+            vanishingX = 0.437 * a
+            focalLength = 0.685
+            widthScale = 0.706
+        }
+
+        let imageScale = V2(a, 1.0)
+
+        entry = ApexCurve(
+            start * imageScale,
+            e1 * imageScale,
+            e2 * imageScale,
+            tip * imageScale
+        )
+
+        exit = ApexCurve(
+            tip * imageScale,
+            x1 * imageScale,
+            x2 * imageScale,
+            end * imageScale
+        )
+
+        focus = tip * imageScale
+    }
+
+    @inline(__always)
+    func point(_ t: Float) -> V2 {
+        if t < 0.0 {
+            return entry.point(t + 1.0)
+        }
+
+        return exit.point(t)
+    }
+
+    @inline(__always)
+    func refine(_ p: V2, _ t: Float) -> Float {
+        let curve: ApexCurve = t < 0.0 ? entry : exit
+        let u = t < 0.0 ? t + 1.0 : t
+
+        let r = curve.point(u) - p
+        let v = curve.velocity(u)
+        let a = curve.acceleration(u)
+
+        // Newton projection onto the continuous trajectory.
+        // The positive lower bound keeps the iteration well
+        // conditioned in unlit areas inside the bend.
+        let speed = simd_dot(v, v)
+        let hessian = speed + simd_dot(r, a)
+        let denominator = max(0.32 * speed, hessian)
+
+        let step = simd_dot(r, v) / denominator
+        let bounded = min(0.050, max(-0.050, step))
+
+        return min(1.0, max(-1.0, t - bounded))
+    }
+
+    @inline(__always)
+    func projectedWidth(_ p: V2, _ n: V2, _ t: Float) -> Float {
+        let height = max(0.011, p.y - horizon)
+        let lateral = p.x - vanishingX
+
+        let j = (lateral * n.x + height * n.y) / focalLength
+        let projection = height * sqrtf(n.x * n.x + j * j)
+
+        let brake = smooth(0.008, 0.457, -t)
+        let throttle = smooth(0.006, 0.401, t)
+
+        let groundWidth = 0.056 + 0.315 * brake + 0.493 * throttle
+        let width = groundWidth * projection * widthScale
+
+        let limit = 0.362 * widthScale
+        let ratio = width / limit
+
+        return max(0.00045, width / sqrtf(1.0 + ratio * ratio))
+    }
+}
+
+struct ApexScene: Sendable {
+    let layout: ApexLayout
+
+    let columns: Int
+    let rows: Int
+    let seeds: [Float]
+
+    let deepBlue: RGB
+
+    init(_ canvas: Canvas) {
+        let design = ApexLayout(canvas)
+        layout = design
+
+        deepBlue = blend(M.blue * M.blue, M.blue, 0.574)
+
+        // This small search table is only an initial guess.
+        // It does not set the final geometric resolution.
+        let ny = 96
+        let nx = max(36, Int((Float(ny) * design.aspect).rounded()))
+
+        columns = nx
+        rows = ny
+
+        let count = 224
+        let inverse = 1.0 / Float(count)
+
+        var knots = [V2]()
+        knots.reserveCapacity(2 * count + 1)
+
+        for k in 0...(2 * count) {
+            let t = Float(k) * inverse - 1.0
+            knots.append(design.point(t))
+        }
+
+        let dx = design.aspect / Float(nx)
+        let dy = 1.0 / Float(ny)
+
+        var table = [Float]()
+        table.reserveCapacity(nx * ny)
+
+        for j in 0..<ny {
+            let y = (Float(j) + 0.5) * dy
+
+            for i in 0..<nx {
+                let x = (Float(i) + 0.5) * dx
+                let p = V2(x, y)
+
+                var nearest: Float = 1000.0
+                var index = 0
+
+                for k in knots.indices {
+                    let q = p - knots[k]
+                    let distance = simd_dot(q, q)
+
+                    if distance < nearest {
+                        nearest = distance
+                        index = k
+                    }
+                }
+
+                table.append(Float(index) * inverse - 1.0)
+            }
+        }
+
+        seeds = table
+    }
+
+    @inline(__always)
+    func filtered(
+        _ q: Float,
+        _ width: Float,
+        _ aa: Float
+    ) -> Float {
+        let w = sqrtf(width * width + aa * aa)
+        return gaussian(q / w) * (width / w)
+    }
+
+    @inline(__always)
+    func sheet(
+        _ u: Float,
+        _ start: Float,
+        _ width: Float,
+        _ softness: Float,
+        _ aa: Float
+    ) -> Float {
+        let d = u - start
+        let edge = sqrtf(softness * softness + 2.4 * aa * aa)
+
+        let cut = smooth(-edge, edge, d)
+        return cut * filtered(d, width, aa)
+    }
+
+    @inline(__always)
+    func light(
+        _ distance: Float,
+        _ width: Float,
+        _ t: Float
+    ) -> RGB {
+        let approach = smooth(-0.806, -0.087, t)
+        let clipping = gaussian((t + 0.029) / 0.129)
+        let release = gaussian((t - 0.179) / 0.209)
+
+        let drive = smooth(-0.083, 0.198, t)
+        let acceleration = smooth(0.012, 0.343, t)
+
+        let fade = 1.0 - smooth(0.317, 0.953, t)
+        let incoming = smooth(-1.013, -0.666, t)
+
+        // Keep the inside edge on the original trajectory.
+        // Only the outside sheets are allowed to unfurl.
+        //
+        // The first opening is small and fast. The second breath
+        // is longer, then collapses into the distance.
+        let first = gaussian((t - 0.194) / 0.134)
+        let long = gaussian((t - 0.465) / 0.219)
+
+        let opening = 0.0082 * first + 0.0395 * long
+        let extra = layout.scale * acceleration * opening
+
+        let taper = 1.0 - 0.287 * smooth(0.598, 0.952, t)
+        let spread = (width + extra) * taper
+
+        // u is positive toward the soft outer body of the light.
+        let u = (0.224 * width - distance) / spread
+        let aa = 0.408 * layout.canvas.ih / spread
+
+        if u < -1.85 - 3.0 * aa || u > 2.82 + 3.0 * aa {
+            return RGB.zero
+        }
+
+        let strength = 0.163 + 0.174 * approach
+        let focus = 0.232 * clipping + 0.083 * release
+        let power = (strength + focus) * incoming * fade
+
+        let entry = 1.0 - smooth(-0.326, -0.032, t)
+        let fan = acceleration * long
+
+        // The sharp side is progressively better focused on exit.
+        // The far end eventually loses that focus as it dissolves.
+        let escape = smooth(0.585, 0.958, t)
+
+        let softness = 0.104 * entry + 0.031
+            + 0.045 * escape
+
+        let edgeAA = sqrtf(softness * softness + 2.8 * aa * aa)
+        let cut = smooth(-edgeAA, edgeAA, u + 0.017)
+
+        let massWidth = 0.473 + 0.083 * entry + 0.116 * fan
+        let mass = filtered(u - 0.093, massWidth, aa)
+
+        let faceWidth = 0.195 + 0.080 * fan
+        let face = filtered(u - 0.041, faceWidth, aa)
+
+        let rimWidth = 0.043 + 0.024 * entry
+        let rim = filtered(u - 0.023, rimWidth, aa)
+
+        // Two partially overlapping exposures. Their inner edges
+        // migrate independently across the approach, so they never
+        // become a pair of fixed-width luminous rails.
+        let curve = gaussian((t + 0.478) / 0.239)
+
+        let startA = 0.139 + 0.079 * curve + 0.072 * fan
+        let startB = 0.351 + 0.108 * approach - 0.037 * curve
+
+        let coatA = sheet(u, startA, 0.283, 0.025, aa)
+        let coatB = sheet(u, startB, 0.293, 0.041, aa)
+
+        // Longitudinal variation is sampled in trajectory space.
+        // The projected footprint fades each octave individually
+        // before its transverse detail becomes unresolved.
+        var variation: Float = 0.0
+
+        let texture = entry * smooth(0.036, 0.209, u)
+
+        if texture > 0.0001 && mass > 0.001 {
+            let flow = u + 0.092 * t + 0.073 * curve
+
+            let medium = 1.0 - smooth(0.17, 0.53, aa * 19.0)
+            let fine = 1.0 - smooth(0.16, 0.48, aa * 57.0)
+            let silk = 1.0 - smooth(0.15, 0.46, aa * 131.0)
+
+            let a = noise(flow * 7.8, t * 3.1, 0x19d2a75b)
+
+            variation = 0.084 * a
+
+            if medium > 0.0 {
+                let b = noise(
+                    flow * 19.0 + 0.61 * a,
+                    t * 2.7,
+                    0x5aacde13
+                )
+
+                variation += 0.108 * medium * b
+            }
+
+            if fine > 0.0 {
+                let c = noise(
+                    flow * 57.0 + 0.83 * a,
+                    t * 4.2,
+                    0x883fd974
+                )
+
+                variation += 0.073 * fine * c
+            }
+
+            if silk > 0.0 {
+                let f = noise(
+                    flow * 131.0,
+                    t * 5.3,
+                    0xc2b5178d
+                )
+
+                variation += 0.042 * silk * f
+            }
+
+            variation *= texture
+        }
+
+        // Rich blue in the deepest passes, sapphire in the
+        // middle exposures, and teal where the light releases.
+        let outer = smooth(0.068, 0.692, u)
+
+        let entryTint = blend(deepBlue, M.blue, 0.692 * approach)
+        let turnTint = blend(M.sapphire, M.teal, 0.634 * drive)
+
+        let bodyTint = blend(entryTint, turnTint, 0.778 * approach)
+        let bodyColor = blend(bodyTint, deepBlue, 0.473 * outer)
+
+        let faceBlue = blend(M.blue, M.sapphire, 0.403 + 0.597 * approach)
+        let faceColor = blend(faceBlue, M.teal, 0.749 * drive)
+
+        let edgeTint = blend(M.sky, M.teal, 0.803 * drive)
+        let edgeColor = blend(edgeTint, M.text, 0.294 * clipping)
+
+        let bodyPower = 0.557 * mass * (1.0 + variation)
+        let facePower = (0.532 - 0.090 * fan) * face
+        let rimPower = (0.177 + 0.128 * clipping - 0.069 * fan) * rim
+
+        let firstPass = (0.122 * entry + 0.121 * fan) * coatA
+        let secondPass = 0.081 * entry * coatB
+
+        var light = bodyColor * bodyPower
+        light += faceColor * facePower
+        light += edgeColor * rimPower
+
+        let sheetTint = blend(M.sapphire, M.sky, 0.463 * approach)
+        light += sheetTint * firstPass
+        light += M.bluePearl * secondPass
+
+        light *= cut * power
+
+        // A low-density outer veil belongs to the material.
+        // Wider optical and surface scatter is integrated separately.
+        let veil = filtered(u - 0.158, 0.778, aa)
+        let inside = smooth(-0.673, 0.096, u)
+
+        let veilPower = 0.035 * veil * (0.34 + 0.66 * inside)
+        light += bodyColor * (veilPower * power)
+
+        return light
+    }
+
+    func drawLightRow(
+        _ row: Int,
+        _ destination: UnsafeMutablePointer<RGB>
+    ) {
+        let canvas = layout.canvas
+        let y = (Float(row) + 0.5) * canvas.ih
+        let gy = min(rows - 1, Int(y * Float(rows)))
+        let base = gy * columns
+
+        // No visible energy above the distant trajectory.
+        if y < layout.horizon - 0.038 * layout.scale {
+            for i in 0..<canvas.width {
+                destination[i] = RGB.zero
+            }
+            return
+        }
+
+        for i in 0..<canvas.width {
+            let x = (Float(i) + 0.5) * canvas.iw
+            let p = V2(x * layout.aspect, y)
+
+            let gx = min(columns - 1, Int(x * Float(columns)))
+            let seed = seeds[base + gx]
+
+            var t = layout.refine(p, seed)
+            t = layout.refine(p, t)
+            t = layout.refine(p, t)
+
+            let curve: ApexCurve = t < 0.0 ? layout.entry : layout.exit
+            let local = t < 0.0 ? t + 1.0 : t
+
+            let center = curve.point(local)
+            let velocity = curve.velocity(local)
+
+            let inverse = 1.0 / sqrtf(simd_dot(velocity, velocity))
+            let normal = V2(velocity.y, -velocity.x) * inverse
+
+            let offset = p - center
+            let width = layout.projectedWidth(center, normal, t)
+
+            // Conservative rejection outside the analytic field.
+            let allowance: Float = t > 0.0 ? 0.049 * layout.scale : 0.0
+            let limit = 2.94 * (width + allowance) + 3.0 * canvas.ih
+
+            if simd_dot(offset, offset) > limit * limit {
+                destination[i] = RGB.zero
+                continue
+            }
+
+            let signed = simd_dot(offset, normal)
+            destination[i] = light(signed, width, t)
+        }
+    }
+
+    func finishRow(
+        _ row: Int,
+        _ emission: FloatImage,
+        _ close: SoftImage,
+        _ air: SoftImage,
+        _ ground: SoftImage,
+        _ destination: UnsafeMutablePointer<RGB>
+    ) {
+        let canvas = layout.canvas
+        let y = (Float(row) + 0.5) * canvas.ih
+        let source = emission.row(row)
+
+        let scale = layout.scale
+        let depth = max(0.040, y - layout.horizon)
+
+        let planeOpen = smooth(0.008, 0.158, y - layout.horizon)
+        let worldZ = layout.focalLength / depth
+
+        let short = Float(min(canvas.width, canvas.height))
+        let shift = Int((0.024 * short).rounded())
+        let reflectedRow = max(0, row - shift)
+
+        let textureWeight = smooth(0.063, 0.219, depth)
+
+        let depthRate = canvas.ih * layout.focalLength / square(depth)
+        let coarse = 1.0 - smooth(0.32, 0.96, 15.2 * depthRate)
+        let fine = 1.0 - smooth(0.26, 0.88, 51.0 * depthRate)
+
+        let sky = gaussian((y - layout.horizon - 0.165) / 0.242)
+
+        for i in 0..<canvas.width {
+            let x = (Float(i) + 0.5) * canvas.iw
+            let px = x * layout.aspect
+            let lateral = px - layout.vanishingX
+
+            let dx = px - layout.focus.x
+            let dy = y - layout.focus.y
+
+            let a = dx / (0.568 * scale)
+            let b = dy / (0.247 * scale)
+            let pool = expf(-a * a - b * b)
+
+            // A smaller pool on the viewer's side of the apex.
+            // It receives the vertically spread image of the light,
+            // not an independent painted copy of the trajectory.
+            let rx = (dx + 0.043 * scale) / (0.222 * scale)
+            let ry = (dy - 0.053 * scale) / (0.119 * scale)
+            let contact = expf(-rx * rx - ry * ry)
+
+            let reflected = ground.sample(i, reflectedRow)
+            let near = close.sample(i, row)
+            let mist = air.sample(i, row)
+
+            var grain: Float = 0.0
+
+            if textureWeight > 0.0 && coarse > 0.0 {
+                let worldX = lateral / depth
+
+                let g = noise(
+                    worldX * 8.1,
+                    worldZ * 15.2,
+                    0xb1671c29
+                )
+
+                grain = 0.072 * coarse * g
+
+                if fine > 0.0 {
+                    let f = noise(
+                        worldX * 23.0,
+                        worldZ * 51.0,
+                        0xb2ce794d
+                    )
+
+                    grain += 0.052 * fine * f
+                }
+
+                grain *= textureWeight
+            }
+
+            var base = blend(M.crust, M.mantle, 0.409 * planeOpen)
+
+            base += M.blue * (0.008 * sky * planeOpen)
+            base += M.sapphire * (0.015 * pool * planeOpen)
+
+            let catchLight = 0.019 * contact * planeOpen
+            base += M.azure * (catchLight * (1.0 + grain))
+
+            let spill = 0.177 + 0.144 * pool + 0.401 * contact
+            let groundGain = planeOpen * spill * (1.0 + 1.65 * grain)
+
+            var color = base + reflected * groundGain
+
+            color += mist * 0.237
+            color += near * 0.127
+            color += source[i]
+
+            if canvas.format == .phone {
+                let opening = smooth(0.259, 0.404, y)
+                color = blend(M.crust, color, 0.13 + 0.87 * opening)
+            }
+
+            // Gentle common-channel shoulder for coincident
+            // direct light and reflection at the tightest turn.
+            let peak = max(color.x, max(color.y, color.z))
+
+            if peak > 0.790 {
+                let excess = peak - 0.790
+                let rolled = 0.790 + 0.165 * excess / (0.165 + excess)
+                color *= rolled / peak
+            }
+
+            destination[i] = canvas.finish(color, x, y)
+        }
+    }
+}
+
+func renderApex(_ canvas: Canvas) -> FloatImage {
+    let scene = ApexScene(canvas)
+    let emission = FloatImage(canvas.width, canvas.height, RGB.zero)
+
+    DispatchQueue.concurrentPerform(iterations: canvas.height) { row in
+        scene.drawLightRow(row, emission.row(row))
+    }
+
+    // Hold the inner edge in focus. Let the broader scatter
+    // respond to the changing integrated energy of the sheets.
+    let close = SoftImage(
+        emission,
+        sigma: 0.0047,
+        workingShortSide: 1120.0
+    )
+
+    let air = SoftImage(
+        emission,
+        sigma: 0.0355,
+        workingShortSide: 410.0
+    )
+
+    let ground = SoftImage(
+        emission,
+        sigma: 0.0158,
+        workingShortSide: 555.0
+    )
+
+    // A grazing reflection extends toward the viewer more than
+    // it spreads laterally across the surface.
+    let short = Float(min(canvas.width, canvas.height))
+    let stretch = 0.046 * short / ground.step
+    let radius = max(1, Int(stretch.rounded()))
+
+    let scratch = FloatImage(
+        ground.image.width,
+        ground.image.height,
+        RGB.zero
+    )
+
+    verticalBlur(ground.image, scratch, radius)
+    verticalBlur(scratch, ground.image, radius)
+
+    let output = FloatImage(canvas.width, canvas.height, RGB.zero)
+
+    DispatchQueue.concurrentPerform(iterations: canvas.height) { row in
+        scene.finishRow(
+            row,
+            emission,
+            close,
+            air,
+            ground,
+            output.row(row)
+        )
+    }
+
+    return output
+}
+
 // MARK: - Optical diffusion
 //
 // The broad scatter is identical on Lock and Home.
@@ -1919,6 +3103,8 @@ struct Scene { let render: (Canvas) -> FloatImage; let glow: Glow }
 
 let scenes: [String: Scene] = [
     "silk": Scene(render: renderSilk, glow: Glow(sigma: 0.0180, scatter: 0.071)),
+    "apex": Scene(render: renderApex, glow: Glow(sigma: 0.0165, scatter: 0.063)),
+    "paint": Scene(render: renderPaint, glow: Glow(sigma: 0.0145, scatter: 0.058)),
     "arete": Scene(render: renderArete, glow: Glow(sigma: 0.0150, scatter: 0.082)),
 ]
 
