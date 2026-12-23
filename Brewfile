@@ -171,6 +171,8 @@ brew "midnight-commander"
 brew "sevenzip"
 brew "yt-dlp"
 brew "ffmpeg"
+# Progress bar, speed and ETA for a pipe
+brew "pv"
 # Per-project command runner (justfile)
 brew "just"
 # Occasional but cheap: benchmark commands, count code, find-and-replace

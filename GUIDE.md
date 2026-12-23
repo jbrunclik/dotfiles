@@ -221,6 +221,17 @@ just               # run a recipe from the project's justfile (lists them with `
 sd 'old' 'new' *.lua   # find-and-replace in files: ripgrep's regex, no sed -i quirks
 tokei              # lines of code per language (code / comments / blanks)
 hyperfine 'cmd1' 'cmd2'  # benchmark: many runs, mean ± spread, which is faster
+pv dump.sql.gz | gunzip | psql mydb   # progress bar, speed and ETA for a pipe
+```
+
+**`pv` goes wherever a pipe would leave you guessing.** Put it first, in place
+of `cat`, and it knows the file's size, so it can show an ETA:
+
+```bash
+pv big.iso > /Volumes/USB/big.iso       # a copy with progress
+tar cf - photos | pv -s 60g | ssh host 'tar xf -'   # -s: the size, when it can't know
+pv -L 1m big.iso | ssh host 'cat > big.iso'         # limited to 1 MB/s
+pv -d "$(pgrep -n gzip)"                # watch a command already running
 ```
 
 `sd` is the replace half of `rg`: same regex syntax (no `\(` escaping), and it
