@@ -131,6 +131,13 @@ class Redaction(unittest.TestCase):
         self.assertEqual(ask.redact(f'x = "{token}"\n')[:2], ('x = "[REDACTED]"\n', 1))
 
 
+class Skill(unittest.TestCase):
+    def test_no_dollar_amounts(self):
+        """Claude Code replaces $5 in a skill with the fifth word typed."""
+        with open(os.path.join(os.path.dirname(PATH), "SKILL.md")) as f:
+            self.assertNotRegex(f.read(), r"\$\d")
+
+
 class Splitting(unittest.TestCase):
     def test_nothing_is_lost(self):
         material = [("a", "x" * 40), ("b", "line\n" * 50), ("c", "y" * 10), ("d", "\u6f22" * 90 + "\n" + "z" * 30)]

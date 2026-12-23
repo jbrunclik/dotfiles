@@ -56,7 +56,7 @@ python3 "${CLAUDE_SKILL_DIR}/ask.py" --to astra --question DIR/q.md --out DIR --
    or figures. To take something out, edit a copy of the material in DIR and
    start again from 1; editing a `sent-*.txt` changes nothing.
 3. Tell the user in one line what goes to whom and the highest cost. Ask first
-   if that is over $5, if anything in step 2 is in doubt, or if there is
+   if that is over 5 dollars, if anything in step 2 is in doubt, or if there is
    personal, HR, customer or financial data the user hasn't agreed to send there.
 4. Run the same command with `--send CODE`, always in the background: an answer
    can take over 10 minutes, and a killed request is still billed. Wait until
