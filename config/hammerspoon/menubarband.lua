@@ -1,8 +1,6 @@
--- Black menu bar. macOS 26's menu bar is transparent, so a bright wallpaper
--- shows through it (and frames the MacBook's notch). Instead of an app, draw a
--- black band, exactly the menu bar's height, into a copy of the wallpaper and
--- set that copy — on the built-in display the notch disappears into it. Black
--- there, Catppuccin Crust on other displays (see bandColor).
+-- Dark menu bar. macOS 26's menu bar is transparent, so a bright wallpaper
+-- shows through it. Instead of an app, draw a Catppuccin Crust band, exactly the
+-- menu bar's height, into a copy of the wallpaper and set that copy.
 --   * The original wallpaper is never touched; copies live in a cache folder.
 --     Its path is kept in hs.settings so the band can be redrawn for another
 --     display or size.
@@ -15,11 +13,12 @@
 
 return function(after)
     local BAND_DIR = os.getenv("HOME") .. "/Library/Caches/dotfiles-menubar-band"
-    -- Pure black where it hides the notch (the built-in display); Catppuccin Crust
-    -- elsewhere, the same near-black as the wallpaper's darkest parts and Ghostty
-    local function bandColor(screen)
-        return screen:name():match("^Built%-in") and "000000" or "11111b"
-    end
+    -- Catppuccin Crust, the same near-black as the wallpaper's darkest parts and
+    -- Ghostty, so the band has no visible edge
+    local BAND_COLOR = "11111b"
+    -- One pixel of it, stretched over the menu bar. A canvas fill isn't sRGB: it
+    -- came out #161523, a visible step lighter than the wallpaper; an image is exact
+    local BAND_PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVQI12MQFJQGAAB0AD5bcsMPAAAAAElFTkSuQmCC"
     local BAND_SOURCE_KEY = "menubarBand.source"
 
     local function bandWallpaper(screen)
@@ -50,7 +49,7 @@ return function(after)
         -- deleted the MacBook's, and macOS fell back to its default (blue) wallpaper.
         local base = source:match("([^/]+)%.%w+$") or "wallpaper"
         local prefix = base:gsub("%-%d+x%d+$", "") .. "-"
-        local color = bandColor(screen)
+        local color = BAND_COLOR
         -- The source's modification time is in the name, so a regenerated
         -- wallpaper (the `wallpaper` script rewrites the same file) gets a new
         -- copy, and a new URL macOS actually reloads; an unchanged name kept the
@@ -75,7 +74,7 @@ return function(after)
             canvas:appendElements(
                 { type = "image", image = image, imageScaling = "scaleToFit",
                   frame = { x = (full.w - w) / 2, y = (full.h - h) / 2, w = w, h = h } },
-                { type = "rectangle", action = "fill", fillColor = { hex = "#" .. color },
+                { type = "image", image = hs.image.imageFromURL(BAND_PIXEL), imageScaling = "scaleToFit",
                   frame = { x = 0, y = 0, w = full.w, h = band } }
             )
             canvas:imageFromCanvas():saveToFile(target, false, "JPEG")

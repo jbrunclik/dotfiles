@@ -1418,7 +1418,7 @@ end)
 -- The default browser: each link to Dia, Chrome or Zoom
 dofile(configDir .. "/urlrouter.lua")(getApp, BUNDLE_IDS)
 
--- The black menu bar
+-- The dark menu bar
 dofile(configDir .. "/menubarband.lua")(after)
 
 -- Karabiner stops grabbing the keyboard at sleep and only starts again a few

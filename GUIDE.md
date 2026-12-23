@@ -731,15 +731,18 @@ gradients from banding, which is also why the files are large.
   top of `wallpaper`; one that doesn't match the display exactly gets the 5K
   file, scaled.
 
-## Black menu bar
+## Dark menu bar
 
-macOS 26's menu bar is transparent, so a bright wallpaper shows through it —
-distracting on any display, and on the MacBook it frames the notch. Hammerspoon
-draws a **dark band, exactly the menu bar's height**, into a copy of your
-wallpaper and sets that copy: **pure black on the built-in display**, where the
-notch disappears into it (even Catppuccin's darkest color would leave the notch
-faintly outlined on that panel), and **Catppuccin Crust** (`#11111b`) on other
-displays, where it blends with the wallpaper and Ghostty. No app needed — this is what TopNotch did, minus the part that broke.
+macOS 26's menu bar is transparent, so a bright wallpaper shows through it.
+Hammerspoon draws a **dark band, exactly the menu bar's height**, into a copy of
+your wallpaper and sets that copy. It's **Catppuccin Crust** (`#11111b`), which
+blends with the wallpaper and Ghostty: over `silk`, almost the same color at the
+top, the band has no visible edge. No app needed — this is what TopNotch did,
+minus the part that broke.
+
+On the MacBook the camera pill shows as a faint black shape in it. The band used
+to be pure black there, to hide the older, wider notch; around the small pill
+the black strip stood out more than the pill does.
 
 - Pick wallpapers as usual in System Settings: the band is redrawn on the new
   one a second later. No polling — it reacts to the wallpaper store changing,
@@ -884,7 +887,7 @@ settings; new apps land in Hidden.
   since late 2024). It replaced Bartender, which is paid.
 - It needs **Accessibility** and **Screen Recording** — it reads the menu bar
   icons to manage them. Launch at login is its own setting.
-- Leave its menu bar appearance options off: the black band is Hammerspoon's
+- Leave its menu bar appearance options off: the dark band is Hammerspoon's
   (above), and two tools drawing there fight.
 
 **The layout lives in a file:** `config/thaw/layout`, one icon per line under

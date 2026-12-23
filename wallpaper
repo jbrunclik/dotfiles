@@ -11,7 +11,7 @@ set -euo pipefail
 #   wallpaper --preview [variant…]     # comparison sheet on the Desktop
 #
 # Files go to ~/Pictures/Wallpapers as <variant>-<width>x<height>.png. The
-# Hammerspoon black menu bar redraws its band from whichever one is set, and
+# Hammerspoon dark menu bar redraws its band from whichever one is set, and
 # picks the file matching each screen's size, so nothing is cropped.
 
 VARIANT_DEFAULT="silk"

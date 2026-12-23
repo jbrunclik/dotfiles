@@ -82,8 +82,8 @@ commit. Go through what applies:
   output, generated images) uses Catppuccin Mocha: exact palette values, never
   a hand-mixed near miss. Panels and notices are Surface 0 glass; translucent
   white and black are fine for highlights, hairlines and shadows. Exceptions:
-  the menu bar band's black over the notch, the keyboard LEDs (saturated, see GUIDE), and the printed
-  cheatsheet (Latte, for white paper).
+  the keyboard LEDs (saturated, see GUIDE), and the printed cheatsheet (Latte,
+  for white paper).
 - Text in a key cap, badge or bar is centred by what's drawn, not by its line
   box: in a panel's page call `centerCaps` (`keycaps.js`) after rendering, and
   measure a screenshot rather than judge by eye.
