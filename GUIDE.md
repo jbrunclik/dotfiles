@@ -763,14 +763,13 @@ the black strip stood out more than the pill does.
 A Hammerspoon menu bar item shows **CPU and memory as two small meters**,
 each shaped like the thing it measures, as AlDente's battery next to them is,
 at its size (23 × 12 pt): a grey body (Overlay 1), the load filling it from the
-left, and the number cut out so the menu bar shows through. CPU is the M5 Pro
-as Apple pictures it: a sharp-cornered tile in a thin bright rim, whose blue
-glow is the load. MEM is a memory stick, with its latch notches and contacts.
+left, and the number cut out so the menu bar shows through. CPU is a chip
+with pins, MEM a memory stick with its latch notches and contacts.
 Click it for a panel in AlDente's style (designed by Astra):
 3-minute graphs, the memory breakdown and the top 5 apps by CPU or memory.
 No app needed: it's `resourcemonitor.lua` and one HTML file.
 
-- **Peach and Red mean load; calm is blue (CPU) or pale (MEM).** Under load the whole meter turns solid
+- **Peach and Red mean load; calm is pale grey-blue.** Under load the whole meter turns solid
   Peach or Red, the number still cut out, like the US input pill. The whole
   meter, not the load's share, so the colour reads whatever the number
   (memory can be Red at 40 % used).
@@ -819,8 +818,8 @@ No app needed: it's `resourcemonitor.lua` and one HTML file.
   digits over a dim fill read lighter and a size off beside it. (An earlier
   cut-out, done as XOR, came out half hollow where the number crossed the
   load's edge; a plain cut-out doesn't.) The shapes are drawn in `resourcemonitor.lua`
-  (`monIcon`). The chip has no pins, as the real one has none; drawn with
-  them it read as fuzz.
+  (`monIcon`). The chip's 12 pins are Astra's: 16 thin ones read as fuzz, and
+  the M5 Pro as Apple pictures it, a pinless tile in a bright rim, as a text field.
 - **The panel is a web page** (`config/hammerspoon/monitor-panel.html`) in
   a borderless window under the item: a native menu takes only rows of text
   and small images. Lua sends it the numbers every 2 s while it's open. Its

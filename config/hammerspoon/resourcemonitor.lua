@@ -3,7 +3,7 @@
 -- measures, as AlDente's battery beside it is (monIcon) — a 16 pt sparkline can't be read at a
 -- glance; the graphs live in the panel. Fixed width (75 pt), laid out for
 -- "100", so it never jitters.
---   * Calm is blue (CPU) or Text (MEM) on Overlay 1; Peach and Red mean load. CPU turns Peach at ≥70 % and Red
+--   * Calm is Text on Overlay 1; Peach and Red mean load. CPU turns Peach at ≥70 % and Red
 --     at ≥90 %, held for 3 samples (6 s), and drops back only after 3 calmer
 --     samples, so a spike doesn't flicker it.
 --   * MEM shows % used as Activity Monitor counts it (app + wired +
@@ -121,11 +121,12 @@ return function(configDir, ansiKeys, zoom)
     -- same size (measured by Astra off a 2× capture): each meter is a 23 × 12 pt
     -- body shaped as the thing it measures, the load filling it from the left
     -- with a straight edge, and the number cut out, so the menu bar shows
-    -- through. CPU is Apple's picture of the M5 Pro: a sharp-cornered tile in a
-    -- thin bright rim, lit blue from the bottom left, and that glow is the load.
-    -- (No pins: the real one has none, and 16 of them read as fuzz.) MEM is a
-    -- memory stick: latch notches at the ends, contacts below with the gap
-    -- off-centre. Before, a small chip and stick stood beside two plain pills.
+    -- through. CPU is a chip with 12 pins, 1.5 pt thick and 4.5 pt apart on every
+    -- side (Astra's; 16 thin ones read as fuzz). Apple's picture of the M5 Pro, a
+    -- pinless tile in a bright rim, was tried: without the logo it read as a text
+    -- field. MEM is a memory stick: latch notches at the ends, contacts below
+    -- with the gap off-centre. Pins and contacts stay grey, so only the fill
+    -- moves. Before, a small chip and stick stood beside two plain pills.
     -- The body is Overlay 1 (on Overlay 0 the digits were harder to read, and
     -- CPU's are mostly on it). Under load the whole shape turns solid Peach or
     -- Red: bright, not a dimmed tint (that came out tan and mauve), and whole, so
@@ -138,9 +139,8 @@ return function(configDir, ansiKeys, zoom)
     -- ringed with a transparent cut so it works on either menu bar colour.
     -- Everything is on whole and half points, to stay crisp at 2×.
     local MON_H, PILL_W, PILL_H, MON_GAP = 22, 23, 12, 18
-    local RIM = 2  -- the chip's rim: a 0.5 pt line, 1.5 pt off the body
+    local PIN = 2  -- how far the chip's pins and the stick's contacts stick out
     local MON_BODY, MON_LOAD = { hex = "#7f849c" }, { hex = "#cdd6f4" }  -- Overlay 1, Text
-    local CHIP_RIM, CHIP_GLOW = { hex = "#89b4fa" }, { { hex = "#89dceb" }, { hex = "#89b4fa" } }  -- Blue; Sky to Blue
     local MON_FONT = { name = ".AppleSystemUIFontMedium", size = 10, cut = 0.85 }
 
     -- The call group, left of the meters: Zoom's mic and the camera, in Zoom's
@@ -185,7 +185,7 @@ return function(configDir, ansiKeys, zoom)
         end
         if meeting then add("mic", MIC_W, MON_GAP) end
         if cam or meeting then add("cam", CAM_W, MON_GAP) end
-        add("cpu", PILL_W + 2 * RIM, MON_GAP)
+        add("cpu", PILL_W + 2 * PIN, MON_GAP)
         add("mem", PILL_W, MON_GAP)
         return parts, x + MARGIN_RIGHT
     end
@@ -195,31 +195,27 @@ return function(configDir, ansiKeys, zoom)
         local c = hs.canvas.new({ x = 0, y = 0, w = width, h = MON_H })
         local top = (MON_H - PILL_H) / 2
         local function block(px, kind, value, level)
-            local chip, hot = kind == "cpu", level > 0 and { hex = MON.colors[level] }
+            local hot = level > 0 and { hex = MON.colors[level] }
             local body = { x = px, y = top, w = PILL_W, h = PILL_H }
-            local radius = chip and 1 or 1.5
-            local round = { xRadius = radius, yRadius = radius }
-            local load = math.max(1, PILL_W * math.min(value, 100) / 100)
+            local round = { xRadius = 1.5, yRadius = 1.5 }
+            local load = math.max(1, math.floor(2 * PILL_W * math.min(value, 100) / 100 + 0.5) / 2)
+            local function edge(x, y, w, h)  -- a pin or contact: grey until the meter is loaded
+                c:appendElements({ type = "rectangle", action = "fill", fillColor = hot or MON_BODY,
+                                   frame = { x = px + x, y = top + y, w = w, h = h } })
+            end
             c:appendElements({ type = "rectangle", action = "fill", roundedRectRadii = round, frame = body,
                                fillColor = hot or MON_BODY })
             if not hot then  -- the load, clipped to the body: a straight edge
                 c:appendElements({ type = "rectangle", action = "clip", roundedRectRadii = round, frame = body },
                     { type = "rectangle", action = "fill", fillColor = MON_LOAD,
-                      fillGradient = chip and "linear" or "none", fillGradientColors = CHIP_GLOW, fillGradientAngle = 315,
                       frame = { x = px, y = top, w = load, h = PILL_H } },
                     { type = "resetClip" })
             end
-            if chip then
-                local off = RIM - 0.25  -- to the middle of the line
-                c:appendElements({ type = "rectangle", action = "stroke", strokeWidth = 0.5, strokeColor = hot or CHIP_RIM,
-                                   roundedRectRadii = { xRadius = 1.5, yRadius = 1.5 },
-                                   frame = { x = px - off, y = top - off, w = PILL_W + 2 * off, h = PILL_H + 2 * off } })
+            if kind == "cpu" then
+                for _, x in ipairs({ 4, 8.5, 13, 17.5 }) do edge(x, -PIN, 1.5, PIN); edge(x, PILL_H, 1.5, PIN) end
+                for _, y in ipairs({ 3, 7.5 }) do edge(-PIN, y, PIN, 1.5); edge(PILL_W, y, PIN, 1.5) end
             else
-                for _, i in ipairs({ 0, 1, 3, 4, 5, 6 }) do  -- the contacts; the 3rd is the gap
-                    local at = 1.5 + 3 * i
-                    c:appendElements({ type = "rectangle", action = "fill", frame = { x = px + at, y = top + PILL_H, w = 2, h = 2 },
-                                       fillColor = hot or (at + 1 <= load and MON_LOAD or MON_BODY) })
-                end
+                for _, i in ipairs({ 0, 1, 3, 4, 5, 6 }) do edge(1.5 + 3 * i, PILL_H, 2, PIN) end  -- the 3rd is the gap
                 for _, x in ipairs({ px, px + PILL_W }) do  -- the latch notches
                     c:appendElements({ type = "circle", action = "fill", compositeRule = "clear", radius = 1.5,
                                        center = { x = x, y = top + PILL_H / 2 }, fillColor = { white = 0 } })
@@ -240,7 +236,7 @@ return function(configDir, ansiKeys, zoom)
         for _, part in ipairs(parts) do
             if part.kind == "mic" then callSymbol(c, part.x, MIC_W, "mic", not mic)
             elseif part.kind == "cam" then callSymbol(c, part.x, CAM_W, "video", cam)
-            elseif part.kind == "cpu" then block(part.x + RIM, "cpu", cpu, cpuLevel)
+            elseif part.kind == "cpu" then block(part.x + PIN, "cpu", cpu, cpuLevel)
             else right = block(part.x, "mem", mem, memLevel) end
         end
         if dot and right then
