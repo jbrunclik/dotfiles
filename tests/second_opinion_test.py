@@ -93,19 +93,19 @@ class Redaction(unittest.TestCase):
 
     def test_code_between_two_key_markers_stays(self):
         code = f"{BEGIN}')\n    assert check(text)\n    x = '{END}"
-        self.assertIn("assert check(text)", ask.redact(code, scan=lambda text: {text: "x"})[0])
+        self.assertIn("assert check(text)", ask.redact(code, scan=lambda text: {text: "x"} if "BEGIN" in text else {})[0])
 
     def test_a_pgp_key_goes_headers_and_all(self):
         body = "".join(random.Random(7).choices(string.ascii_letters, k=64))
         for header in ("Version: GnuPG v2.0.22 (GNU/Linux)", "Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0123ABCD"):
             begin, end = (x.replace("KEY--", "KEY BLOCK--") for x in (BEGIN, END))
             text = f"{begin}\n{header}\n\n{body}\n{body}\n{body[:20]}\n=aB3d\n{end}"
-            for scan in (lambda _: {}, lambda text: {text: "x"}):
+            for scan in (lambda _: {}, lambda text: {text: "x"} if "BEGIN" in text else {}):
                 self.assertEqual(ask.redact(text, scan=scan)[0], "[REDACTED]")
 
     def test_key_material_our_pattern_misses_goes_whole(self):
         text = f"{BEGIN}\n(odd)\n{FAKE * 5}\n{END}"
-        self.assertNotIn(FAKE, ask.redact(text, scan=lambda text: {text: "x"})[0])
+        self.assertNotIn(FAKE, ask.redact(text, scan=lambda text: {text: "x"} if "BEGIN" in text else {})[0])
 
     def test_odd_input_doesnt_hang(self):
         start = time.monotonic()
@@ -114,7 +114,7 @@ class Redaction(unittest.TestCase):
         self.assertLess(time.monotonic() - start, 5)
 
     def test_every_gitleaks_finding_goes(self):
-        self.assertEqual(ask.redact("a XYZ b XYZ", scan=lambda _: {"XYZ": "x"}), ("a [REDACTED] b [REDACTED]", 2, 6))
+        self.assertEqual(ask.redact("a XYZ b XYZ", scan=lambda text: {"XYZ": "x"} if "XYZ" in text else {}), ("a [REDACTED] b [REDACTED]", 2, 6))
 
     def test_no_gitleaks_means_no_sending(self):
         with mock.patch.object(ask.subprocess, "run", side_effect=FileNotFoundError), self.assertRaises(SystemExit):
@@ -125,8 +125,10 @@ class Redaction(unittest.TestCase):
         token = "ghp_" + "".join(random.Random(4).choices(string.ascii_letters + string.digits, k=36))
         self.assertEqual(ask.gitleaks_findings(f'x = "{token}"  # gitleaks:allow'), {token: "github-pat, line 1"})
         encoded = base64.b64encode(f'token = "{token}"'.encode()).decode()
-        with self.assertRaisesRegex(SystemExit, "encoded"):
-            ask.redact(f"data: {encoded}\n")
+        for text in (f"data: {encoded}\n", f'x = "{token}"\ndata: {encoded}\n'):
+            with self.assertRaisesRegex(SystemExit, "encoded"):
+                ask.redact(text)
+        self.assertEqual(ask.redact(f'x = "{token}"\n')[:2], ('x = "[REDACTED]"\n', 1))
 
 
 class Splitting(unittest.TestCase):

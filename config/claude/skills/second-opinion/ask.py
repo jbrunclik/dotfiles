@@ -166,10 +166,6 @@ def redact(text, scan=gitleaks_findings):
         return "[REDACTED]"
 
     found = scan(text)
-    for secret, where in found.items():
-        # gitleaks also decodes base64 and the like, and reports what was inside
-        if secret not in text:
-            die(f"an encoded credential ({where}) can't be redacted; take it out of a copy of the material")
     for secret in sorted(found, key=len, reverse=True):
         if (secret.startswith("-----BEGIN") and not KEY_BLOCK.fullmatch(secret)
                 and not KEY_BODY.search(SECRETS[0].sub("", secret))):
@@ -178,6 +174,12 @@ def redact(text, scan=gitleaks_findings):
         text = text.replace(secret, "[REDACTED]")
     for pattern in SECRETS:
         text = pattern.sub(cut, text)
+    # What goes out must scan clean. gitleaks also decodes base64 and the like
+    # and reports what was inside, which isn't in the text to replace.
+    for secret, where in scan(text).items():
+        if "[REDACTED]" not in secret:
+            die(f"a credential can't be redacted, it may be encoded ({where} once the others are out); "
+                "take it out of a copy of the material")
     return text, count, before - len(text) + count * len("[REDACTED]")
 
 
