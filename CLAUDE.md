@@ -152,7 +152,7 @@ A PostToolUse hook (`.claude/hooks/check-config.sh`) validates each edited file
   or GUIDE.md; the hook doesn't, as it never executes repo code. A
   window-key change gets a test; check a new one fails without the change
   (`HS_CONFIG` etc. point it at a broken copy).
-- CI (`.github/workflows/ci.yml`) runs shellcheck, Python/Lua/JSON/YAML/TOML
+- CI (`.github/workflows/ci.yml`) runs gitleaks over the whole history, shellcheck, Python/Lua/JSON/YAML/TOML
   syntax, the Hammerspoon tests and the Brewfile ↔ `REQUIRED_BINS` check on
   every push; its macOS job links into an empty `$HOME` twice and typechecks
   the Swift helpers. A new shell script goes in the Shellcheck step's list

@@ -1119,6 +1119,9 @@ A failing global or repo hook stops the commit or push as usual.
 - **Not dispatched:** `reference-transaction` and `post-index-change`, which
   fire on nearly every git operation. A repo that sets its own
   `core.hooksPath` (Husky, lefthook) bypasses all of this, gitleaks included.
+- **This repo's CI scans too**, every commit in its history, for what
+  `--no-verify` lets through. It runs after the push, on a public repo: a
+  token it finds is already out, so revoke it; deleting the line isn't enough.
 
 ### Background maintenance
 

@@ -6,3 +6,10 @@ useDefault = true
 # for that exact value and path only: [[allowlists]] with condition = "AND",
 # paths = ['^config/thaw/layout$'], regexTarget = "secret" and the value as
 # the regex. None needed now: macOS 27 named 1Password's icon Item-0.
+
+# CI scans the whole history, where that ID still is: this commit's file only
+[[allowlists]]
+description = "1Password's menu bar icon ID in the first Thaw layout"
+condition = "AND"
+commits = ["32f5ffa51361a42aec2cad1c3786c5b27901d1be"]
+paths = ['^config/thaw/layout$']

@@ -219,7 +219,8 @@ scripts keep it in the repo (quit Chrysalis first — it holds the port):
 - Global git hooks run [gitleaks](https://github.com/gitleaks/gitleaks) in every
   repo: pre-commit on each commit, and pre-push on every commit about to leave
   the machine — the backstop for commits that skip pre-commit (git absorb's
-  fixups, rebases, other libgit2 tools).
+  fixups, rebases, other libgit2 tools). CI scans this repo's whole history
+  again on every push.
 - Working on the repo with Claude Code: [CLAUDE.md](CLAUDE.md) holds the
   conventions and the after-every-change checklist, and a hook in
   `.claude/settings.json` validates each edited file — shellcheck, JSON, Lua,
