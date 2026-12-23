@@ -3,7 +3,7 @@
 -- battery beside it (monIcon) — a 16 pt sparkline can't be read at a
 -- glance; the graphs live in the panel. Fixed width (95 pt), laid out for
 -- "100", so it never jitters.
---   * Calm is Mocha's Text on Overlay 0; colour means load. CPU turns Peach at ≥70 % and Red
+--   * Calm is Mocha's Text on Overlay 1; colour means load. CPU turns Peach at ≥70 % and Red
 --     at ≥90 %, held for 3 samples (6 s), and drops back only after 3 calmer
 --     samples, so a spike doesn't flicker it.
 --   * MEM shows % used as Activity Monitor counts it (app + wired +
@@ -119,7 +119,8 @@ return function(configDir, ansiKeys, zoom)
 
     -- The bar item, built as AlDente's battery is so it sits beside it at the
     -- same size (measured by Astra off a 2× capture): per metric a glyph (chip,
-    -- DIMM) and a 23 × 12 pt pill with no outline — an Overlay 0 body, the load
+    -- DIMM) and a 23 × 12 pt pill with no outline — an Overlay 1 body (on
+    -- Overlay 0 the digits were harder to read, and CPU's are mostly on it), the load
     -- in Text from the left with a straight edge, and the number cut out of
     -- both, so the menu bar shows through. The colours are Mocha's, not
     -- AlDente's translucent white: ours follow the palette. (An outlined 21 × 13 pill with white
@@ -138,7 +139,7 @@ return function(configDir, ansiKeys, zoom)
     local MON_H, PILL_W, PILL_H, GLYPH_W, MON_GAP = 22, 23, 12, 11, 18
     local MON_BLOCK = GLYPH_W + 2 + PILL_W
     local MON_GLYPH = { hex = "#bac2de" }                                -- Subtext 1
-    local MON_BODY, MON_LOAD = { hex = "#6c7086" }, { hex = "#cdd6f4" }  -- Overlay 0, Text
+    local MON_BODY, MON_LOAD = { hex = "#7f849c" }, { hex = "#cdd6f4" }  -- Overlay 1, Text
     local MON_FONT = { name = ".AppleSystemUIFontMedium", size = 10, cut = 0.85 }
 
     -- The glyphs before the pills: a chip for CPU, a DIMM for memory (its notch

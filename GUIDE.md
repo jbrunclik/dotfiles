@@ -757,7 +757,7 @@ displays, where it blends with the wallpaper and Ghostty. No app needed — this
 A Hammerspoon menu bar item shows **CPU and memory as two small meters**,
 each behind a tiny glyph (a chip, a memory stick), built as AlDente's
 battery next to them is, at its size (23 × 12 pt): no outline, a
-grey body (Overlay 0), the load in Text from the left, and the number cut out
+grey body (Overlay 1), the load in Text from the left, and the number cut out
 so the menu bar shows through. The colours are Catppuccin's, so they're a
 little bluer than AlDente's white. Click it for a panel in AlDente's style (designed by Astra):
 3-minute graphs, the memory breakdown and the top 5 apps by CPU or memory.
