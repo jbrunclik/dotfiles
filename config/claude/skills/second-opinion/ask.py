@@ -58,7 +58,7 @@ TRIES = 4
 RETRY_WAIT = 20  # seconds, times the attempt
 
 # Compared in lower case: the Mac's filesystem doesn't tell .ENV from .env
-REFUSED = [".env", ".env.*", ".envrc", "*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.kdbx",
+REFUSED = [".env", ".env.*", ".envrc", "*.pem", "*.key", "*.p12", "*.pfx", "*.asc", "*.gpg", "*.jks", "*.kdbx",
            "id_rsa*", "id_dsa*", "id_ecdsa*", "id_ed25519*", ".netrc", ".npmrc", ".pypirc", ".pgpass",
            ".git-credentials", "credentials", "credentials.json", "kubeconfig", "*.tfvars", "*.tfstate",
            "*.tfstate.*", "*.keychain*"]
@@ -70,9 +70,10 @@ GAP = r"(?:\\[nr]|[\s\"'+,-]){0,200}"  # between a key's lines, in a diff or a s
 SECRETS = [
     # The key's own lines only. "Until the end marker" would swallow the rest
     # of a file that merely mentions the start marker.
-    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----"
+               rf"(?:{GAP}[A-Za-z][A-Za-z-]{{1,30}}: [^\n]{{0,200}})*"  # Version:, DEK-Info:
                rf"(?:{GAP}[A-Za-z0-9+/=]{{16,}})*"
-               rf"(?:{GAP}[A-Za-z0-9+/=]{{0,64}}{GAP}-----END [A-Z ]*PRIVATE KEY-----)?"),
+               rf"(?:(?:{GAP}[A-Za-z0-9+/=]{{1,64}}){{0,2}}{GAP}-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----)?"),
     re.compile(r"(?<=://)[^/\s:@]*:[^/\s@]+(?=@)"),
     re.compile(r"(?<=://)[^/\s:@]{16,}(?=@)"),
     re.compile(r"(?i)(?:bearer|basic) (?=[^\s]{0,200}[0-9])([a-z0-9._~+/=-]{16,})"),
@@ -89,6 +90,7 @@ SECRETS = [
 # What a real key block can hold. gitleaks' rule runs from one marker to the
 # next, whatever lies between.
 KEY_BLOCK = re.compile(r"""[\w+/=\s\\:,"' -]*""")
+KEY_BODY = re.compile(r"[A-Za-z0-9+/=]{40}")
 
 INSTRUCTIONS = """You give an independent second opinion. Answer the question about the material.
 
@@ -125,7 +127,7 @@ def keychain(name):
 
 
 def gitleaks_findings(text):
-    """The secrets gitleaks sees in `text`. Dies if it can't run: sending
+    """{secret: where} for what gitleaks sees in `text`. Dies if it can't run: sending
     unscanned material is not a fallback."""
     with tempfile.TemporaryDirectory() as tmp:
         report = os.path.join(tmp, "report.json")
@@ -143,7 +145,8 @@ def gitleaks_findings(text):
         if run.returncode != 0 or not os.path.exists(report):
             die(f"gitleaks failed: {run.stderr.strip()[:300]}")
         with open(report) as f:
-            return [x["Secret"] for x in json.load(f) or [] if x.get("Secret")]
+            return {x["Secret"]: f"{x.get('RuleID')}, line {x.get('StartLine')}"
+                    for x in json.load(f) or [] if x.get("Secret")}
 
 
 def redact(text, scan=gitleaks_findings):
@@ -162,8 +165,14 @@ def redact(text, scan=gitleaks_findings):
             return whole[:start - match.start()] + "[REDACTED]" + whole[end - match.start():]
         return "[REDACTED]"
 
-    for secret in sorted(set(scan(text)), key=len, reverse=True):
-        if secret.startswith("-----BEGIN") and not KEY_BLOCK.fullmatch(secret):
+    found = scan(text)
+    for secret, where in found.items():
+        # gitleaks also decodes base64 and the like, and reports what was inside
+        if secret not in text:
+            die(f"an encoded credential ({where}) can't be redacted; take it out of a copy of the material")
+    for secret in sorted(found, key=len, reverse=True):
+        if (secret.startswith("-----BEGIN") and not KEY_BLOCK.fullmatch(secret)
+                and not KEY_BODY.search(SECRETS[0].sub("", secret))):
             continue  # code between two markers; SECRETS takes the key itself
         count += text.count(secret)
         text = text.replace(secret, "[REDACTED]")

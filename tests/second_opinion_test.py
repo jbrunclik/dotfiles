@@ -6,6 +6,7 @@ or gitleaks: each is replaced.
     python3 tests/second_opinion_test.py
 """
 
+import base64
 import concurrent.futures
 import contextlib
 import http.client
@@ -72,14 +73,14 @@ class Redaction(unittest.TestCase):
                      f"spring.datasource.password={FAKE}&x", f"x-api-key: {FAKE}",
                      f'passphrase: "correct {FAKE} staple"', f"smtp_password: 'my {FAKE} phrase'",
                      f'export PGPASSWORD="Winter {FAKE}"', f"{BEGIN}\n{FAKE}{FAKE}\nab=\n{END}"):
-            clean, count, _ = ask.redact(f"before\n{text}\nafter", scan=lambda _: [])
+            clean, count, _ = ask.redact(f"before\n{text}\nafter", scan=lambda _: {})
             self.assertNotIn(FAKE, clean, text)
             self.assertEqual(count, 1, text)
             self.assertTrue(clean.startswith("before\n") and clean.endswith("\nafter"), text)
 
     def test_a_key_marker_doesnt_take_the_rest_of_the_file(self):
         rest = '")\ndef check(text):\n    return MARKER in text\n' * 20
-        clean, _, gone = ask.redact(f'MARKER = ("{BEGIN}' + rest, scan=lambda _: [])
+        clean, _, gone = ask.redact(f'MARKER = ("{BEGIN}' + rest, scan=lambda _: {})
         self.assertTrue(clean.endswith(rest))
         self.assertLess(gone, 40)
 
@@ -88,20 +89,32 @@ class Redaction(unittest.TestCase):
                 "password = form.password\ntoken: string\nif secret == other:\nsort(key=lambda x: x[0])\n"
                 'token = response.headers.get("x-auth-token")\naccess_key = config.s3.access_key\n'
                 'bypass = "something-else"\nHOTKEY=cmd+shift+k\nthe basic responsibilities-of-it\n')
-        self.assertEqual(ask.redact(text, scan=lambda _: []), (text, 0, 0))
+        self.assertEqual(ask.redact(text, scan=lambda _: {}), (text, 0, 0))
 
     def test_code_between_two_key_markers_stays(self):
         code = f"{BEGIN}')\n    assert check(text)\n    x = '{END}"
-        self.assertIn("assert check(text)", ask.redact(code, scan=lambda text: [text])[0])
+        self.assertIn("assert check(text)", ask.redact(code, scan=lambda text: {text: "x"})[0])
+
+    def test_a_pgp_key_goes_headers_and_all(self):
+        body = "".join(random.Random(7).choices(string.ascii_letters, k=64))
+        for header in ("Version: GnuPG v2.0.22 (GNU/Linux)", "Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0123ABCD"):
+            begin, end = (x.replace("KEY--", "KEY BLOCK--") for x in (BEGIN, END))
+            text = f"{begin}\n{header}\n\n{body}\n{body}\n{body[:20]}\n=aB3d\n{end}"
+            for scan in (lambda _: {}, lambda text: {text: "x"}):
+                self.assertEqual(ask.redact(text, scan=scan)[0], "[REDACTED]")
+
+    def test_key_material_our_pattern_misses_goes_whole(self):
+        text = f"{BEGIN}\n(odd)\n{FAKE * 5}\n{END}"
+        self.assertNotIn(FAKE, ask.redact(text, scan=lambda text: {text: "x"})[0])
 
     def test_odd_input_doesnt_hang(self):
         start = time.monotonic()
         for text in ("password:" * 20_000, "\n" * 50_000, BEGIN + "\n+" * 20_000, "A" * 400_000):
-            ask.redact(text, scan=lambda _: [])
+            ask.redact(text, scan=lambda _: {})
         self.assertLess(time.monotonic() - start, 5)
 
     def test_every_gitleaks_finding_goes(self):
-        self.assertEqual(ask.redact("a XYZ b XYZ", scan=lambda _: ["XYZ"]), ("a [REDACTED] b [REDACTED]", 2, 6))
+        self.assertEqual(ask.redact("a XYZ b XYZ", scan=lambda _: {"XYZ": "x"}), ("a [REDACTED] b [REDACTED]", 2, 6))
 
     def test_no_gitleaks_means_no_sending(self):
         with mock.patch.object(ask.subprocess, "run", side_effect=FileNotFoundError), self.assertRaises(SystemExit):
@@ -110,7 +123,10 @@ class Redaction(unittest.TestCase):
     @unittest.skipUnless(shutil.which("gitleaks"), "gitleaks isn't installed")
     def test_the_real_gitleaks_finds_one_a_file_exempts(self):
         token = "ghp_" + "".join(random.Random(4).choices(string.ascii_letters + string.digits, k=36))
-        self.assertEqual(ask.gitleaks_findings(f'x = "{token}"  # gitleaks:allow'), [token])
+        self.assertEqual(ask.gitleaks_findings(f'x = "{token}"  # gitleaks:allow'), {token: "github-pat, line 1"})
+        encoded = base64.b64encode(f'token = "{token}"'.encode()).decode()
+        with self.assertRaisesRegex(SystemExit, "encoded"):
+            ask.redact(f"data: {encoded}\n")
 
 
 class Splitting(unittest.TestCase):
@@ -197,8 +213,8 @@ class Command(unittest.TestCase):
 
     def run_it(self, *args, replies=()):
         opener, out, code = Opener(*replies), io.StringIO(), 0
-        with mock.patch.object(ask, "gitleaks_findings", lambda _: []), \
-                mock.patch.object(ask.redact, "__defaults__", (lambda _: [],)), \
+        with mock.patch.object(ask, "gitleaks_findings", lambda _: {}), \
+                mock.patch.object(ask.redact, "__defaults__", (lambda _: {},)), \
                 mock.patch.object(ask.ask, "__defaults__", (opener, lambda _: None)), \
                 mock.patch.object(ask, "keychain", lambda name: Asking.keys[name]), \
                 mock.patch.object(sys, "argv", ["ask.py", "--question", "q.md", "--out", "out", *args]), \
