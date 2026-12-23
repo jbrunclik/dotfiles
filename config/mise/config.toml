@@ -2,7 +2,13 @@
 # take precedence over /opt/homebrew/bin, so these are what node/go/java
 # resolve to — Homebrew no longer carries a copy of any of them.
 #
-# "latest" rather than pinned versions: runtimes stay current.
+# "latest" rather than pinned versions: runtimes stay current, a week behind.
+[settings]
+# Most hijacked npm releases are found and pulled within days, and ccstatusline
+# runs unattended in every session. mise's own default is only 24h. Exact
+# versions aren't held back.
+minimum_release_age = "7d"
+
 [tools]
 go = "latest"
 java = "latest"

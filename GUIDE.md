@@ -287,6 +287,12 @@ mise install           # install versions from .mise.toml
 Mise creates a `.mise.toml` per project. When you `cd` into a project
 with a `.mise.toml`, the correct versions activate automatically.
 
+`latest` and `node@22` mean the newest release that is at least a week old
+(`minimum_release_age` in `config/mise/config.toml`): a hijacked npm package
+is usually found and pulled within days. It applies in every project; exact
+versions aren't held back. When a security fix can't wait:
+`MISE_MINIMUM_RELEASE_AGE=0s mise upgrade node`.
+
 ## Python workflow
 
 | Concern | Tool |
