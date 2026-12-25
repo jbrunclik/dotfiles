@@ -1,0 +1,44 @@
+/* ==UserStyle==
+@name        Gmail compose, Catppuccin Mocha fixes
+@namespace   github.com/jbrunclik/dotfiles
+@version     2026.12.25
+@description What Catppuccin's Gmail style misses in the compose window; use it on top of that style
+@author      jbrunclik
+@license     MIT
+==/UserStyle== */
+
+@-moz-document domain("mail.google.com") {
+/* Gmail's newer rules take their colors from these: the pressed and hovered
+   buttons, the formatting bar, its separators, the Gemini prompt. */
+.I5, .aDg, .gU, .aZ, .nHuJb, .YfAtle {
+  --gm3-sys-color-primary-container:#45475a !important;
+  --gm3-sys-color-surface-container:#181825 !important;
+  --gm3-sys-color-surface-container-lowest:#181825 !important;
+  --gm3-sys-color-outline-variant:#585b70 !important;
+  --gm3-sys-color-on-surface:#cdd6f4 !important;
+  --gm3-sys-color-on-surface-variant:#a6adc8 !important;
+}
+
+/* The white strip behind the formatting bar */
+.qz, .aDj, .aDh, .aDl, .LUPmie, .Ur, .aX, .aZ {
+  background-color:#1e1e2e !important;
+}
+.aZ > .J-Z {
+  background-color:#181825 !important;
+}
+
+/* Minimize, full screen and close: inline SVGs now, no longer images */
+.Hm button, .Hm button svg {
+  color:#cdd6f4 !important;
+}
+
+/* The pressed Gemini button has a gradient of its own */
+.gU .J-Z-I.bDl::before {
+  background:#45475a !important;
+}
+
+/* The line between Send and its arrow */
+.gU .hG.T-I-atl {
+  border-left-color:#1e1e2e !important;
+}
+}

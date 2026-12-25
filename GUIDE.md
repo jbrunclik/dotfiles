@@ -762,6 +762,11 @@ None of this is a file the repo can link, so it's set by hand on each Mac;
   up. iDNES keeps its colors in variables, and the style swaps those of its
   dark mode. HN.cz has no dark mode, so its style repeats the site's own color
   rules in Mocha, and a redesign will break it.
+- **Gmail's compose window** needs a second style on top of Catppuccin's, which
+  misses the formatting bar, the pressed buttons, the window buttons and the
+  Gemini prompt (white, or too dark to see). Install the repo's
+  [Gmail compose fixes](https://raw.githubusercontent.com/jbrunclik/dotfiles/main/config/stylus/gmail-compose.user.css)
+  the same way and keep both on. Remove it once Catppuccin's covers these.
 
 Most styles only recolor a site's *own* dark mode. With the site on light you
 get the light flavor or, in Gmail, a mix of dark and white:
