@@ -30,6 +30,7 @@ LINKS=(
     "config/claude/CLAUDE.md|$HOME/.claude/CLAUDE.md"
     "config/claude/skills/handoff|$HOME/.claude/skills/handoff"
     "config/claude/skills/second-opinion|$HOME/.claude/skills/second-opinion"
+    "config/claude/themes/catppuccin-mocha.json|$HOME/.claude/themes/catppuccin-mocha.json"
     "config/bat/config|$HOME/.config/bat/config"
     "config/bat/themes/CatppuccinMocha.tmTheme|$HOME/.config/bat/themes/CatppuccinMocha.tmTheme"
     # Not ~/.config/eza, whatever its man page says: on macOS eza reads only this

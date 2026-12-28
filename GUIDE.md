@@ -563,6 +563,16 @@ p -w dot           # start Claude in a git worktree of its own
   matched by terminal device, not title, which takes Ghostty 1.4 or later.
   macOS may ask once whether the app you run it from may control Ghostty.
 
+- **The colors are Catppuccin Mocha**, from
+  `config/claude/themes/catppuccin-mocha.json` (`theme` in
+  `settings.base.json` selects it). Claude stays orange (peach); the input
+  box shows the mode: mauve accepts edits, teal plans, pink is a `!` command.
+  Diff backgrounds are the same as [delta's](#git). Saving the file recolors
+  running sessions. A token it doesn't name, such as one a new version adds,
+  comes from the built-in dark theme, and a misspelled one is ignored without
+  a warning. Highlighted code stays Monokai: a theme can't change it. Only
+  `"base": "dark-ansi"` does, through Ghostty's palette, but it also turns the
+  red and green diff backgrounds grey.
 - **Plugins, kept lean:** frontend-design, context7, claude-md-management,
   security-guidance and three LSP plugins. Every skill Claude can trigger
   costs context on each turn, and overlapping ones make it pick the wrong
